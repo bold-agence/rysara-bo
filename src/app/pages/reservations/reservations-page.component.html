@@ -1,0 +1,216 @@
+<ry-page-header label="Demandes du site et réservations saisies" heading="Réservations">
+  <div class="filters">
+    <label class="field filters__search" for="filter-q">
+      <span class="lbl">Rechercher</span>
+      <input
+        id="filter-q"
+        class="in"
+        type="search"
+        placeholder="Nom, e-mail, référence"
+        autocomplete="off"
+        [attr.maxlength]="searchMaxLength"
+        [value]="filters().q"
+        (input)="search($any($event.target).value)"
+        (keydown.enter)="search($any($event.target).value, true)"
+      />
+    </label>
+    <label class="field filters__source" for="filter-source">
+      <span class="lbl">Provenance</span>
+      <select id="filter-source" class="in" (change)="setSource($any($event.target).value)">
+        <option value="" [selected]="!filters().source">Toutes</option>
+        @for (source of sources; track source.value) {
+          <option [value]="source.value" [selected]="filters().source === source.value">
+            {{ source.label }}
+          </option>
+        }
+      </select>
+    </label>
+    @if (canManage()) {
+      <button type="button" class="btn filters__new" (click)="openForm()">
+        + Nouvelle réservation
+      </button>
+    }
+  </div>
+</ry-page-header>
+
+<div class="more-filters">
+  <label class="field more-filters__accommodation" for="filter-accommodation">
+    <span class="lbl">Hébergement</span>
+    <select
+      id="filter-accommodation"
+      class="in"
+      (change)="setAccommodation($any($event.target).value)"
+    >
+      <option value="" [selected]="!filters().accommodationId">Tous</option>
+      @for (option of accommodations(); track option.id) {
+        <option [value]="option.id" [selected]="filters().accommodationId === option.id">
+          {{ option.nameFr }}
+        </option>
+      }
+    </select>
+  </label>
+  <label class="field more-filters__date" for="filter-from">
+    <span class="lbl">Séjours du</span>
+    <input
+      id="filter-from"
+      class="in"
+      type="date"
+      [value]="filters().from ?? ''"
+      [attr.aria-describedby]="periodError() ? 'filter-period-error' : null"
+      (change)="setDate('from', $any($event.target).value)"
+    />
+  </label>
+  <label class="field more-filters__date" for="filter-to">
+    <span class="lbl">Au</span>
+    <input
+      id="filter-to"
+      class="in"
+      type="date"
+      [value]="filters().to ?? ''"
+      [attr.min]="filters().from"
+      [attr.aria-invalid]="!!periodError()"
+      [attr.aria-describedby]="periodError() ? 'filter-period-error' : null"
+      (change)="setDate('to', $any($event.target).value)"
+    />
+  </label>
+  @if (hasFilters()) {
+    <button type="button" class="lnk more-filters__clear" (click)="clearFilters()">
+      Effacer les filtres
+    </button>
+  }
+  @if (periodError(); as message) {
+    <p class="form-error more-filters__error" id="filter-period-error" role="alert">
+      {{ message }}
+    </p>
+  }
+</div>
+
+<div role="tablist" aria-label="Filtrer par statut" class="tabs-scroll status-tabs">
+  @for (tab of tabs(); track tab.label) {
+    <button
+      type="button"
+      role="tab"
+      class="tab"
+      [class.is-on]="tab.on"
+      [attr.aria-selected]="tab.on"
+      (click)="setStatus(tab.status)"
+    >
+      {{ tab.label }}
+      <span class="status-tabs__count">{{ tab.count ?? '' }}</span>
+    </button>
+  }
+</div>
+
+<section class="card bookings" aria-label="Liste des réservations" [attr.aria-busy]="loading()">
+  @if (listError(); as message) {
+    <div class="bookings__message">
+      <p class="form-error bookings__error" role="alert">{{ message }}</p>
+      <button type="button" class="lnk" [disabled]="loading()" (click)="load()">Réessayer</button>
+    </div>
+  } @else if (list()) {
+    @if (rows().length) {
+      <div class="booking booking--head lbl" aria-hidden="true">
+        <span>Réf.</span><span>Client</span><span>Provenance</span><span>Hébergement</span
+        ><span>Dates</span><span class="booking__amount">Montant</span><span>Statut</span>
+      </div>
+      <ul class="bookings__list">
+        @for (row of rows(); track row.reference) {
+          <li>
+            <a class="row booking" [routerLink]="row.link">
+              <span class="booking__ref">{{ row.reference }}</span>
+              <span class="booking__client">
+                <span class="booking__name">{{ row.client }}</span>
+                <span class="booking__small">{{ row.received }}</span>
+              </span>
+              <span class="booking__source">{{ row.source }}</span>
+              <span class="booking__accommodation">{{ row.accommodation }}</span>
+              <span class="booking__dates">
+                <span>{{ row.range }}</span>
+                <span class="booking__small">{{ row.nights }}</span>
+              </span>
+              <span class="booking__amount">{{ row.amount }}</span>
+              <span class="booking__status"
+                ><span [class]="row.statusClass">{{ row.status }}</span></span
+              >
+            </a>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="bookings__empty">{{ emptyText() }}</p>
+    }
+    @if (pager(); as pager) {
+      @if (pager.pages > 1) {
+        <nav class="pager" aria-label="Pages">
+          <span class="pager__range">{{ pager.range }}</span>
+          <div class="pager__buttons">
+            <button
+              type="button"
+              class="pg"
+              aria-label="Page précédente"
+              [disabled]="pager.page <= 1"
+              (click)="goToPage(pager.page - 1)"
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 14 14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.2"
+                aria-hidden="true"
+              >
+                <path d="M9 1 3 7l6 6"></path>
+              </svg>
+            </button>
+            @for (item of pager.items; track $index) {
+              @if (item === null) {
+                <span class="pager__gap" aria-hidden="true">…</span>
+              } @else {
+                <button
+                  type="button"
+                  class="pg"
+                  [class.is-cur]="item === pager.page"
+                  [attr.aria-label]="'Page ' + item"
+                  [attr.aria-current]="item === pager.page ? 'page' : null"
+                  (click)="goToPage(item)"
+                >
+                  {{ item }}
+                </button>
+              }
+            }
+            <button
+              type="button"
+              class="pg"
+              aria-label="Page suivante"
+              [disabled]="pager.page >= pager.pages"
+              (click)="goToPage(pager.page + 1)"
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 14 14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.2"
+                aria-hidden="true"
+              >
+                <path d="m5 1 6 6-6 6"></path>
+              </svg>
+            </button>
+          </div>
+        </nav>
+      }
+    }
+  } @else {
+    <p class="bookings__empty" aria-live="polite">Chargement des réservations…</p>
+  }
+</section>
+
+@if (formOpen()) {
+  <ry-reservation-form-dialog
+    [allowBlock]="canBlock()"
+    (saved)="saved($event)"
+    (dismissed)="formOpen.set(false)"
+  />
+}

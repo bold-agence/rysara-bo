@@ -82,6 +82,32 @@ export const routes: Routes = [
       { path: 'login', redirectTo: redirectToHome },
       { path: 'forgot-password', redirectTo: redirectToHome },
       {
+        path: 'reservations',
+        canActivate: [permissionGuard],
+        data: {
+          permissions: ['reservations.view', 'reservations.manage'],
+        } satisfies PermissionRouteData,
+        children: [
+          {
+            path: '',
+            title: 'Réservations',
+            loadComponent: () =>
+              import('./pages/reservations/reservations-page.component').then(
+                (m) => m.ReservationsPageComponent,
+              ),
+          },
+          {
+            // Aussi l'adresse des liens des e-mails de l'API (ADMIN_URL/reservations/RY-0001).
+            path: ':reference',
+            title: 'Fiche réservation',
+            loadComponent: () =>
+              import('./pages/reservation-detail/reservation-detail-page.component').then(
+                (m) => m.ReservationDetailPageComponent,
+              ),
+          },
+        ],
+      },
+      {
         path: 'users',
         canActivate: [permissionGuard],
         data: { permissions: ['users.manage'] } satisfies PermissionRouteData,

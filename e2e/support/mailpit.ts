@@ -12,7 +12,7 @@ interface MailpitSummary {
   readonly Created: string;
 }
 
-interface MailpitMessage {
+export interface MailpitMessage {
   readonly Subject: string;
   readonly Text: string;
   readonly HTML: string;
@@ -27,27 +27,40 @@ async function getJson<T>(path: string): Promise<T> {
 }
 
 /** Dernier message reçu par `to` après `since`, dont le sujet est `subject` (attente 20 s). */
-export async function waitForMail(
-  to: string,
-  subject: string,
+export function waitForMail(to: string, subject: string, since: Date): Promise<MailpitMessage> {
+  return waitForMatchingMail(
+    `to:"${to}"`,
+    (found) => found === subject,
+    since,
+    `"${subject}" to ${to}`,
+  );
+}
+
+/**
+ * Dernier message reçu après `since` qui répond à la recherche Mailpit `query` (ex.
+ * `subject:"Nouvelle demande RY-0001"`) et dont le sujet passe `matches` (attente 20 s).
+ */
+export async function waitForMatchingMail(
+  query: string,
+  matches: (subject: string) => boolean,
   since: Date,
+  description = query,
 ): Promise<MailpitMessage> {
   let found: MailpitSummary | undefined;
   await expect
     .poll(
       async () => {
-        const query = encodeURIComponent(`to:"${to}"`);
         const { messages } = await getJson<{ messages: MailpitSummary[] }>(
-          `/api/v1/search?query=${query}&limit=20`,
+          `/api/v1/search?query=${encodeURIComponent(query)}&limit=20`,
         );
         found = messages.find(
           // Une seconde de marge : l'horloge de Mailpit (conteneur) et celle des tests.
           (message) =>
-            message.Subject === subject && Date.parse(message.Created) >= since.getTime() - 1000,
+            matches(message.Subject) && Date.parse(message.Created) >= since.getTime() - 1000,
         );
         return found !== undefined;
       },
-      { message: `e-mail "${subject}" to ${to}`, timeout: 20_000, intervals: [250, 500, 1000] },
+      { message: `e-mail ${description}`, timeout: 20_000, intervals: [250, 500, 1000] },
     )
     .toBe(true);
   return getJson<MailpitMessage>(`/api/v1/message/${found!.ID}`);

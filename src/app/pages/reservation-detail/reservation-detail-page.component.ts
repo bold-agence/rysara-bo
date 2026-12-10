@@ -1,0 +1,505 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
+import { SessionService } from '../../core/auth/session.service';
+import { ApiError, toApiError } from '../../core/http/api-error';
+import { BadgesService } from '../../core/navigation/badges.service';
+import { DECLINE_REASONS, conflictNights } from '../../core/reservations/reservation-labels';
+import { ReservationListStateService } from '../../core/reservations/reservation-list-state.service';
+import { ReservationLookupsService } from '../../core/reservations/reservation-lookups.service';
+import { normalizeReference } from '../../core/reservations/reservation-rules';
+import { ReservationsApi } from '../../core/reservations/reservations-api';
+import {
+  DeclineReason,
+  MailPreview,
+  ReservationActionResult,
+  ReservationDetail,
+} from '../../core/reservations/reservations.model';
+import { ToastService } from '../../core/ui/toast.service';
+import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
+import {
+  FormResult,
+  ReservationFormDialogComponent,
+} from '../../shared/reservation-form/reservation-form-dialog.component';
+import {
+  ExtraOption,
+  ExtrasDraft,
+  draftOf,
+  extraOptions,
+  extrasRequest,
+  hasUneditableLine,
+  sameExtras,
+} from './extras-choice';
+import { reservationView } from './reservation-view';
+
+/** Fenêtre ouverte sur la fiche. */
+type DialogKind = 'confirm' | 'decline' | 'cancel' | 'reset' | 'remove' | 'extras' | 'edit';
+
+/** Erreurs qui laissent la fenêtre ouverte : on peut corriger et réessayer. */
+const RETRYABLE = new Set<ApiError['code']>([
+  'VALIDATION_FAILED',
+  'TOO_MANY_REQUESTS',
+  'NETWORK_ERROR',
+  'INTERNAL_ERROR',
+  'EMAIL_DELIVERY_FAILED',
+  'UNKNOWN_ERROR',
+]);
+
+/** Message quand l'API dit qu'aucun e-mail n'est parti alors qu'il était demandé. */
+const EMAIL_NOT_SENT = "L'e-mail n'est pas parti : prévenez le client autrement.";
+
+/**
+ * Fiche d'une réservation (`/reservations/RY-0001`, aussi ouverte par les liens des e-mails de
+ * l'API) : séjour, client, montant et services de l'API, demandes du client, note interne.
+ *
+ * Avec reservations.manage : confirmer ou refuser (e-mail au client relu et modifiable avant
+ * l'envoi), annuler (sans e-mail : l'API n'en a pas encore), remettre en attente, modifier,
+ * changer les services, supprimer une saisie manuelle. Avec reservations.view seul : lecture.
+ *
+ * Après un refus de l'API (statut changé entre-temps, chambres prises…), le message traduit
+ * s'affiche et la fiche est rechargée.
+ */
+@Component({
+  selector: 'ry-reservation-detail-page',
+  imports: [
+    NgTemplateOutlet,
+    RouterLink,
+    PageHeaderComponent,
+    ConfirmDialogComponent,
+    ReservationFormDialogComponent,
+  ],
+  templateUrl: './reservation-detail-page.component.html',
+  styleUrl: './reservation-detail-page.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'fade page' },
+})
+export class ReservationDetailPageComponent {
+  private readonly api = inject(ReservationsApi);
+  private readonly lookups = inject(ReservationLookupsService);
+  private readonly listState = inject(ReservationListStateService);
+  private readonly session = inject(SessionService);
+  private readonly badges = inject(BadgesService);
+  private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
+
+  /** Référence de l'adresse (`/reservations/:reference`). */
+  readonly reference = input.required<string>();
+
+  protected readonly ready = signal(false);
+  protected readonly reservation = signal<ReservationDetail | null>(null);
+  protected readonly notFound = signal(false);
+  protected readonly loadError = signal<string | null>(null);
+  protected readonly panelError = signal<string | null>(null);
+  protected readonly notice = signal<string | null>(null);
+
+  protected readonly noteDraft = signal('');
+  protected readonly noteSaving = signal(false);
+  protected readonly noteError = signal<string | null>(null);
+
+  protected readonly dialog = signal<DialogKind | null>(null);
+  protected readonly dialogPending = signal(false);
+  protected readonly dialogError = signal<string | null>(null);
+
+  /** Fenêtre d'e-mail (confirmer, refuser). */
+  protected readonly preview = signal<MailPreview | null>(null);
+  protected readonly previewPending = signal(false);
+  protected readonly previewError = signal<string | null>(null);
+  protected readonly declineReason = signal<DeclineReason>('FULLY_BOOKED');
+  protected readonly subject = signal('');
+  protected readonly body = signal('');
+  protected readonly sendEmail = signal(false);
+  protected readonly subjectError = signal<string | null>(null);
+  protected readonly bodyError = signal<string | null>(null);
+  protected readonly declineReasons = DECLINE_REASONS;
+
+  /** Fenêtre « Services ». */
+  protected readonly extraChoices = signal<readonly ExtraOption[] | null>(null);
+  protected readonly extrasDraft = signal<ExtrasDraft>({ selected: new Set(), days: {} });
+  protected readonly extrasSendEmail = signal(false);
+  protected readonly invalidDays = signal<string | null>(null);
+
+  protected readonly canManage = computed(() => this.session.can('reservations.manage'));
+  protected readonly view = computed(() => {
+    const reservation = this.reservation();
+    return reservation ? reservationView(reservation, new Date().getUTCFullYear()) : null;
+  });
+  protected readonly noteDirty = computed(
+    () => this.noteDraft().trim() !== (this.reservation()?.internalNote ?? ''),
+  );
+  protected readonly extrasLocked = computed(() =>
+    hasUneditableLine(this.reservation()?.extras ?? []),
+  );
+
+  /** Position dans la dernière liste affichée (absente si la fiche est ouverte directement). */
+  protected readonly position = computed(() => {
+    const list = this.listState.last();
+    const reference = this.reservation()?.reference;
+    const index = list && reference ? list.references.indexOf(reference) : -1;
+    if (!list || index < 0) {
+      return null;
+    }
+    return {
+      label: `${index + 1} / ${list.references.length}`,
+      previous: list.references[index - 1] ?? null,
+      next: list.references[index + 1] ?? null,
+    };
+  });
+  protected readonly listParams = computed(() => this.listState.last()?.params ?? {});
+
+  constructor() {
+    effect(() => {
+      const reference = this.reference();
+      untracked(() => void this.load(reference));
+    });
+  }
+
+  protected async load(raw: string = this.reference()): Promise<void> {
+    const reference = normalizeReference(raw);
+    this.ready.set(false);
+    this.closeAll();
+    this.panelError.set(null);
+    this.notice.set(null);
+    if (!reference) {
+      this.showLoadError(new ApiError(404, 'RESERVATION_NOT_FOUND'));
+      this.ready.set(true);
+      return;
+    }
+    try {
+      this.setReservation(await this.api.get(reference));
+    } catch (error) {
+      this.showLoadError(toApiError(error));
+    }
+    this.ready.set(true);
+  }
+
+  private async reload(): Promise<void> {
+    const reservation = this.reservation();
+    if (!reservation) {
+      return;
+    }
+    try {
+      this.setReservation(await this.api.get(reservation.reference));
+    } catch (error) {
+      this.showLoadError(toApiError(error));
+    }
+  }
+
+  // ── Note interne
+
+  protected async saveNote(): Promise<void> {
+    const reservation = this.reservation();
+    if (!reservation || this.noteSaving() || !this.noteDirty()) {
+      return;
+    }
+    this.noteSaving.set(true);
+    this.noteError.set(null);
+    try {
+      const note = this.noteDraft().trim();
+      this.setReservation(await this.api.updateNote(reservation.reference, note || null));
+      this.toast.show(note ? 'Note enregistrée' : 'Note effacée');
+    } catch (error) {
+      const apiError = toApiError(error);
+      this.noteError.set(apiError.fieldMessage('internalNote') ?? apiError.message);
+      await this.afterRefusal(apiError);
+    } finally {
+      this.noteSaving.set(false);
+    }
+  }
+
+  // ── Fenêtres
+
+  protected open(kind: DialogKind): void {
+    this.panelError.set(null);
+    this.notice.set(null);
+    this.dialogError.set(null);
+    this.dialog.set(kind);
+    if (kind === 'confirm' || kind === 'decline') {
+      const reservation = this.reservation();
+      this.sendEmail.set(reservation?.source === 'WEBSITE');
+      this.declineReason.set('FULLY_BOOKED');
+      void this.loadPreview();
+    } else if (kind === 'extras') {
+      void this.openExtras();
+    }
+  }
+
+  protected close(): void {
+    if (!this.dialogPending()) {
+      this.closeAll();
+    }
+  }
+
+  private closeAll(): void {
+    this.dialog.set(null);
+    this.dialogError.set(null);
+    this.preview.set(null);
+    this.previewError.set(null);
+    this.subjectError.set(null);
+    this.bodyError.set(null);
+    this.extraChoices.set(null);
+    this.invalidDays.set(null);
+  }
+
+  protected async loadPreview(): Promise<void> {
+    const reservation = this.reservation();
+    const kind = this.dialog();
+    if (!reservation || (kind !== 'confirm' && kind !== 'decline')) {
+      return;
+    }
+    this.previewPending.set(true);
+    this.previewError.set(null);
+    try {
+      const preview =
+        kind === 'confirm'
+          ? await this.api.confirmationPreview(reservation.reference)
+          : await this.api.declinePreview(reservation.reference, this.declineReason());
+      if (this.dialog() !== kind) {
+        return;
+      }
+      this.preview.set(preview);
+      this.subject.set(preview.subject);
+      this.body.set(preview.body);
+      this.subjectError.set(null);
+      this.bodyError.set(null);
+      if (!preview.canSend) {
+        this.sendEmail.set(false);
+      }
+    } catch (error) {
+      this.previewError.set(toApiError(error).message);
+    } finally {
+      this.previewPending.set(false);
+    }
+  }
+
+  protected changeReason(reason: DeclineReason): void {
+    this.declineReason.set(reason);
+    void this.loadPreview();
+  }
+
+  protected confirmLabel(kind: 'confirm' | 'decline'): string {
+    const verb = kind === 'confirm' ? 'Confirmer' : 'Refuser';
+    return this.sendEmail() ? `${verb} et envoyer` : `${verb} sans e-mail`;
+  }
+
+  private async openExtras(): Promise<void> {
+    const reservation = this.reservation();
+    if (!reservation) {
+      return;
+    }
+    this.extrasDraft.set(draftOf(reservation.extras));
+    this.extrasSendEmail.set(false);
+    this.previewPending.set(true);
+    try {
+      const online = await this.lookups.extras();
+      if (this.dialog() === 'extras') {
+        this.extraChoices.set(extraOptions(online, reservation.extras));
+      }
+    } catch (error) {
+      this.dialogError.set(`Les services n'ont pas pu être chargés. ${toApiError(error).message}`);
+    } finally {
+      this.previewPending.set(false);
+    }
+  }
+
+  protected toggleExtra(code: string, checked: boolean): void {
+    this.extrasDraft.update((draft) => {
+      const selected = new Set(draft.selected);
+      if (checked) {
+        selected.add(code);
+      } else {
+        selected.delete(code);
+      }
+      return { ...draft, selected };
+    });
+  }
+
+  protected setDays(code: string, value: string): void {
+    this.extrasDraft.update((draft) => ({ ...draft, days: { ...draft.days, [code]: value } }));
+  }
+
+  /** Action confirmée dans une fenêtre. */
+  protected async run(): Promise<void> {
+    const reservation = this.reservation();
+    const kind = this.dialog();
+    if (!reservation || !kind || this.dialogPending() || this.previewPending()) {
+      return;
+    }
+    if ((kind === 'confirm' || kind === 'decline') && !this.preview()) {
+      return;
+    }
+    this.dialogPending.set(true);
+    this.dialogError.set(null);
+    this.subjectError.set(null);
+    this.bodyError.set(null);
+    try {
+      const done = await this.perform(kind, reservation);
+      this.dialogPending.set(false);
+      if (done) {
+        this.closeAll();
+      }
+    } catch (error) {
+      const apiError = toApiError(error);
+      this.dialogPending.set(false);
+      if (RETRYABLE.has(apiError.code)) {
+        this.subjectError.set(apiError.fieldMessage('subject'));
+        this.bodyError.set(apiError.fieldMessage('body'));
+        this.dialogError.set(apiError.message);
+      } else {
+        this.closeAll();
+        this.panelError.set(this.describe(apiError));
+        await this.afterRefusal(apiError);
+      }
+    }
+  }
+
+  /** Vrai si la fenêtre peut se fermer (faux : correction demandée dans la fenêtre). */
+  private async perform(kind: DialogKind, reservation: ReservationDetail): Promise<boolean> {
+    const reference = reservation.reference;
+    const email = this.sendEmail()
+      ? { sendEmail: true, subject: this.subject(), body: this.body() }
+      : { sendEmail: false };
+    switch (kind) {
+      case 'confirm':
+        this.afterAction(await this.api.confirm(reference, email), 'Réservation confirmée');
+        return true;
+      case 'decline':
+        this.afterAction(
+          await this.api.decline(reference, this.declineReason(), email),
+          'Demande refusée',
+        );
+        return true;
+      case 'cancel':
+        this.setReservation(await this.api.cancel(reference));
+        this.toast.show('Séjour annulé · dates libérées');
+        void this.badges.load();
+        return true;
+      case 'reset':
+        this.setReservation(await this.api.resetToPending(reference));
+        this.toast.show(
+          reservation.source === 'WEBSITE'
+            ? `Demande ${reference} remise en « nouvelle »`
+            : `Réservation ${reference} remise en attente`,
+        );
+        void this.badges.load();
+        return true;
+      case 'remove':
+        await this.api.remove(reference);
+        this.listState.forget(reference);
+        void this.badges.load();
+        this.toast.show(`Réservation ${reference} supprimée · dates libérées`);
+        await this.router.navigate(['/reservations'], { queryParams: this.listParams() });
+        return true;
+      case 'extras':
+        return this.saveExtras(reservation);
+      case 'edit':
+        return false;
+    }
+  }
+
+  private async saveExtras(reservation: ReservationDetail): Promise<boolean> {
+    const choices = this.extraChoices();
+    if (!choices) {
+      return false;
+    }
+    const request = extrasRequest(choices, this.extrasDraft());
+    if ('invalidDays' in request) {
+      this.invalidDays.set(request.invalidDays);
+      this.dialogError.set('Indiquez un nombre de jours entre 1 et 366, ou laissez vide.');
+      return false;
+    }
+    this.invalidDays.set(null);
+    if (sameExtras(reservation.extras, request.extras)) {
+      return true;
+    }
+    const sendEmail = reservation.status === 'CONFIRMED' && this.extrasSendEmail();
+    this.afterAction(
+      await this.api.updateExtras(reservation.reference, request.extras, { sendEmail }),
+      'Services mis à jour',
+      sendEmail,
+    );
+    return true;
+  }
+
+  /** Fenêtre de saisie : réservation modifiée. */
+  protected edited(result: FormResult): void {
+    this.closeAll();
+    if (result.kind === 'updated' && result.reservation) {
+      this.afterAction(result.reservation, 'Réservation mise à jour', result.emailRequested);
+    }
+  }
+
+  /**
+   * Après une action qui peut envoyer un e-mail : fiche à jour, message, et avertissement si
+   * l'e-mail demandé n'est pas parti.
+   */
+  private afterAction(
+    result: ReservationActionResult,
+    message: string,
+    emailRequested = this.sendEmail(),
+  ): void {
+    this.setReservation(result);
+    void this.badges.load();
+    if (emailRequested && !result.emailSent) {
+      this.notice.set(`${message}. ${EMAIL_NOT_SENT}`);
+      this.toast.show(message);
+      return;
+    }
+    this.toast.show(result.emailSent ? `${message} · e-mail envoyé au client` : message);
+  }
+
+  private describe(error: ApiError): string {
+    if (error.code === 'NOT_ENOUGH_ROOMS' && error.conflicts.length) {
+      return `${error.message} Nuits complètes : ${conflictNights(
+        error.conflicts,
+        new Date().getUTCFullYear(),
+      )}.`;
+    }
+    return error.message;
+  }
+
+  /** Refus de l'API : droits ou état changés depuis l'affichage. Profil et fiche rechargés. */
+  private async afterRefusal(error: ApiError): Promise<void> {
+    if (error.code === 'RESERVATION_NOT_FOUND') {
+      this.showLoadError(error);
+      return;
+    }
+    if (error.status === 403) {
+      await this.session.reloadProfile().catch(() => null);
+    }
+    if (error.status >= 400 && error.status < 500 && error.code !== 'TOO_MANY_REQUESTS') {
+      await this.reload();
+    }
+  }
+
+  private setReservation(reservation: ReservationDetail): void {
+    const previous = this.reservation();
+    this.reservation.set(reservation);
+    if (
+      previous?.reference !== reservation.reference ||
+      previous.internalNote !== reservation.internalNote
+    ) {
+      this.noteDraft.set(reservation.internalNote ?? '');
+    }
+    this.notFound.set(false);
+    this.loadError.set(null);
+  }
+
+  private showLoadError(error: ApiError): void {
+    const missing = error.code === 'RESERVATION_NOT_FOUND' || error.code === 'INVALID_REFERENCE';
+    this.notFound.set(missing);
+    this.loadError.set(missing ? null : error.message);
+    if (missing) {
+      this.reservation.set(null);
+    }
+  }
+}

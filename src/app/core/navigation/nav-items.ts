@@ -21,6 +21,12 @@ export interface NavItem {
  * disponibilités, hébergements, services, messages, utilisateurs, paramètres).
  */
 export const NAV_ITEMS: readonly NavItem[] = [
+  {
+    label: 'Réservations',
+    path: '/reservations',
+    permissions: ['reservations.view', 'reservations.manage'],
+    badge: 'pendingReservations',
+  },
   { label: 'Utilisateurs', path: '/users', permissions: ['users.manage'] },
 ];
 

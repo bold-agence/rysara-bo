@@ -71,6 +71,9 @@ test('an invited person activates the account from the e-mail link', async ({ pa
   await page.getByLabel('Mot de passe', { exact: true }).fill(password);
   await throttleSlot('login');
   await page.getByRole('button', { name: 'Se connecter' }).click();
+  // Accueil : première page du menu permise (ici les réservations).
+  await expect(page).toHaveURL(/\/reservations$/);
+  await page.getByRole('link', { name: 'Mon compte' }).first().click();
   await expect(page).toHaveURL(/\/account$/);
   await expect(page.locator('.facts')).toContainText('Utilisateur · 2 permissions');
   await expect(page.locator('.access li')).toHaveText([

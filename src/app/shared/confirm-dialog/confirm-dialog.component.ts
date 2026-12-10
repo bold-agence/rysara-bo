@@ -41,6 +41,8 @@ export class ConfirmDialogComponent {
   readonly error = input<string | null>(null);
   /** Identifiant unique (titre et message d'erreur). */
   readonly dialogId = input.required<string>();
+  /** Fenêtre large (720 px) : formulaires de saisie, e-mail à relire. */
+  readonly wide = input(false);
 
   readonly confirmed = output<void>();
   readonly dismissed = output<void>();

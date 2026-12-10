@@ -1,0 +1,400 @@
+<ry-confirm-dialog
+  dialogId="reservation-form"
+  [open]="true"
+  [wide]="true"
+  [kicker]="kicker()"
+  [heading]="heading()"
+  [confirmLabel]="confirmLabel()"
+  [pending]="pending() || lookupPending()"
+  [error]="error()"
+  (confirmed)="submit()"
+  (dismissed)="dismiss()"
+>
+  @if (!isEdit() && allowBlock()) {
+    <div role="tablist" aria-label="Type de saisie" class="tabs">
+      <button
+        type="button"
+        role="tab"
+        class="tab"
+        [class.is-on]="!isBlock()"
+        [attr.aria-selected]="!isBlock()"
+        (click)="selectKind('reservation')"
+      >
+        Réservation
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="tab"
+        [class.is-on]="isBlock()"
+        [attr.aria-selected]="isBlock()"
+        (click)="selectKind('block')"
+      >
+        Indisponibilité
+      </button>
+    </div>
+  }
+
+  @if (lookupError(); as message) {
+    <div class="lookup-error">
+      <p class="form-error lookup-error__text" role="alert">
+        Les hébergements n'ont pas pu être chargés. {{ message }}
+      </p>
+      <button
+        type="button"
+        class="btn btn-o btn-sm"
+        [disabled]="lookupPending()"
+        (click)="loadAccommodations()"
+      >
+        Réessayer
+      </button>
+    </div>
+  }
+
+  <div class="grid">
+    <label class="field grid__full" for="form-accommodationId">
+      <span class="lbl">Hébergement</span>
+      <select
+        id="form-accommodationId"
+        class="in"
+        data-dialog-focus
+        [class.bad]="fieldError('accommodationId')"
+        [formControl]="controls.accommodationId"
+        [attr.aria-invalid]="!!fieldError('accommodationId')"
+        [attr.aria-describedby]="describedBy('accommodationId')"
+      >
+        <option [ngValue]="null" disabled>Choisir un hébergement</option>
+        @for (option of choices(); track option.id) {
+          <option [ngValue]="option.id">
+            {{ option.nameFr }}{{ option.isPublished ? '' : ' (hors ligne)' }}
+          </option>
+        }
+      </select>
+      @if (fieldError('accommodationId'); as message) {
+        <span class="field__error" id="form-accommodationId-error">{{ message }}</span>
+      }
+    </label>
+
+    <label class="field" for="form-checkIn">
+      <span class="lbl">{{ isBlock() ? 'Du (1re nuit)' : 'Arrivée' }}</span>
+      <input
+        id="form-checkIn"
+        class="in"
+        type="date"
+        [class.bad]="fieldError('checkIn')"
+        [formControl]="controls.checkIn"
+        [attr.min]="isEdit() ? null : today"
+        [attr.aria-invalid]="!!fieldError('checkIn')"
+        [attr.aria-describedby]="describedBy('checkIn')"
+        (change)="checkInChanged()"
+      />
+      @if (fieldError('checkIn'); as message) {
+        <span class="field__error" id="form-checkIn-error">{{ message }}</span>
+      }
+    </label>
+
+    <label class="field" for="form-checkOut">
+      <span class="lbl">{{ isBlock() ? 'Au (réouverture)' : 'Départ' }}</span>
+      <input
+        id="form-checkOut"
+        class="in"
+        type="date"
+        [class.bad]="fieldError('checkOut')"
+        [formControl]="controls.checkOut"
+        [attr.min]="controls.checkIn.value || null"
+        [attr.aria-invalid]="!!fieldError('checkOut')"
+        [attr.aria-describedby]="describedBy('checkOut')"
+      />
+      @if (fieldError('checkOut'); as message) {
+        <span class="field__error" id="form-checkOut-error">{{ message }}</span>
+      }
+    </label>
+
+    @if (isBlock()) {
+      <label class="field" for="form-reason">
+        <span class="lbl">Motif</span>
+        <select id="form-reason" class="in" [formControl]="controls.reason">
+          @for (reason of reasons; track reason.value) {
+            <option [ngValue]="reason.value">{{ reason.label }}</option>
+          }
+        </select>
+      </label>
+      <label class="field" for="form-roomCount">
+        <span class="lbl">Nombre de chambres concernées</span>
+        <select
+          id="form-roomCount"
+          class="in"
+          [class.bad]="fieldError('roomCount')"
+          [formControl]="controls.roomCount"
+          [attr.aria-invalid]="!!fieldError('roomCount')"
+          [attr.aria-describedby]="describedBy('roomCount')"
+        >
+          @for (count of roomChoices; track count) {
+            <option [ngValue]="count">{{ count }} {{ count > 1 ? 'chambres' : 'chambre' }}</option>
+          }
+        </select>
+        @if (fieldError('roomCount'); as message) {
+          <span class="field__error" id="form-roomCount-error">{{ message }}</span>
+        }
+      </label>
+    } @else {
+      @if (isWebsite()) {
+        <div class="field">
+          <span class="lbl">Provenance</span>
+          <span class="static">Site (demande du client)</span>
+        </div>
+      } @else {
+        <label class="field" for="form-source">
+          <span class="lbl">Provenance</span>
+          <select
+            id="form-source"
+            class="in"
+            [formControl]="controls.source"
+            [attr.aria-describedby]="describedBy('source')"
+          >
+            @for (source of sources; track source.value) {
+              <option [ngValue]="source.value">{{ source.label }}</option>
+            }
+          </select>
+          @if (fieldError('source'); as message) {
+            <span class="field__error" id="form-source-error">{{ message }}</span>
+          }
+        </label>
+      }
+      @if (isOther()) {
+        <label class="field" for="form-otherSource">
+          <span class="lbl">Préciser</span>
+          <input
+            id="form-otherSource"
+            class="in"
+            type="text"
+            placeholder="Ex. : agence de voyage, Expedia…"
+            autocomplete="off"
+            [class.bad]="fieldError('otherSource')"
+            [formControl]="controls.otherSource"
+            [attr.aria-invalid]="!!fieldError('otherSource')"
+            [attr.aria-describedby]="describedBy('otherSource')"
+          />
+          @if (fieldError('otherSource'); as message) {
+            <span class="field__error" id="form-otherSource-error">{{ message }}</span>
+          }
+        </label>
+      }
+      @if (!isEdit()) {
+        <label class="field" for="form-status">
+          <span class="lbl">Statut</span>
+          <select id="form-status" class="in" [formControl]="controls.status">
+            <option ngValue="CONFIRMED">Confirmée</option>
+            <option ngValue="PENDING">En attente (option)</option>
+          </select>
+        </label>
+      }
+
+      <div class="guests">
+        <label class="field" for="form-roomCount">
+          <span class="lbl">Chambres</span>
+          <select
+            id="form-roomCount"
+            class="in"
+            [class.bad]="fieldError('roomCount')"
+            [formControl]="controls.roomCount"
+            [attr.aria-invalid]="!!fieldError('roomCount')"
+            [attr.aria-describedby]="describedBy('roomCount')"
+          >
+            @for (count of roomChoices; track count) {
+              <option [ngValue]="count">{{ count }}</option>
+            }
+          </select>
+        </label>
+        <label class="field" for="form-adults">
+          <span class="lbl">Adultes</span>
+          <select
+            id="form-adults"
+            class="in"
+            [class.bad]="fieldError('adults')"
+            [formControl]="controls.adults"
+            [attr.aria-invalid]="!!fieldError('adults')"
+            [attr.aria-describedby]="describedBy('adults')"
+          >
+            @for (count of adultChoices; track count) {
+              <option [ngValue]="count">{{ count }}</option>
+            }
+          </select>
+        </label>
+        <label class="field" for="form-children">
+          <span class="lbl">Enfants</span>
+          <select
+            id="form-children"
+            class="in"
+            [class.bad]="fieldError('children')"
+            [formControl]="controls.children"
+            [attr.aria-invalid]="!!fieldError('children')"
+            [attr.aria-describedby]="describedBy('children')"
+          >
+            @for (count of childChoices; track count) {
+              <option [ngValue]="count">{{ count }}</option>
+            }
+          </select>
+        </label>
+        @for (field of guestFields; track field) {
+          @if (fieldError(field); as message) {
+            <span class="field__error guests__error" [id]="'form-' + field + '-error'">{{
+              message
+            }}</span>
+          }
+        }
+      </div>
+
+      <label class="field" for="form-lastName">
+        <span class="lbl">Nom du client</span>
+        <input
+          id="form-lastName"
+          class="in"
+          type="text"
+          autocomplete="off"
+          [class.bad]="fieldError('lastName')"
+          [formControl]="controls.lastName"
+          [attr.aria-invalid]="!!fieldError('lastName')"
+          [attr.aria-describedby]="describedBy('lastName')"
+        />
+        @if (fieldError('lastName'); as message) {
+          <span class="field__error" id="form-lastName-error">{{ message }}</span>
+        }
+      </label>
+      <label class="field" for="form-firstName">
+        <span class="lbl">Prénom (facultatif)</span>
+        <input
+          id="form-firstName"
+          class="in"
+          type="text"
+          autocomplete="off"
+          [class.bad]="fieldError('firstName')"
+          [formControl]="controls.firstName"
+          [attr.aria-invalid]="!!fieldError('firstName')"
+          [attr.aria-describedby]="describedBy('firstName')"
+        />
+        @if (fieldError('firstName'); as message) {
+          <span class="field__error" id="form-firstName-error">{{ message }}</span>
+        }
+      </label>
+      <label class="field" for="form-phone">
+        <span class="lbl">Téléphone / WhatsApp</span>
+        <input
+          id="form-phone"
+          class="in"
+          type="tel"
+          autocomplete="off"
+          [class.bad]="fieldError('phone')"
+          [formControl]="controls.phone"
+          [attr.aria-invalid]="!!fieldError('phone')"
+          [attr.aria-describedby]="describedBy('phone')"
+        />
+        @if (fieldError('phone'); as message) {
+          <span class="field__error" id="form-phone-error">{{ message }}</span>
+        }
+      </label>
+      <label class="field" for="form-email">
+        <span class="lbl">E-mail (facultatif)</span>
+        <input
+          id="form-email"
+          class="in"
+          type="email"
+          autocomplete="off"
+          [class.bad]="fieldError('email')"
+          [formControl]="controls.email"
+          [attr.aria-invalid]="!!fieldError('email')"
+          [attr.aria-describedby]="describedBy('email')"
+        />
+        @if (fieldError('email'); as message) {
+          <span class="field__error" id="form-email-error">{{ message }}</span>
+        }
+      </label>
+      <label class="field" for="form-country">
+        <span class="lbl">Pays (facultatif)</span>
+        <input
+          id="form-country"
+          class="in"
+          type="text"
+          autocomplete="off"
+          [class.bad]="fieldError('country')"
+          [formControl]="controls.country"
+          [attr.aria-invalid]="!!fieldError('country')"
+          [attr.aria-describedby]="describedBy('country')"
+        />
+        @if (fieldError('country'); as message) {
+          <span class="field__error" id="form-country-error">{{ message }}</span>
+        }
+      </label>
+      <label class="field" for="form-language">
+        <span class="lbl">Langue des e-mails</span>
+        <select id="form-language" class="in" [formControl]="controls.language">
+          <option ngValue="fr">Français</option>
+          <option ngValue="en">Anglais</option>
+        </select>
+      </label>
+      <label class="field" for="form-arrivalTime">
+        <span class="lbl">Heure d'arrivée (facultatif)</span>
+        <input
+          id="form-arrivalTime"
+          class="in"
+          type="text"
+          placeholder="Ex. : vers 14 h"
+          autocomplete="off"
+          [class.bad]="fieldError('arrivalTime')"
+          [formControl]="controls.arrivalTime"
+          [attr.aria-invalid]="!!fieldError('arrivalTime')"
+          [attr.aria-describedby]="describedBy('arrivalTime')"
+        />
+        @if (fieldError('arrivalTime'); as message) {
+          <span class="field__error" id="form-arrivalTime-error">{{ message }}</span>
+        }
+      </label>
+      <label class="field" for="form-amount">
+        <span class="lbl">Montant (FCFA)</span>
+        <input
+          id="form-amount"
+          class="in"
+          type="text"
+          inputmode="numeric"
+          placeholder="Calculé par l'API"
+          autocomplete="off"
+          [class.bad]="fieldError('amount')"
+          [formControl]="controls.amount"
+          [attr.aria-invalid]="!!fieldError('amount')"
+          [attr.aria-describedby]="describedBy('amount', 'form-amount-hint')"
+        />
+        <span class="field__hint" id="form-amount-hint" aria-live="polite">{{
+          estimateText()
+        }}</span>
+        @if (fieldError('amount'); as message) {
+          <span class="field__error" id="form-amount-error">{{ message }}</span>
+        }
+      </label>
+    }
+
+    @if (!isEdit()) {
+      <label class="field grid__full" for="form-internalNote">
+        <span class="lbl">Note interne (facultatif)</span>
+        <textarea
+          id="form-internalNote"
+          class="in"
+          rows="2"
+          [class.bad]="fieldError('internalNote')"
+          [formControl]="controls.internalNote"
+          [attr.aria-invalid]="!!fieldError('internalNote')"
+          [attr.aria-describedby]="describedBy('internalNote')"
+        ></textarea>
+        @if (fieldError('internalNote'); as message) {
+          <span class="field__error" id="form-internalNote-error">{{ message }}</span>
+        }
+      </label>
+    }
+
+    @if (canSendEmail()) {
+      <label class="check grid__full" for="form-sendEmail">
+        <input id="form-sendEmail" class="chk" type="checkbox" [formControl]="controls.sendEmail" />
+        <span>Envoyer la confirmation mise à jour au client</span>
+      </label>
+    }
+  </div>
+</ry-confirm-dialog>
