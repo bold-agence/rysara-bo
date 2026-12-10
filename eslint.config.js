@@ -214,8 +214,19 @@ module.exports = defineConfig([
     rules: {},
   },
   {
-    // Scripts Node du projet (configuration, contrôles du dépôt).
-    files: ['scripts/**/*.mjs'],
+    // Tests de bout en bout (Node et Playwright) : ils lisent leurs variables dans process.env et
+    // inspectent le stockage du navigateur ; les adresses viennent des variables E2E_* (le contrôle
+    // check:hardcoded s'applique toujours).
+    files: ['e2e/**/*.ts', 'playwright.config.ts'],
+    rules: {
+      'no-restricted-syntax': 'off',
+      'no-restricted-globals': 'off',
+      'no-restricted-properties': 'off',
+    },
+  },
+  {
+    // Scripts Node du projet (configuration, contrôles du dépôt) et serveurs des tests.
+    files: ['scripts/**/*.mjs', 'e2e/**/*.mjs'],
     extends: [eslint.configs.recommended],
     languageOptions: {
       sourceType: 'module',

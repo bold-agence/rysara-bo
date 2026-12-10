@@ -6,3 +6,6 @@
 /playwright-report/
 /public/config.json
 package-lock.json
+
+# Feuille du template, gardée dans sa forme pour la comparer au template
+src/styles/admin.css

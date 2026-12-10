@@ -1,0 +1,64 @@
+@if (invitation(); as invitation) {
+  <div class="head">
+    <h1 class="h1">Bienvenue, {{ invitation.firstName }}</h1>
+    <p class="muted" id="invitation-help">
+      Choisissez votre mot de passe ({{ minLength }} caractères au moins) pour activer votre accès
+      au back-office.
+    </p>
+  </div>
+  <form class="stack" [formGroup]="form" (ngSubmit)="submit(invitation)" novalidate>
+    <div class="field">
+      <label class="lbl" for="invitation-email">E-mail</label>
+      <input
+        class="in locked"
+        id="invitation-email"
+        type="email"
+        autocomplete="username"
+        [value]="invitation.email"
+        readonly
+      />
+    </div>
+    <ry-password-field
+      [control]="form.controls.password"
+      label="Mot de passe"
+      inputId="invitation-password"
+      autocomplete="new-password"
+      [invalid]="!!error()"
+      [describedBy]="error() ? 'invitation-error' : 'invitation-help'"
+    />
+    <ry-password-field
+      [control]="form.controls.confirmation"
+      label="Confirmation"
+      inputId="invitation-confirmation"
+      autocomplete="new-password"
+      [invalid]="!!error()"
+      [describedBy]="error() ? 'invitation-error' : null"
+    />
+    @if (error(); as message) {
+      <p class="form-error" id="invitation-error" role="alert">{{ message }}</p>
+    }
+    <button type="submit" class="btn submit" [disabled]="pending()" [attr.aria-busy]="pending()">
+      Activer mon compte
+    </button>
+  </form>
+} @else if (state().kind === 'invalid') {
+  <div class="head">
+    <h1 class="h1">Invitation expirée</h1>
+    <p class="muted" role="alert">
+      Ce lien d'invitation n'est plus valable : il a expiré ou a déjà servi. Demandez une nouvelle
+      invitation à la personne qui gère l'équipe.
+    </p>
+  </div>
+  <a class="btn btn-o submit" routerLink="/login">Aller à la connexion</a>
+} @else if (unreachable(); as message) {
+  <div class="head">
+    <h1 class="h1">Invitation</h1>
+    <p class="form-error first" role="alert">{{ message }}</p>
+  </div>
+  <button type="button" class="btn submit" (click)="load()">Réessayer</button>
+} @else {
+  <div class="head">
+    <h1 class="h1">Invitation</h1>
+    <p class="muted" role="status">Vérification du lien…</p>
+  </div>
+}

@@ -1,14 +1,16 @@
-import { provideHttpClient, withFetch } from '@angular/common/http';
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { TitleStrategy, provideRouter, withComponentInputBinding } from '@angular/router';
 import { routes } from './app.routes';
-import { provideRuntimeConfig } from './core/config/provide-runtime-config';
+import { provideApi } from './core/http/provide-api';
+import { PageTitleStrategy } from './core/navigation/page-title.strategy';
+import { provideStartup } from './core/startup';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideHttpClient(withFetch()),
-    provideRuntimeConfig(),
-    provideRouter(routes),
+    provideApi(),
+    provideStartup(),
+    provideRouter(routes, withComponentInputBinding()),
+    { provide: TitleStrategy, useClass: PageTitleStrategy },
   ],
 };

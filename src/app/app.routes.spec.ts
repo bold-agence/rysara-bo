@@ -1,0 +1,79 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { routes } from './app.routes';
+import { RuntimeConfigService } from './core/config/runtime-config.service';
+import { AuthApi } from './core/auth/auth-api';
+import { SessionService } from './core/auth/session.service';
+import { fakeAuthApi, sessionRefused, testSession, testUser } from './testing/auth-fakes';
+
+describe('routes', () => {
+  let api: ReturnType<typeof fakeAuthApi>;
+
+  beforeEach(() => {
+    api = fakeAuthApi();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: AuthApi, useValue: api },
+        {
+          provide: RuntimeConfigService,
+          useValue: {
+            config: { apiUrl: 'https://api.example.com/api', siteUrl: 'https://www.example.com' },
+          },
+        },
+      ],
+    });
+  });
+
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
+
+  async function start(signedIn: boolean): Promise<RouterTestingHarness> {
+    api.refresh.mockImplementation(() =>
+      signedIn ? Promise.resolve(testSession('t', testUser())) : Promise.reject(sessionRefused()),
+    );
+    api.me.mockResolvedValue(testUser());
+    await TestBed.inject(SessionService).restore();
+    return RouterTestingHarness.create();
+  }
+
+  async function urlAfter(harness: RouterTestingHarness, url: string): Promise<string> {
+    await harness.navigateByUrl(url);
+    return TestBed.inject(Router).url;
+  }
+
+  it('sends « / » to the login page without a session', async () => {
+    const harness = await start(false);
+    expect(await urlAfter(harness, '/')).toBe('/login');
+  });
+
+  it('sends « / » to the home screen with a session', async () => {
+    const harness = await start(true);
+    expect(await urlAfter(harness, '/')).toBe('/account');
+    expect(await urlAfter(harness, '/login')).toBe('/account');
+  });
+
+  it('keeps the requested address for after the login', async () => {
+    const harness = await start(false);
+    expect(await urlAfter(harness, '/reservations/RY-0001')).toBe(
+      '/login?returnUrl=%2Freservations%2FRY-0001',
+    );
+  });
+
+  it('opens the e-mail link pages with or without a session', async () => {
+    const harness = await start(true);
+    await harness.navigateByUrl('/reset-password');
+    expect(TestBed.inject(Router).url).toBe('/reset-password');
+    expect(harness.routeNativeElement?.textContent).toContain('Lien expiré');
+  });
+
+  it('shows the not-found page inside the shell for an unknown address', async () => {
+    const harness = await start(true);
+    expect(await urlAfter(harness, '/inconnu')).toBe('/inconnu');
+    expect(harness.routeNativeElement?.textContent).toContain('Page introuvable');
+  });
+});

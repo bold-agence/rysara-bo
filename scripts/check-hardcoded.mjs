@@ -11,6 +11,9 @@
  * - un port accolé à localhost, 127.0.0.1, 0.0.0.0 ou [::1] ;
  * - une adresse e-mail qui n'est pas en @example.com (données de test inventées).
  *
+ * Non lus : les fichiers générés ou binaires, et les licences de tiers (OFL-*.txt, LICENSE*.txt),
+ * gardées mot pour mot comme elles l'exigent (adresses publiques de leurs auteurs).
+ *
  * Les secrets (clés, jetons, mots de passe) sont cherchés à part par secretlint.
  */
 import { execFileSync } from 'node:child_process';
@@ -33,6 +36,9 @@ const BINARY_EXTENSIONS = new Set([
   '.woff2',
   '.ttf',
 ]);
+
+/** Licences de tiers, copiées sans modification (polices). */
+const LICENSE_FILE = /^(?:OFL|LICENSE)(?:[-.][\w.-]+)?\.txt$/i;
 
 /** Hôtes permis dans une adresse : le domaine réservé aux exemples, et l'espace de noms SVG. */
 const ALLOWED_URL_HOSTS = ['www.w3.org'];
@@ -80,12 +86,16 @@ export function findHardcoded(text) {
 }
 
 /**
- * Fichier à lire (texte, non généré).
+ * Fichier à lire (texte, non généré, pas une licence de tiers).
  * @param {string} file
  */
-function isChecked(file) {
+export function isChecked(file) {
   const name = file.split('/').pop() ?? file;
-  return !SKIPPED_FILES.has(name) && !BINARY_EXTENSIONS.has(extname(name).toLowerCase());
+  return (
+    !SKIPPED_FILES.has(name) &&
+    !BINARY_EXTENSIONS.has(extname(name).toLowerCase()) &&
+    !LICENSE_FILE.test(name)
+  );
 }
 
 /**
