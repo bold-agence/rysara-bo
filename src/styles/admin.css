@@ -1,0 +1,104 @@
+/*
+ * Feuille du back-office HTML du template (rysara-template/ry-admin/admin.css), règles communes
+ * recopiées sans réécriture pour rester comparables au template (fichier exclu de Prettier).
+ * Les règles propres à un écran (calendrier .bk-*, réglages .av-*, photos .ph-*, équipements .eq-*,
+ * détail .rd, pagination .pg, .cell, .cal-name) arriveront avec leur module, dans le .css du composant.
+ */
+body{margin:0;background:#f4f2ee}
+a{color:#161616;text-decoration:none}a:hover{color:#000}
+*{box-sizing:border-box}
+::selection{background:#000;color:#fff}
+body{caret-color:transparent}
+.on-dark .lbl,.on-dark [style*='color: #757575']{color:#c9c9c9!important}
+.in{font-size:16px}
+/* écran fixe sur téléphone et tablette : rien ne dépasse sur les côtés, la page ne rebondit pas,
+   et les bandes qui défilent (calendrier, onglets) gardent leur défilement pour elles */
+html{overflow-x:clip;overscroll-behavior-y:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overflow-x:clip;overscroll-behavior-x:none}
+@supports not (overflow:clip){html,body{overflow-x:hidden}}
+/* pas de rebond sur les bords : sinon, sur iPhone, la colonne des hébergements part avec les jours */
+[style*="overflow-x: auto"],.tabs-scroll{overscroll-behavior-x:none}
+/* sur écran tactile, Safari agrandit la page quand on touche un champ écrit en moins de 16 px : on les garde à 16 px */
+@media (hover:none),(pointer:coarse){input,select,textarea{font-size:16px!important}}
+input,textarea,select,[contenteditable="true"]{caret-color:auto}
+/* champs verrouillés */
+.in:disabled{color:#757575;border-bottom-color:#dcdcdc;cursor:default;opacity:1;-webkit-text-fill-color:#757575}
+/* dates : alignées à gauche comme les autres champs (Safari iPhone les centre) */
+input[type="date"].in{text-align:left;-webkit-appearance:none;appearance:none;min-height:44px}
+input[type="date"].in::-webkit-date-and-time-value{text-align:left}
+/* fenêtres : le défilement reste dans la fenêtre, jamais derrière */
+.veil{overscroll-behavior:contain}
+.veil [role="dialog"]{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+/* page figée derrière une fenêtre : la barre latérale et l'en-tête restent visibles,
+   le toucher ne fait défiler que la fenêtre (touch-action), la molette non plus (overflow) */
+/* derrière une fenêtre, la page ne défile plus : géré dans admin.js (molette, toucher, clavier), sans toucher à la mise en page */
+/* ouverture des fenêtres : un simple fondu, rapide */
+.veil{animation:veilIn .16s ease-out}
+.veil .fade{animation:veilIn .16s ease-out}
+@keyframes veilIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.veil,.veil .fade{animation:none}}
+.veil [role="dialog"]:focus{outline:none}
+select.in:disabled{-webkit-appearance:none;appearance:none}
+button{font:inherit;color:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #000;outline-offset:3px}
+.on-dark button:focus-visible,.on-dark a:focus-visible,.on-dark input:focus-visible,.on-dark select:focus-visible{outline-color:#fff}
+.lbl{font-weight:600;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:#555}
+.serif{font-family:'Bodoni Moda',Didot,Georgia,serif;font-weight:500;font-variation-settings:'opsz' 14}
+.h1{margin:0;font-family:'Bodoni Moda',Didot,Georgia,serif;font-weight:500;font-variation-settings:'opsz' 14;font-size:clamp(32px,4vw,44px);line-height:1.12;letter-spacing:.01em;text-transform:uppercase}
+.h2{margin:0;font-family:'Bodoni Moda',Didot,Georgia,serif;font-weight:500;font-variation-settings:'opsz' 14;font-size:24px;line-height:1.2;text-transform:uppercase}
+.card{background:#fff;border:1px solid #dcdcdc}
+.btn{min-height:44px;padding:0 22px;border:1px solid #000;background:#000;color:#fff;font-weight:600;font-size:13px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .25s,color .25s,border-color .25s;white-space:nowrap}
+.btn:hover{background:#2a2a2a;border-color:#2a2a2a;color:#fff}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.pg{min-width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;background:transparent;font:inherit;font-size:14px;color:#757575;cursor:pointer;transition:border-color .2s,color .2s}
+.pg:hover{color:#000;border-color:#dcdcdc}
+.pg.is-cur{border-color:#000;color:#000}
+.pg:disabled{opacity:.3;cursor:default;border-color:transparent}
+.btn-o{background:transparent;color:#000}
+.btn-o:hover{background:#000;border-color:#000;color:#fff}
+.btn-w{background:#fff;color:#000;border-color:#fff}
+.btn-w:hover{background:#dcdcdc;border-color:#dcdcdc;color:#000}
+.btn-ow{background:transparent;color:#fff;border-color:#fff}
+.btn-ow:hover{background:#fff;color:#000}
+.btn-sm{min-height:40px;padding:0 16px;font-size:11px}
+.lnk{background:none;border:0;border-bottom:1px solid currentColor;padding:0 0 3px;font-weight:500;font-size:11px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;line-height:1.4;transition:opacity .2s}
+.lnk:hover{opacity:.6}
+.in{width:100%;height:44px;border:0;border-bottom:1px solid #161616;border-radius:0;background:transparent;font:inherit;color:inherit;padding:0 2px;transition:border-color .2s}
+.in:focus{outline:none;border-bottom:2px solid #000}
+textarea.in{height:auto;padding:6px 2px;line-height:24px;resize:vertical}
+select.in{cursor:pointer}
+.in.bad{border-bottom-color:#a3392f}
+.on-dark .in{border-bottom-color:#fff;color:#fff;color-scheme:dark}
+.on-dark .in:focus{border-bottom-color:#fff}
+.on-dark option{color:#000}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+/* champs côte à côte : le trait du champ reste aligné même si un intitulé passe sur deux lignes */
+.field{justify-content:flex-end}
+.field>.lbl{line-height:1.5}
+.row{transition:background .2s}
+.row:hover{background:#faf9f7}
+.nav-a{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;padding:0 14px;border:0;background:transparent;color:#a8a8a8;font-weight:500;font-size:12px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;text-align:left;transition:color .2s,background .2s}
+.nav-a:hover{color:#fff}
+.nav-a.is-on{background:#1c1c1c;color:#fff}
+.tab{min-height:44px;padding:0;background:transparent;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:500;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#757575;cursor:pointer;white-space:nowrap;transition:color .2s,border-color .2s}
+.tab:hover{color:#000}
+.tab.is-on{color:#000;border-bottom-color:#000}
+/* barre d'onglets qui défile sur petit écran, sans barre de défilement visible */
+.tabs-scroll{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;box-shadow:inset 0 -1px 0 #dcdcdc}
+.tabs-scroll::-webkit-scrollbar{display:none}
+.tabs-scroll .tab{margin-bottom:0;flex:none}
+.chk{width:18px;height:18px;accent-color:#000;margin:0;cursor:pointer}
+.fade{animation:fade .45s cubic-bezier(.2,.7,.2,1)}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.toast{animation:toast .4s cubic-bezier(.2,.7,.2,1)}
+@keyframes toast{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
+.veil{animation:veil .3s ease}
+@keyframes veil{from{opacity:0}to{opacity:1}}
+
+/* œil pour afficher le mot de passe */
+.pwd{position:relative;display:block}
+.pwd .in{padding-right:44px;width:100%;box-sizing:border-box}
+.pwd__eye{opacity:0;visibility:hidden;pointer-events:none;transition:color .2s,opacity .25s ease,visibility 0s linear .25s;position:absolute;right:0;top:50%;transform:translateY(-50%);width:44px;height:44px;display:flex;align-items:center;justify-content:center;padding:0;border:0;background:transparent;color:#757575;cursor:pointer}
+.pwd.has-val .pwd__eye{opacity:1;visibility:visible;pointer-events:auto;transition:color .2s,opacity .25s ease,visibility 0s}
+.pwd__eye:hover,.pwd__eye[aria-pressed="true"]{color:#161616}
+.pwd__eye:focus-visible{outline:1px solid #161616;outline-offset:-4px}

@@ -1,0 +1,124 @@
+<button type="button" class="skip" (click)="focusMain(main)">Aller au contenu</button>
+
+<div class="shell">
+  <!-- Barre latérale (900 px et plus) -->
+  <aside class="on-dark side">
+    <div class="side__brand">
+      <a class="side__home" routerLink="/" aria-label="Accueil du back-office">
+        <img src="images/logo-blanc.svg" alt="Rysara Hôtel" width="150" height="35" />
+      </a>
+      <span class="lbl side__label">Back-office</span>
+    </div>
+    <nav class="side__nav" aria-label="Back-office">
+      @for (item of navigation.items(); track item.path) {
+        <a
+          class="nav-a"
+          [routerLink]="item.path"
+          routerLinkActive="is-on"
+          ariaCurrentWhenActive="page"
+        >
+          {{ item.label }}
+          @if (badges.count(item.badge); as count) {
+            <span class="count" [class.count--solid]="item.badge === 'pendingReservations'">{{
+              count
+            }}</span>
+          }
+        </a>
+      }
+    </nav>
+    @if (session.user(); as user) {
+      <div class="side__foot">
+        <a class="side__me" routerLink="/account" aria-label="Mon compte">
+          <span class="side__name">{{ user.firstName }} {{ user.lastName }}</span>
+          <span class="side__email">{{ user.email }}</span>
+        </a>
+        <div class="side__links">
+          <a class="lnk side__link" [href]="siteUrl" target="_blank" rel="noopener">Voir le site</a>
+          <button type="button" class="lnk side__link" (click)="logout()">Déconnexion</button>
+        </div>
+      </div>
+    }
+  </aside>
+
+  <!-- Barre du haut (moins de 900 px) -->
+  <div class="on-dark top">
+    <div class="top__bar">
+      <button
+        type="button"
+        class="top__toggle"
+        [attr.aria-expanded]="menuOpen()"
+        aria-controls="mobile-menu"
+        [attr.aria-label]="menuOpen() ? 'Fermer le menu' : 'Ouvrir le menu'"
+        (click)="toggleMenu()"
+      >
+        @if (menuOpen()) {
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 18 18"
+            fill="none"
+            stroke="#fff"
+            stroke-width="1.2"
+            aria-hidden="true"
+          >
+            <path d="M2 2l14 14M16 2 2 16"></path>
+          </svg>
+        } @else {
+          <svg
+            width="26"
+            height="12"
+            viewBox="0 0 26 12"
+            fill="none"
+            stroke="#fff"
+            stroke-width="1.2"
+            aria-hidden="true"
+          >
+            <path d="M0 1h26M0 11h26"></path>
+          </svg>
+        }
+      </button>
+      <a class="top__home" routerLink="/" aria-label="Accueil du back-office">
+        <img src="images/logo-blanc.svg" alt="Rysara Hôtel" width="112" height="26" />
+      </a>
+      @if (reservationsItem(); as item) {
+        <a
+          class="top__pending"
+          [routerLink]="item.path"
+          [attr.aria-label]="(badges.count('pendingReservations') ?? 0) + ' demandes à traiter'"
+        >
+          <span class="top__pending-count">{{ badges.count('pendingReservations') ?? 0 }}</span>
+        </a>
+      } @else {
+        <span class="top__spacer" aria-hidden="true"></span>
+      }
+    </div>
+    @if (menuOpen()) {
+      <nav class="veil top__menu" id="mobile-menu" aria-label="Back-office">
+        @for (item of navigation.items(); track item.path) {
+          <a
+            class="nav-a top__item"
+            [routerLink]="item.path"
+            routerLinkActive="is-on"
+            ariaCurrentWhenActive="page"
+          >
+            {{ item.label }}
+            @if (badges.count(item.badge); as count) {
+              <span class="count" [class.count--solid]="item.badge === 'pendingReservations'">{{
+                count
+              }}</span>
+            }
+          </a>
+        }
+        <div class="top__links">
+          <a class="lnk top__link" routerLink="/account">Mon compte</a>
+          <a class="lnk top__link" [href]="siteUrl" target="_blank" rel="noopener">Voir le site</a>
+          <button type="button" class="lnk top__link" (click)="logout()">Déconnexion</button>
+        </div>
+      </nav>
+    }
+  </div>
+
+  <main class="main" id="main" tabindex="-1" #main>
+    <router-outlet />
+  </main>
+</div>

@@ -1,0 +1,12 @@
+.box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 22px;
+  padding: 26px 24px 28px;
+  max-width: 640px;
+}
+
+.text {
+  margin: 0;
+}

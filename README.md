@@ -55,18 +55,23 @@ n'en a besoin d'aucun.
 
 ## Scripts
 
-| Commande                  | Rôle                                                                      |
-| ------------------------- | ------------------------------------------------------------------------- |
-| `npm start`               | Vérifie `.env`, écrit `public/config.json`, lance `ng serve --port $PORT` |
-| `npm run config`          | Écrit `config.json` (`-- --out <dossier>` pour choisir le dossier)        |
-| `npm run build`           | Construction de production dans `dist/rysara-bo/browser`                  |
-| `npm test`                | Tests unitaires (Vitest)                                                  |
-| `npm run test:scripts`    | Tests des scripts Node (`node --test`)                                    |
-| `npm run lint`            | ESLint sur `src/` (TypeScript et templates) et `scripts/`                 |
-| `npm run format`          | Met en forme tout le projet avec Prettier                                 |
-| `npm run format:check`    | Vérifie la mise en forme sans rien modifier                               |
-| `npm run check:secrets`   | Cherche des secrets dans tout le dépôt (secretlint)                       |
-| `npm run check:hardcoded` | Cherche des adresses, domaines, ports et e-mails réels écrits en dur      |
+| Commande                   | Rôle                                                                      |
+| -------------------------- | ------------------------------------------------------------------------- |
+| `npm start`                | Vérifie `.env`, écrit `public/config.json`, lance `ng serve --port $PORT` |
+| `npm run config`           | Écrit `config.json` (`-- --out <dossier>` pour choisir le dossier)        |
+| `npm run build`            | Construction de production dans `dist/rysara-bo/browser`                  |
+| `npm test`                 | Tests unitaires (Vitest)                                                  |
+| `npm run test:scripts`     | Tests des scripts Node (`node --test`)                                    |
+| `npm run lint`             | ESLint sur `src/` (TypeScript et templates), `scripts/` et `e2e/`         |
+| `npm run format`           | Met en forme tout le projet avec Prettier                                 |
+| `npm run format:check`     | Vérifie la mise en forme sans rien modifier                               |
+| `npm run check:secrets`    | Cherche des secrets dans tout le dépôt (secretlint)                       |
+| `npm run check:hardcoded`  | Cherche des adresses, domaines, ports et e-mails réels écrits en dur      |
+| `npm run e2e`              | Build, puis parcours de bout en bout (connexion, session, e-mails)        |
+| `npm run visual:reference` | Photographie le template (références des captures, non versionnées)       |
+| `npm run visual`           | Build, puis captures du back-office comparées au template                 |
+| `npm run flex`             | Build, puis balayage des largeurs de 320 à 2560 px                        |
+| `npm run perf`             | Build, puis mesures de fluidité (processeur ralenti 4 fois)               |
 
 ## Architecture
 
@@ -94,9 +99,41 @@ Règles vérifiées par ESLint (`eslint.config.js`) :
   l'API, que le JavaScript ne voit jamais.
 - Accessibilité des templates (`templateAccessibility` d'angular-eslint).
 
+Polices et styles : Bodoni Moda et Jost (licence SIL OFL) sont hébergées dans `public/fonts/`,
+sans service externe ; `src/styles/admin.css` reprend telles quelles les règles communes de la
+feuille du template (`/ry-admin/admin.css`), `src/styles.css` ajoute les quelques classes du
+back-office. Chaque composant garde ses propres styles.
+
 TypeScript est en mode strict (`strict`, `strictTemplates`, `noUncheckedIndexedAccess`,
 `noUnusedLocals`, `noUnusedParameters`…). Les routes sont en anglais (`/reservations`,
 `/availability`…), les textes affichés en français.
+
+## Authentification et permissions
+
+Sur le modèle de `rysara-api` (l'API reste la seule vraie protection ; le back-office n'affiche
+que ce que la personne peut faire) :
+
+- **Jeton d'accès** (15 min) gardé **en mémoire** seulement ; **jeton de rafraîchissement** dans un
+  cookie httpOnly posé par l'API (`/api/auth`), que le JavaScript ne voit jamais. Au démarrage,
+  la session reprend à partir du cookie (`SessionService.restore`).
+- **Un seul rafraîchissement à la fois** : promesse partagée dans l'onglet, verrou
+  `navigator.locks` entre onglets (chaque onglet présente le cookie déjà renouvelé par l'autre).
+  Un jeton proche de l'expiration est renouvelé avant l'envoi ; une réponse 401 (jeton expiré ou
+  refusé) déclenche un rafraîchissement puis un seul nouvel essai (`auth.interceptor.ts`).
+- **« Rester connecté »** (décoché par défaut, comme le template) : session de 7 jours au lieu de
+  8 heures. À la fin de la session, retour à la connexion avec un message et l'adresse de retour.
+- **Onglets** : connexion et déconnexion se propagent aux autres onglets (`BroadcastChannel`).
+  « Me déconnecter de partout » et un changement de mot de passe ferment les autres appareils.
+- **Permissions** : les 13 codes de l'API (`core/auth/permissions.ts`, comparés à l'API par
+  `npm run test:scripts`), le superadmin les a toutes. Chaque écran déclare les siennes
+  (`permissionGuard`, il suffit d'une) ; sans elles, la page « Accès refusé » s'affiche à la même
+  adresse. Le menu ne montre que les écrans permis ; l'accueil est le premier d'entre eux (« Mon
+  compte » tant qu'aucun module n'est livré). Une réponse 403 de permission recharge le profil.
+- **Erreurs** : l'API renvoie des codes, traduits en français dans `core/http/error-messages.ts`
+  (codes comparés à ceux de l'API par `npm run test:scripts`).
+- **Liens des e-mails** : `/reset-password?token=…` et `/accept-invitation?token=…`. Le jeton
+  est retiré de la barre d'adresse dès la lecture (historique, partage d'écran) ; un jeton mal formé
+  n'est jamais envoyé à l'API.
 
 ## Règles du dépôt
 
@@ -171,6 +208,9 @@ object-src 'none'
   hébergements, aperçu avant envoi) ; la politique sera vérifiée par les tests de bout en bout
   (aucune violation dans la console).
 
+Compression : servir les fichiers texte (`.js`, `.css`, `.html`, `.json`, `.svg`) en brotli
+ou gzip, de préférence précompressés (le bundle principal passe d'environ 350 ko à moins de 100 ko).
+
 Cache : `index.html` et `config.json` en `Cache-Control: no-cache` (une nouvelle version ou une
 nouvelle configuration est prise tout de suite) ; les fichiers dont le nom contient une empreinte
 (`main-XXXX.js`, `styles-XXXX.css`) en `Cache-Control: public, max-age=31536000, immutable`.
@@ -178,7 +218,35 @@ nouvelle configuration est prise tout de suite) ; les fichiers dont le nom conti
 ## Tests
 
 - **Unitaires** : `npm test` (Vitest, fichiers `*.spec.ts` à côté du code) et
-  `npm run test:scripts` pour les scripts Node.
-- **De bout en bout, captures comparées au template, largeurs de 320 à 2560 px, Lighthouse** :
-  arrivent avec l'authentification (`feat/auth`). Ils tourneront contre une API lancée sur une base
-  temporaire `rysara_verif`, jamais sur la base de travail.
+  `npm run test:scripts` pour les scripts Node (dont la comparaison des permissions et des codes
+  d'erreur avec `../rysara-api`, ou `RYSARA_API_DIR` ; ignorée si l'API est absente).
+- **De bout en bout** (Playwright, dossier `e2e/`, Chrome installé sur la machine) :
+  - `npm run e2e` : connexion, adresse de retour, « Rester connecté » (cookie de session ou de
+    7 jours), deux onglets, « Me déconnecter de partout », jeton expiré côté API, fin de session,
+    invitation et mot de passe oublié avec les vrais e-mails lus dans Mailpit, changement de mot de
+    passe, liens invalides, pages 403 et 404 ; aucune violation de la CSP, aucune erreur JavaScript.
+  - `npm run visual:reference` puis `npm run visual` : captures comparées au template en
+    3 tailles d'écran (connexion, erreur de connexion, parties communes de la coquille). Les écrans
+    sans équivalent dans le template sont photographiés dans `e2e/visual/__screenshots__/screens/`.
+  - `npm run flex` : aucune sortie d'écran de 320 à 1920 px (tous les 40 px) et à 2560 px, en
+    paysage et au zoom 200 %, avec des noms et adresses très longs.
+  - `npm run perf` : sur téléphone, processeur ralenti 4 fois, réseau ralenti, cache désactivé :
+    CLS < 0,05, chaque interaction < 200 ms, aucune tâche > 100 ms ni image > 100 ms pendant les
+    interactions ; LCP et tâches du chargement relevés et affichés.
+  - **Lighthouse mobile** (Performance ≥ 90, mesurée sur la connexion et, tant que le tableau de
+    bord n'existe pas, sur « Mon compte ») : Lighthouse n'est pas une dépendance du projet, il se
+    lance à part (`npx lighthouse@13 <adresse> --only-categories=performance`), sur le
+    back-office des tests ; pour une page connectée, avec le cookie de session en en-tête
+    (`--extra-headers`).
+
+  Variables `E2E_*` dans `.env` (voir `.env.example`) : origines du back-office des tests et du
+  template, adresse de l'API de test et de Mailpit. Il faut aussi `rysara-api` **construite**
+  (`npm run build` dans l'API, son `.env` rempli), PostgreSQL et Mailpit lancés.
+
+  Les tests démarrent eux-mêmes leur API : la base temporaire **`rysara_verif`** est créée,
+  migrée et remplie par le seed (superadmin en `@example.com`, mot de passe tiré au hasard), l'API
+  est lancée avec `ADMIN_URL = E2E_BO_URL` (vérifié par une requête CORS avant les tests), puis
+  arrêtée et la base supprimée à la fin. Aucune autre base n'est acceptée, et les tests refusent de
+  démarrer si le port de l'API de test est déjà pris (ils pourraient sinon parler à l'API de
+  travail). L'API limite les connexions à 5 par minute : les tests les espacent, un passage complet
+  prend quelques minutes.

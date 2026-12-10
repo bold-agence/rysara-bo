@@ -1,0 +1,22 @@
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.submit {
+  min-height: 52px;
+  width: 100%;
+}
+
+.first {
+  margin-top: 0;
+}
+
+/* Adresse de l'invitation : en lecture seule, présentée comme un champ verrouillé du template. */
+.locked {
+  color: #757575;
+  border-bottom-color: #dcdcdc;
+  cursor: default;
+}

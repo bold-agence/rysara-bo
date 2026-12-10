@@ -1,0 +1,43 @@
+/* Repris des styles en ligne du formulaire de connexion du template. */
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.notice {
+  margin: 4px 0 0;
+  padding: 10px 14px;
+  border-left: 2px solid #161616;
+  background: #f4f2ee;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.keep {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.forgot {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  font-weight: 400;
+}
+
+.submit {
+  min-height: 52px;
+  width: 100%;
+}

@@ -1,0 +1,124 @@
+<ry-page-header label="Profil" heading="Mon compte" />
+
+@if (session.user(); as user) {
+  <div class="columns">
+    <div class="main-column">
+      <section class="card" aria-labelledby="profile-title">
+        <h2 class="h2 card__title" id="profile-title">Profil</h2>
+        <dl class="facts">
+          <div class="row fact">
+            <dt class="lbl">Nom</dt>
+            <dd>{{ user.firstName }} {{ user.lastName }}</dd>
+          </div>
+          <div class="row fact">
+            <dt class="lbl">E-mail</dt>
+            <dd>{{ user.email }}</dd>
+          </div>
+          <div class="row fact">
+            <dt class="lbl">Téléphone</dt>
+            <dd>{{ user.phone || 'Non renseigné' }}</dd>
+          </div>
+          <div class="row fact">
+            <dt class="lbl">Rôle</dt>
+            <dd>{{ role() }}</dd>
+          </div>
+          <div class="row fact">
+            <dt class="lbl">Accès</dt>
+            <dd>
+              @if (session.isSuperadmin()) {
+                Tous les accès du back-office.
+              } @else if (access().length) {
+                <ul class="access">
+                  @for (permission of access(); track permission.code) {
+                    <li>{{ permission.label }}</li>
+                  }
+                </ul>
+              } @else {
+                Aucun accès pour l'instant : demandez-les à la personne qui gère l'équipe.
+              }
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="card" aria-labelledby="password-title">
+        <h2 class="h2 card__title" id="password-title">Mot de passe</h2>
+        <form class="password" [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
+          <ry-password-field
+            [control]="passwordForm.controls.current"
+            label="Mot de passe actuel"
+            inputId="account-current-password"
+            autocomplete="current-password"
+            [invalid]="!!passwordError()"
+            [describedBy]="passwordError() ? 'account-password-error' : null"
+          />
+          <ry-password-field
+            [control]="passwordForm.controls.password"
+            label="Nouveau mot de passe"
+            inputId="account-new-password"
+            autocomplete="new-password"
+            [invalid]="!!passwordError()"
+            [describedBy]="passwordError() ? 'account-password-error' : 'account-password-help'"
+          />
+          <ry-password-field
+            [control]="passwordForm.controls.confirmation"
+            label="Confirmation"
+            inputId="account-confirmation"
+            autocomplete="new-password"
+            [invalid]="!!passwordError()"
+            [describedBy]="passwordError() ? 'account-password-error' : null"
+          />
+          <p class="muted help" id="account-password-help">
+            {{ minLength }} caractères au moins. Vos autres appareils seront déconnectés.
+          </p>
+          @if (passwordError(); as message) {
+            <p class="form-error" id="account-password-error" role="alert">{{ message }}</p>
+          }
+          <button
+            type="submit"
+            class="btn submit"
+            [disabled]="passwordPending()"
+            [attr.aria-busy]="passwordPending()"
+          >
+            Changer le mot de passe
+          </button>
+        </form>
+      </section>
+    </div>
+
+    <section class="on-dark sessions" aria-labelledby="sessions-title">
+      <h2 class="h2" id="sessions-title">Sessions</h2>
+      <p class="sessions__text">
+        Déconnecte ce navigateur et tous les autres appareils où votre compte est ouvert. Il faudra
+        vous reconnecter partout.
+      </p>
+      @if (logoutError(); as message) {
+        <p class="sessions__error" role="alert">{{ message }}</p>
+      }
+      @if (confirmingLogout()) {
+        <p class="sessions__confirm" id="logout-confirm">
+          Vous déconnecter de tous vos appareils ?
+        </p>
+        <div class="sessions__actions">
+          <button
+            type="button"
+            class="btn btn-w"
+            aria-describedby="logout-confirm"
+            [disabled]="logoutPending()"
+            [attr.aria-busy]="logoutPending()"
+            (click)="logoutEverywhere()"
+          >
+            Oui, partout
+          </button>
+          <button type="button" class="btn btn-ow" (click)="cancelLogoutEverywhere()">
+            Annuler
+          </button>
+        </div>
+      } @else {
+        <button type="button" class="btn btn-w sessions__button" (click)="askLogoutEverywhere()">
+          Me déconnecter de partout
+        </button>
+      }
+    </section>
+  </div>
+}

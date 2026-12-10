@@ -1,4 +1,104 @@
 import { Routes } from '@angular/router';
+import {
+  anonymousOnly,
+  authenticatedOnly,
+  redirectToHome,
+  redirectToLogin,
+} from './core/auth/guards';
+import { AuthLayoutComponent } from './layout/auth-layout/auth-layout.component';
+import { ShellComponent } from './layout/shell/shell.component';
+import { ForgotPasswordPageComponent } from './pages/forgot-password/forgot-password-page.component';
+import { LoginPageComponent } from './pages/login/login-page.component';
 
-/** Routes du back-office (en anglais) : ajoutées module par module, à partir de feat/auth. */
-export const routes: Routes = [];
+/**
+ * Routes du back-office (adresses en anglais, titres en français). Trois groupes, essayés dans
+ * l'ordre :
+ * 1. liens reçus par e-mail (nouveau mot de passe, invitation) : avec ou sans session ;
+ * 2. sans session : connexion, mot de passe oublié ; toute autre adresse renvoie vers la connexion,
+ *    avec retour à l'adresse demandée (lien d'un e-mail vers une réservation, par exemple) ;
+ * 3. avec session : les écrans, dans le cadre du back-office. Chaque module ajoute ici sa route,
+ *    avec `canActivate: [permissionGuard]` et `data: { permissions: [...] }`, et son entrée dans
+ *    NAV_ITEMS (core/navigation/nav-items.ts).
+ */
+export const routes: Routes = [
+  // Une route par lien d'e-mail (et non un groupe à chemin vide) : sinon l'adresse « / »
+  // correspondrait à ce groupe, sans page, au lieu d'aller à l'accueil ou à la connexion.
+  {
+    path: 'reset-password',
+    component: AuthLayoutComponent,
+    children: [
+      {
+        path: '',
+        title: 'Nouveau mot de passe',
+        loadComponent: () =>
+          import('./pages/reset-password/reset-password-page.component').then(
+            (m) => m.ResetPasswordPageComponent,
+          ),
+      },
+    ],
+  },
+  {
+    path: 'accept-invitation',
+    component: AuthLayoutComponent,
+    children: [
+      {
+        path: '',
+        title: 'Invitation',
+        loadComponent: () =>
+          import('./pages/accept-invitation/accept-invitation-page.component').then(
+            (m) => m.AcceptInvitationPageComponent,
+          ),
+      },
+    ],
+  },
+  {
+    path: '',
+    component: AuthLayoutComponent,
+    canMatch: [anonymousOnly],
+    children: [
+      {
+        // Pages d'entrée sans session : dans le bundle principal, affichées sans attendre un
+        // second téléchargement (le code des formulaires, commun aux autres pages, y est aussi).
+        path: 'login',
+        title: 'Connexion',
+        component: LoginPageComponent,
+      },
+      {
+        path: 'forgot-password',
+        title: 'Mot de passe oublié',
+        component: ForgotPasswordPageComponent,
+      },
+      { path: '**', redirectTo: redirectToLogin },
+    ],
+  },
+  {
+    path: '',
+    component: ShellComponent,
+    canMatch: [authenticatedOnly],
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: redirectToHome },
+      { path: 'login', redirectTo: redirectToHome },
+      { path: 'forgot-password', redirectTo: redirectToHome },
+      {
+        path: 'account',
+        title: 'Mon compte',
+        loadComponent: () =>
+          import('./pages/account/account-page.component').then((m) => m.AccountPageComponent),
+      },
+      {
+        path: 'forbidden',
+        title: 'Accès refusé',
+        loadComponent: () =>
+          import('./pages/forbidden/forbidden-page.component').then(
+            (m) => m.ForbiddenPageComponent,
+          ),
+      },
+      {
+        path: '**',
+        title: 'Page introuvable',
+        loadComponent: () =>
+          import('./pages/not-found/not-found-page.component').then((m) => m.NotFoundPageComponent),
+      },
+    ],
+  },
+];

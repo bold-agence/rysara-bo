@@ -1,0 +1,55 @@
+<div class="head">
+  <h1 class="h1">Connexion</h1>
+  <p class="muted">Accès réservé à l'équipe du Rysara Hôtel.</p>
+  @if (expired()) {
+    <p class="notice" role="status">Votre session a expiré. Reconnectez-vous pour continuer.</p>
+  }
+</div>
+
+<form class="stack" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <div class="field">
+    <label class="lbl" for="login-email">E-mail</label>
+    <input
+      class="in"
+      [class.bad]="badField() === 'email'"
+      id="login-email"
+      type="email"
+      autocomplete="username"
+      inputmode="email"
+      spellcheck="false"
+      autocapitalize="off"
+      formControlName="email"
+      [attr.aria-invalid]="badField() === 'email' || null"
+      [attr.aria-describedby]="error() ? 'login-error' : null"
+    />
+  </div>
+
+  <ry-password-field
+    [control]="form.controls.password"
+    label="Mot de passe"
+    inputId="login-password"
+    autocomplete="current-password"
+    [invalid]="badField() === 'password'"
+    [describedBy]="error() ? 'login-error' : null"
+  />
+
+  @if (error(); as message) {
+    <p class="form-error" id="login-error" role="alert">{{ message }}</p>
+  }
+
+  <div class="row">
+    <label class="keep">
+      <input class="chk" type="checkbox" formControlName="rememberMe" />Rester connecté
+    </label>
+    <a
+      class="lnk forgot"
+      routerLink="/forgot-password"
+      [state]="{ email: form.controls.email.value.trim() }"
+      >Mot de passe oublié ?</a
+    >
+  </div>
+
+  <button type="submit" class="btn submit" [disabled]="pending()" [attr.aria-busy]="pending()">
+    Se connecter
+  </button>
+</form>

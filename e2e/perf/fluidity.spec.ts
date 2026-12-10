@@ -1,0 +1,227 @@
+/**
+ * Fluidité mesurée (exigence permanente), sur téléphone (375 × 812), processeur ralenti 4 fois,
+ * réseau ralenti (150 ms d'aller-retour, 9 Mbit/s) et cache désactivé, comme un enregistrement
+ * Performance de Chrome. Fichiers servis compressés, comme en production.
+ *
+ * Vérifié à chaque passage :
+ * - chargement : CLS < 0,05 ;
+ * - interactions (saisie, œil du mot de passe, envoi, menu, confirmation, défilement) : latence de
+ *   chaque interaction < 200 ms (équivalent INP), aucune tâche > 100 ms, aucune image de plus de
+ *   100 ms et moins de 5 % d'images de plus de 33 ms (60 images par seconde visées).
+ *
+ * Relevé sans être exigé (affiché et joint au rapport, perf-*.json) : LCP et tâches longues du
+ * chargement. Ce ralentissement appliqué varie beaucoup d'une machine (et d'un passage) à l'autre ;
+ * l'exigence LCP < 2,5 s est mesurée avec Lighthouse mobile (voir README, « Tests »).
+ * L'API est simulée. Lancement : `npm run perf`.
+ */
+import { CDPSession, Page, expect, test } from '@playwright/test';
+import { DEMO_USER, mockApi } from '../support/mock-api';
+
+interface Measures {
+  lcp: number;
+  cls: number;
+  loadLongTasks: number[];
+  longTasks: number[];
+  interactions: { name: string; duration: number }[];
+  frames: number[];
+}
+
+declare global {
+  interface Window {
+    __ryPerf: Measures & { phase: 'load' | 'interact'; recording: boolean };
+  }
+}
+
+/** Observateurs installés avant le chargement de la page. */
+function installObservers(): void {
+  const perf: Window['__ryPerf'] = {
+    phase: 'load',
+    recording: false,
+    lcp: 0,
+    cls: 0,
+    loadLongTasks: [],
+    longTasks: [],
+    interactions: [],
+    frames: [],
+  };
+  window.__ryPerf = perf;
+  new PerformanceObserver((list) => {
+    for (const entry of list.getEntries() as (PerformanceEntry & {
+      value: number;
+      hadRecentInput: boolean;
+    })[]) {
+      if (!entry.hadRecentInput) {
+        perf.cls += entry.value;
+      }
+    }
+  }).observe({ type: 'layout-shift', buffered: true });
+  new PerformanceObserver((list) => {
+    for (const entry of list.getEntries()) {
+      perf.lcp = entry.startTime;
+    }
+  }).observe({ type: 'largest-contentful-paint', buffered: true });
+  new PerformanceObserver((list) => {
+    for (const entry of list.getEntries()) {
+      (perf.phase === 'load' ? perf.loadLongTasks : perf.longTasks).push(
+        Math.round(entry.duration),
+      );
+    }
+  }).observe({ type: 'longtask', buffered: true });
+  new PerformanceObserver((list) => {
+    for (const entry of list.getEntries() as (PerformanceEntry & { interactionId: number })[]) {
+      if (entry.interactionId) {
+        perf.interactions.push({ name: entry.name, duration: Math.round(entry.duration) });
+      }
+    }
+  }).observe({ type: 'event', durationThreshold: 16, buffered: true } as PerformanceObserverInit);
+  let last = 0;
+  const frame = (time: number) => {
+    if (perf.recording && last) {
+      perf.frames.push(Math.round((time - last) * 10) / 10);
+    }
+    last = time;
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+async function throttle(page: Page): Promise<CDPSession> {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await cdp.send('Network.enable');
+  await cdp.send('Network.emulateNetworkConditions', {
+    offline: false,
+    latency: 150,
+    downloadThroughput: (9 * 1024 * 1024) / 8,
+    uploadThroughput: (1.5 * 1024 * 1024) / 8,
+  });
+  await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+  return cdp;
+}
+
+async function startInteractions(page: Page): Promise<void> {
+  // Une seconde de calme après le chargement (polices, images), puis les mesures d'interaction.
+  await page.waitForTimeout(1000);
+  await page.evaluate(() => {
+    window.__ryPerf.phase = 'interact';
+    window.__ryPerf.recording = true;
+  });
+}
+
+async function results(page: Page, name: string): Promise<Measures> {
+  // Laisse les dernières entrées arriver (event timing est publié après l'image suivante).
+  await page.waitForTimeout(500);
+  const measures = await page.evaluate((): Measures => {
+    const { lcp, cls, loadLongTasks, longTasks, interactions, frames } = window.__ryPerf;
+    return { lcp, cls, loadLongTasks, longTasks, interactions, frames };
+  });
+  const navigationTimings = await page.evaluate(() => {
+    const [navigation] = performance.getEntriesByType(
+      'navigation',
+    ) as PerformanceNavigationTiming[];
+    const resources = (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).map(
+      (entry) =>
+        `${entry.name.split('/').pop()} ${Math.round(entry.startTime)}→${Math.round(entry.responseEnd)}`,
+    );
+    return { responseEnd: Math.round(navigation?.responseEnd ?? 0), resources };
+  });
+  const summary = {
+    lcpMs: Math.round(measures.lcp),
+    cls: Math.round(measures.cls * 1000) / 1000,
+    loadLongTasksMs: measures.loadLongTasks,
+    interactionLongTasksMs: measures.longTasks,
+    worstInteractionMs: Math.max(0, ...measures.interactions.map((entry) => entry.duration)),
+    interactions: measures.interactions.length,
+    slowestInteractions: [...measures.interactions]
+      .sort((a, b) => b.duration - a.duration)
+      .slice(0, 5)
+      .map((entry) => `${entry.name} ${entry.duration} ms`),
+    navigation: navigationTimings,
+    frames: measures.frames.length,
+    framesOver33Ms: measures.frames.filter((duration) => duration > 33.4).length,
+    worstFrameMs: Math.max(0, ...measures.frames),
+  };
+  console.log(`${name}: ${JSON.stringify(summary)}`);
+  await test.info().attach(`perf-${name}.json`, {
+    body: JSON.stringify({ summary, measures }, null, 2),
+    contentType: 'application/json',
+  });
+  return measures;
+}
+
+function check(measures: Measures): void {
+  expect(measures.cls, 'CLS').toBeLessThan(0.05);
+  expect(
+    measures.longTasks.filter((duration) => duration > 100),
+    'tasks over 100 ms during interactions',
+  ).toEqual([]);
+  for (const interaction of measures.interactions) {
+    expect(interaction.duration, `interaction ${interaction.name} (ms)`).toBeLessThan(200);
+  }
+  expect(
+    measures.frames.filter((duration) => duration > 100),
+    'frames longer than 100 ms during interactions',
+  ).toEqual([]);
+  const late = measures.frames.filter((duration) => duration > 33.4).length;
+  expect(late / Math.max(1, measures.frames.length), 'share of frames over 33 ms').toBeLessThan(
+    0.05,
+  );
+}
+
+test('login page: load, typing, password eye, errors', async ({ page }) => {
+  await page.addInitScript(installObservers);
+  await mockApi(page, null);
+  await throttle(page);
+  await page.goto('/login', { waitUntil: 'load' });
+  await expect(page.getByRole('heading', { name: 'Connexion' })).toBeVisible();
+  await startInteractions(page);
+
+  await page.getByLabel('E-mail').click();
+  await page.getByLabel('E-mail').pressSequentially('mariama.sarr@example.com', { delay: 40 });
+  await page.getByRole('button', { name: 'Se connecter' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Indiquez votre mot de passe.');
+  await page.getByLabel('Mot de passe', { exact: true }).pressSequentially('mot-de-passe', {
+    delay: 40,
+  });
+  await page.getByRole('button', { name: 'Afficher le mot de passe' }).click();
+  await page.getByRole('button', { name: 'Masquer le mot de passe' }).click();
+  await page.getByLabel('Rester connecté').check();
+  await page.getByRole('button', { name: 'Se connecter' }).click();
+  await expect(page.getByRole('alert')).toHaveText('E-mail ou mot de passe incorrect.');
+
+  check(await results(page, 'login'));
+});
+
+test('« Mon compte » in the shell: load, menu, confirmation, form', async ({ page }) => {
+  await page.addInitScript(installObservers);
+  await mockApi(page, DEMO_USER);
+  await throttle(page);
+  await page.goto('/account', { waitUntil: 'load' });
+  await expect(page.getByRole('heading', { name: 'Mon compte' })).toBeVisible();
+  await startInteractions(page);
+
+  await page.getByRole('button', { name: 'Ouvrir le menu' }).click();
+  await expect(page.locator('#mobile-menu')).toBeVisible();
+  await page.getByRole('button', { name: 'Fermer le menu' }).click();
+  await page.getByRole('button', { name: 'Me déconnecter de partout' }).click();
+  await page.getByRole('button', { name: 'Annuler' }).click();
+  await page.getByLabel('Mot de passe actuel').pressSequentially('mot-de-passe', { delay: 40 });
+  await page.getByRole('button', { name: 'Changer le mot de passe' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await page.mouse.wheel(0, 600);
+  await page.waitForTimeout(300);
+  await page.mouse.wheel(0, -600);
+
+  check(await results(page, 'account'));
+});
+
+test('forgot password and invitation pages: load', async ({ page }) => {
+  await page.addInitScript(installObservers);
+  await mockApi(page, null);
+  await throttle(page);
+  await page.goto('/forgot-password', { waitUntil: 'load' });
+  await expect(page.getByRole('heading', { name: 'Mot de passe oublié' })).toBeVisible();
+  await startInteractions(page);
+  await page.getByLabel('E-mail').pressSequentially('mariama.sarr@example.com', { delay: 40 });
+  check(await results(page, 'forgot-password'));
+});

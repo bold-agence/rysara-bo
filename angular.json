@@ -25,7 +25,7 @@
                 "input": "public"
               }
             ],
-            "styles": ["src/styles.css"]
+            "styles": ["src/styles/fonts.css", "src/styles/admin.css", "src/styles.css"]
           },
           "configurations": {
             "production": {
@@ -77,7 +77,14 @@
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
-            "lintFilePatterns": ["src/**/*.ts", "src/**/*.html", "scripts/**/*.mjs"]
+            "lintFilePatterns": [
+              "src/**/*.ts",
+              "src/**/*.html",
+              "scripts/**/*.mjs",
+              "e2e/**/*.ts",
+              "e2e/**/*.mjs",
+              "playwright.config.ts"
+            ]
           }
         }
       }

@@ -8,7 +8,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { findHardcoded } from './check-hardcoded.mjs';
+import { findHardcoded, isChecked } from './check-hardcoded.mjs';
 import {
   formatErrors,
   readEnvironment,
@@ -104,5 +104,21 @@ describe('findHardcoded', () => {
       findHardcoded(text).map((problem) => problem.line),
       [1, 2, 3],
     );
+  });
+});
+
+describe('isChecked', () => {
+  it('reads source and text files', () => {
+    assert.equal(isChecked('src/app/app.ts'), true);
+    assert.equal(isChecked('e2e/support/env.ts'), true);
+    assert.equal(isChecked('README.md'), true);
+    assert.equal(isChecked('public/robots.txt'), true);
+  });
+
+  it('skips generated files, binaries and third-party licenses kept word for word', () => {
+    assert.equal(isChecked('package-lock.json'), false);
+    assert.equal(isChecked('public/fonts/jost-400.woff2'), false);
+    assert.equal(isChecked('public/fonts/OFL-jost.txt'), false);
+    assert.equal(isChecked('public/fonts/OFL-bodoni-moda.txt'), false);
   });
 });

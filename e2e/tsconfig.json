@@ -1,0 +1,9 @@
+/* Configuration TypeScript des tests Playwright (navigateur réel), hors application Angular. */
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "noEmit": true
+  },
+  "include": ["./**/*.ts", "../playwright.config.ts"]
+}
