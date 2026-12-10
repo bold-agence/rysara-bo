@@ -13,6 +13,7 @@
 import { Page, expect, test } from '@playwright/test';
 import { LANDSCAPES, overflowingElements, settle, sweep } from '../support/layout';
 import { MockUser, mockApi } from '../support/mock-api';
+import { ALL_PERMISSIONS, demoTeam, mockTeam, summary } from '../support/mock-team';
 
 /** Personne aux noms très longs (inventée). */
 const LONG_USER: MockUser = {
@@ -126,12 +127,73 @@ test('shell pages, from 320 to 2560 px', async ({ page }) => {
   expect(problems, problems.join('\n')).toEqual([]);
 });
 
+/** Équipe aux noms et adresses très longs (inventés), vue par un superadmin aux noms longs. */
+function longTeam() {
+  const actor = { ...LONG_USER, id: 1, isSuperadmin: true, permissions: ALL_PERMISSIONS };
+  const long = summary(
+    {
+      id: 4,
+      firstName: 'Anne-Sophie-Ndèye-Coumba',
+      lastName: 'Diop-Sall-Mbaye-Thiam-Kane',
+      email: 'anne-sophie.ndeye-coumba.diop-sall-mbaye@tres-long-sous-domaine.example.com',
+      permissions: ALL_PERMISSIONS.filter((code) => code !== 'users.manage'),
+    },
+    {
+      phone: '+221 00 000 00 00 00 00 00',
+      status: 'INVITED',
+      invitationExpiresAt: '2099-01-12T10:00:00.000Z',
+    },
+  );
+  return { actor, team: [summary(actor, { canManage: false }), long, ...demoTeam(1).slice(1)] };
+}
+
+test('users screens, from 320 to 2560 px', async ({ page }) => {
+  const { actor, team } = longTeam();
+  await mockApi(page, actor);
+  await mockTeam(page, team);
+  const problems: string[] = [];
+
+  await open(page, '/users');
+  await expect(page.locator('a.user').first()).toBeVisible();
+  await page.getByLabel('Prénom').fill('Marie-Charlotte-Évangéline-Anne-Sophie');
+  await page.getByLabel('E-mail').fill(LONG_EMAIL);
+  await page.getByLabel('Téléphone (facultatif)').fill('pas un numéro');
+  await page.getByRole('button', { name: "Envoyer l'invitation" }).click();
+  await expect(page.locator('.invite__error')).toBeVisible();
+  problems.push(...(await sweep(page, 'utilisateurs (erreurs)')));
+
+  for (const [path, heading] of [
+    ['/users/4', 'Anne-Sophie'],
+    ['/users/1', 'Marie-Charlotte'],
+    ['/users/5', 'Ousmane'],
+    ['/users/999', 'Utilisateur introuvable'],
+  ] as const) {
+    await open(page, path);
+    await expect(page.getByRole('heading', { level: 1, name: new RegExp(heading) })).toBeVisible();
+    problems.push(...(await sweep(page, path)));
+  }
+
+  for (const [path, button] of [
+    ['/users/4', 'Supprimer le compte'],
+    ['/users/5', 'Réactiver le compte'],
+    ['/users/2', 'Transférer le rôle de superadmin'],
+  ] as const) {
+    await open(page, path);
+    await page.getByRole('button', { name: button }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    problems.push(...(await sweep(page, `${path} (fenêtre « ${button} »)`)));
+  }
+  expect(problems, problems.join('\n')).toEqual([]);
+});
+
 test('landscape phones and tablets, menu open', async ({ page }) => {
-  await mockApi(page, LONG_USER);
+  const { actor, team } = longTeam();
+  await mockApi(page, actor);
+  await mockTeam(page, team);
   const problems: string[] = [];
   for (const size of LANDSCAPES) {
     await page.setViewportSize(size);
-    for (const path of ['/account', '/forbidden']) {
+    for (const path of ['/account', '/forbidden', '/users', '/users/4']) {
       await open(page, path);
       for (const element of await overflowingElements(page)) {
         problems.push(`${size.width}×${size.height} ${path} : ${element}`);
@@ -156,9 +218,11 @@ test('200 % zoom (640 px at pixel density 2)', async ({ browser }) => {
     reducedMotion: 'reduce',
   });
   const page = await context.newPage();
-  await mockApi(page, LONG_USER);
+  const { actor, team } = longTeam();
+  await mockApi(page, actor);
+  await mockTeam(page, team);
   const problems: string[] = [];
-  for (const path of ['/account', '/forbidden', '/page-inconnue']) {
+  for (const path of ['/account', '/forbidden', '/page-inconnue', '/users', '/users/4']) {
     await open(page, path);
     for (const element of await overflowingElements(page)) {
       problems.push(`${path} : ${element}`);

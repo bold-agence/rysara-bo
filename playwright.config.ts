@@ -13,6 +13,7 @@
  *
  * Projets :
  * - auth : connexion, session, mots de passe, invitation, pages d'erreur (`npm run e2e`) ;
+ * - users : écran Utilisateurs, matrice des permissions avec de vrais comptes (`npm run e2e`) ;
  * - template-* / bo-* : captures comparées (`npm run visual:reference` puis `npm run visual`) ;
  * - flex : largeurs de 320 à 2560 px, paysage, zoom 200 % (`npm run flex`) ;
  * - perf : fluidité mesurée, processeur ralenti 4 fois (`npm run perf`).
@@ -56,6 +57,11 @@ export default defineConfig({
     {
       name: 'auth',
       testMatch: 'auth/**/*.spec.ts',
+      use: { baseURL: E2E.boUrl, viewport: VIEWPORTS.desktop },
+    },
+    {
+      name: 'users',
+      testMatch: 'users/**/*.spec.ts',
       use: { baseURL: E2E.boUrl, viewport: VIEWPORTS.desktop },
     },
     ...SOURCES.flatMap((source) =>

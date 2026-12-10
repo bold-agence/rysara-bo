@@ -1,0 +1,42 @@
+<dialog
+  class="dialog"
+  [attr.aria-labelledby]="dialogId() + '-title'"
+  (cancel)="onCancel($event)"
+  #dialog
+>
+  <form class="panel" (submit)="submit($event)" novalidate>
+    <div class="panel__head">
+      <div class="panel__titles">
+        <span class="lbl">{{ kicker() }}</span>
+        <h2 class="h2" [id]="dialogId() + '-title'">{{ heading() }}</h2>
+      </div>
+      <button type="button" class="panel__close" aria-label="Fermer" (click)="dismiss()">
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 14 14"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.2"
+          aria-hidden="true"
+        >
+          <path d="M1 1l12 12M13 1 1 13"></path>
+        </svg>
+      </button>
+    </div>
+    <div class="panel__body">
+      <ng-content />
+      @if (error(); as message) {
+        <p class="form-error panel__error" [id]="dialogId() + '-error'" role="alert">
+          {{ message }}
+        </p>
+      }
+    </div>
+    <div class="panel__foot">
+      <button type="button" class="btn btn-o" (click)="dismiss()" #cancel>Annuler</button>
+      <button type="submit" class="btn" [disabled]="pending()" [attr.aria-busy]="pending()">
+        {{ confirmLabel() }}
+      </button>
+    </div>
+  </form>
+</dialog>

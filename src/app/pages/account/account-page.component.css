@@ -1,53 +1,4 @@
-/* Mise en page de l'écran « Utilisateurs » du template : carte blanche et encart noir. */
-.columns {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 28px;
-  align-items: flex-start;
-}
-
-.main-column {
-  flex: 3 1 520px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-}
-
-.card__title {
-  padding: 22px 20px 16px;
-  border-bottom: 1px solid #f0eeea;
-}
-
-.facts {
-  margin: 0;
-}
-
-.fact {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 20px;
-  padding: 16px 20px;
-  border-bottom: 1px solid #f0eeea;
-}
-
-.fact:last-child {
-  border-bottom: 0;
-}
-
-.fact dt {
-  width: 140px;
-  flex: none;
-}
-
-.fact dd {
-  margin: 0;
-  flex: 1 1 220px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
+/* Mise en page commune (colonnes, fiches, encart noir) : src/styles.css. */
 .access {
   margin: 0;
   padding-left: 18px;
@@ -69,24 +20,6 @@
 .submit {
   align-self: flex-start;
   min-height: 48px;
-}
-
-.sessions {
-  flex: 2 1 340px;
-  min-width: 0;
-  background: #000;
-  color: #fff;
-  padding: 26px 26px 28px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.sessions__text {
-  margin: 0;
-  color: #a8a8a8;
-  font-size: 13px;
-  line-height: 20px;
 }
 
 .sessions__error {

@@ -1,7 +1,9 @@
 import { Routes } from '@angular/router';
 import {
+  PermissionRouteData,
   anonymousOnly,
   authenticatedOnly,
+  permissionGuard,
   redirectToHome,
   redirectToLogin,
 } from './core/auth/guards';
@@ -79,6 +81,27 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: redirectToHome },
       { path: 'login', redirectTo: redirectToHome },
       { path: 'forgot-password', redirectTo: redirectToHome },
+      {
+        path: 'users',
+        canActivate: [permissionGuard],
+        data: { permissions: ['users.manage'] } satisfies PermissionRouteData,
+        children: [
+          {
+            path: '',
+            title: 'Utilisateurs',
+            loadComponent: () =>
+              import('./pages/users/users-page.component').then((m) => m.UsersPageComponent),
+          },
+          {
+            path: ':id',
+            title: 'Fiche utilisateur',
+            loadComponent: () =>
+              import('./pages/user-detail/user-detail-page.component').then(
+                (m) => m.UserDetailPageComponent,
+              ),
+          },
+        ],
+      },
       {
         path: 'account',
         title: 'Mon compte',

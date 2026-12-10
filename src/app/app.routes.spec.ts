@@ -32,11 +32,11 @@ describe('routes', () => {
 
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
-  async function start(signedIn: boolean): Promise<RouterTestingHarness> {
+  async function start(signedIn: boolean, user = testUser()): Promise<RouterTestingHarness> {
     api.refresh.mockImplementation(() =>
-      signedIn ? Promise.resolve(testSession('t', testUser())) : Promise.reject(sessionRefused()),
+      signedIn ? Promise.resolve(testSession('t', user)) : Promise.reject(sessionRefused()),
     );
-    api.me.mockResolvedValue(testUser());
+    api.me.mockResolvedValue(user);
     await TestBed.inject(SessionService).restore();
     return RouterTestingHarness.create();
   }
@@ -75,5 +75,21 @@ describe('routes', () => {
     const harness = await start(true);
     expect(await urlAfter(harness, '/inconnu')).toBe('/inconnu');
     expect(harness.routeNativeElement?.textContent).toContain('Page introuvable');
+  });
+
+  it('refuses the users screens without users.manage', async () => {
+    const harness = await start(true, testUser({ permissions: ['reservations.view'] }));
+    await harness.navigateByUrl('/users/7');
+    expect(harness.routeNativeElement?.textContent).toContain('Accès refusé');
+  });
+
+  it('opens the users screen first for a team manager', async () => {
+    const harness = await start(true, testUser({ permissions: ['users.manage'] }));
+    expect(await urlAfter(harness, '/')).toBe('/users');
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/admin/users').flush([]);
+    http.expectOne('/admin/permissions').flush([]);
+    await harness.fixture.whenStable();
+    expect(harness.routeNativeElement?.textContent).toContain('Inviter une personne');
   });
 });

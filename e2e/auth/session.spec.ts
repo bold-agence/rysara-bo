@@ -26,10 +26,10 @@ test('two tabs share the session: sign-in, simultaneous reloads, sign-out', asyn
   await other.goto('/login');
   await page.goto('/login');
   await submitLogin(page, SUPERADMIN.email, superadminPassword());
-  await expect(page).toHaveURL(/\/account$/);
+  await expect(page).toHaveURL(/\/users$/);
   // L'autre onglet, resté sur la connexion, entre aussi (BroadcastChannel).
-  await expect(other).toHaveURL(/\/account$/);
-  await expect(other.getByRole('heading', { name: 'Mon compte' })).toBeVisible();
+  await expect(other).toHaveURL(/\/users$/);
+  await expect(other.getByRole('heading', { name: 'Utilisateurs' })).toBeVisible();
 
   // Deux rechargements en même temps : les rafraîchissements passent l'un après l'autre
   // (navigator.locks), chacun avec le cookie que l'autre vient de renouveler.
@@ -46,8 +46,8 @@ test('two tabs share the session: sign-in, simultaneous reloads, sign-out', asyn
     }
   });
   await Promise.all([page.reload(), other.reload()]);
-  await expect(page.getByRole('heading', { name: 'Mon compte' })).toBeVisible();
-  await expect(other.getByRole('heading', { name: 'Mon compte' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Utilisateurs' })).toBeVisible();
+  await expect(other.getByRole('heading', { name: 'Utilisateurs' })).toBeVisible();
   expect(refreshes).toHaveLength(2);
   const [first, second] = refreshes.sort((a, b) => a.start - b.start);
   expect(first!.response.status()).toBe(200);
@@ -83,6 +83,7 @@ test('« Me déconnecter de partout » closes the sessions of the other devices'
   await watch(device);
   const devicePage = await device.newPage();
   await loginAs(devicePage, SUPERADMIN.email, superadminPassword());
+  await devicePage.getByRole('link', { name: 'Mon compte' }).click();
   await devicePage.getByRole('button', { name: 'Me déconnecter de partout' }).click();
   await expect(devicePage.getByText('Vous déconnecter de tous vos appareils ?')).toBeVisible();
   await devicePage.getByRole('button', { name: 'Annuler' }).click();
@@ -104,7 +105,7 @@ test('« Me déconnecter de partout » closes the sessions of the other devices'
 test('an access token expired on the API side is renewed, then the request replayed', async ({
   page,
 }) => {
-  await page.goto('/login');
+  await page.goto('/account');
   const loginResponse = page.waitForResponse((response) => response.url().endsWith('/auth/login'));
   await submitLogin(page, SUPERADMIN.email, superadminPassword());
   const { accessToken: firstToken } = (await (await loginResponse).json()) as {
@@ -153,6 +154,7 @@ test('an access token expired on the API side is renewed, then the request repla
 test('the session ends at its absolute expiry (8 h) with a notice', async ({ page }) => {
   await page.clock.install();
   await loginAs(page, SUPERADMIN.email, superadminPassword());
+  await page.getByRole('link', { name: 'Mon compte' }).click();
   await expect(page).toHaveURL(/\/account$/);
   await page.clock.fastForward('08:00:05');
   await expect(page).toHaveURL(/\/login\?returnUrl=%2Faccount$/);

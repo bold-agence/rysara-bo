@@ -16,11 +16,15 @@
  */
 import { ChildProcess, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { appendFileSync, existsSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 import { E2E, SHELL_ENV, portOf } from './env';
 import { resetThrottle } from './throttle';
+
+/** Journal de l'API de test (dossier temporaire du système, jamais dans le dépôt). */
+const API_LOG = join(tmpdir(), `rysara-bo-e2e-api-${portOf(E2E.apiUrl)}.log`);
 
 export const VERIF_DATABASE = 'rysara_verif';
 
@@ -183,7 +187,12 @@ export default async function startTestApi(): Promise<() => Promise<void>> {
       stdio: 'pipe',
     });
     child = started;
-    const keep = (chunk: Buffer) => (output = (output + chunk.toString()).slice(-4000));
+    // Journal complet de l'API, hors du dépôt, pour comprendre un test en échec.
+    writeFileSync(API_LOG, '');
+    const keep = (chunk: Buffer) => {
+      appendFileSync(API_LOG, chunk);
+      output = (output + chunk.toString()).slice(-4000);
+    };
     started.stdout?.on('data', keep);
     started.stderr?.on('data', keep);
     await waitForHealth(started, () => output);
@@ -204,6 +213,6 @@ export default async function startTestApi(): Promise<() => Promise<void>> {
   return async () => {
     await stop(running);
     await verifDatabase('drop');
-    console.log(`Test API stopped; database ${VERIF_DATABASE} dropped.`);
+    console.log(`Test API stopped; database ${VERIF_DATABASE} dropped. API log: ${API_LOG}`);
   };
 }

@@ -1,7 +1,6 @@
 import { HttpClient, HttpContext, HttpContextToken } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, firstValueFrom } from 'rxjs';
-import { toApiError } from '../http/api-error';
+import { send } from '../http/send';
 import { AccessToken, InvitationSummary, SessionResponse, UserProfile } from './session.model';
 
 /**
@@ -85,13 +84,5 @@ export class AuthApi {
     return send(
       this.http.post<void>('/auth/accept-invitation', { token, password }, { context: PUBLIC() }),
     );
-  }
-}
-
-async function send<T>(request: Observable<T>): Promise<T> {
-  try {
-    return await firstValueFrom(request);
-  } catch (error) {
-    throw toApiError(error);
   }
 }

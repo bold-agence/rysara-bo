@@ -24,6 +24,8 @@ export class PasswordFieldComponent {
   readonly describedBy = input<string | null>(null);
   /** Champ sur fond noir (texte et intitulé clairs). */
   readonly onDark = input(false);
+  /** Champ qui reçoit le focus à l'ouverture d'une fenêtre (ConfirmDialogComponent). */
+  readonly dialogFocus = input(false);
 
   protected readonly shown = signal(false);
 

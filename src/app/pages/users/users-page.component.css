@@ -1,0 +1,101 @@
+/*
+ * Liste de l'écran « Utilisateurs » du template : carré noir à l'initiale, nom et e-mail, statut.
+ * Ajouts : rôle et accès sous l'e-mail, flèche vers la fiche à la place de « Retirer l'accès ».
+ */
+.team {
+  flex: 3 1 520px;
+  min-width: 0;
+}
+
+.team__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 20px;
+}
+
+.team__message {
+  margin: 0;
+}
+
+.user {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #f0eeea;
+  color: inherit;
+  text-decoration: none;
+}
+
+.team__list li:last-child .user {
+  border-bottom: 0;
+}
+
+.user__initial {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  background: #000;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+
+.user.is-disabled .user__initial {
+  background: #757575;
+}
+
+.user__who,
+.user__status {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.user__who {
+  flex: 1 1 200px;
+}
+
+.user__name {
+  font-weight: 500;
+}
+
+.user__me {
+  font-weight: 400;
+  color: #555;
+}
+
+.user__email {
+  color: #555;
+  font-size: 14px;
+}
+
+.user__status {
+  width: 160px;
+  color: #555;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.user__small {
+  color: #555;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.user__chevron {
+  flex: none;
+  margin-left: auto;
+}

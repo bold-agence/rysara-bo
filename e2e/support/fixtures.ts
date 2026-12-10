@@ -12,7 +12,7 @@ export interface PageProblems {
   readonly pageErrors: string[];
 }
 
-async function watchContext(context: BrowserContext, problems: PageProblems): Promise<void> {
+export async function watchContext(context: BrowserContext, problems: PageProblems): Promise<void> {
   await context.exposeBinding('__ryCspViolation', (_source, violation: string) => {
     problems.cspViolations.push(violation);
   });

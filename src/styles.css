@@ -79,3 +79,75 @@ body {
   margin: 0;
   color: #757575;
 }
+
+/*
+ * Écrans à deux colonnes, sur le modèle de l'écran « Utilisateurs » du template (Utilisateurs,
+ * fiche utilisateur, Mon compte) : carte blanche à gauche, encart noir à droite, qui passe dessous
+ * quand la place manque.
+ */
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+  align-items: flex-start;
+}
+
+.main-column {
+  flex: 3 1 520px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.card__title {
+  padding: 22px 20px 16px;
+  border-bottom: 1px solid #f0eeea;
+}
+
+.facts {
+  margin: 0;
+}
+
+.fact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 20px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #f0eeea;
+}
+
+.fact:last-child {
+  border-bottom: 0;
+}
+
+.fact dt {
+  width: 140px;
+  flex: none;
+}
+
+.fact dd {
+  margin: 0;
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.aside-panel {
+  flex: 2 1 340px;
+  min-width: 0;
+  background: #000;
+  color: #fff;
+  padding: 26px 26px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.aside-panel__text {
+  margin: 0;
+  color: #a8a8a8;
+  font-size: 13px;
+  line-height: 20px;
+}

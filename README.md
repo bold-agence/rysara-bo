@@ -67,7 +67,7 @@ n'en a besoin d'aucun.
 | `npm run format:check`     | Vérifie la mise en forme sans rien modifier                               |
 | `npm run check:secrets`    | Cherche des secrets dans tout le dépôt (secretlint)                       |
 | `npm run check:hardcoded`  | Cherche des adresses, domaines, ports et e-mails réels écrits en dur      |
-| `npm run e2e`              | Build, puis parcours de bout en bout (connexion, session, e-mails)        |
+| `npm run e2e`              | Build, puis parcours de bout en bout (connexion, session, équipe)         |
 | `npm run visual:reference` | Photographie le template (références des captures, non versionnées)       |
 | `npm run visual`           | Build, puis captures du back-office comparées au template                 |
 | `npm run flex`             | Build, puis balayage des largeurs de 320 à 2560 px                        |
@@ -225,8 +225,13 @@ nouvelle configuration est prise tout de suite) ; les fichiers dont le nom conti
     7 jours), deux onglets, « Me déconnecter de partout », jeton expiré côté API, fin de session,
     invitation et mot de passe oublié avec les vrais e-mails lus dans Mailpit, changement de mot de
     passe, liens invalides, pages 403 et 404 ; aucune violation de la CSP, aucune erreur JavaScript.
+    Équipe (projet `users`) : invitation par e-mail jusqu'à la connexion, renvoi de l'invitation
+    (ancien lien refusé), permissions accordées et retirées (cases grisées selon les droits de
+    chacun), refus de l'API pris en compte, désactivation (sessions fermées), réactivation,
+    suppression et transfert du rôle de superadmin.
   - `npm run visual:reference` puis `npm run visual` : captures comparées au template en
-    3 tailles d'écran (connexion, erreur de connexion, parties communes de la coquille). Les écrans
+    3 tailles d'écran (connexion, erreur de connexion, parties communes de la coquille, en-tête et
+    styles de la liste des utilisateurs). Les écrans
     sans équivalent dans le template sont photographiés dans `e2e/visual/__screenshots__/screens/`.
   - `npm run flex` : aucune sortie d'écran de 320 à 1920 px (tous les 40 px) et à 2560 px, en
     paysage et au zoom 200 %, avec des noms et adresses très longs.
