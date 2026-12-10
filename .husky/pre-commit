@@ -1,0 +1,6 @@
+# 1. Refuse tout fichier .env ou .env.* indexé (sauf .env.example).
+node scripts/check-staged-files.mjs
+# 2. Refuse les adresses, domaines, ports et e-mails réels écrits en dur dans les fichiers indexés.
+node scripts/check-hardcoded.mjs --staged
+# 3. Cherche des secrets (clés d'API, jetons, mots de passe, clés privées) dans les fichiers indexés.
+npx lint-staged

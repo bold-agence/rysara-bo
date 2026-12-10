@@ -1,0 +1,8 @@
+# Sorties générées
+/dist/
+/coverage/
+/.angular/
+/test-results/
+/playwright-report/
+/public/config.json
+package-lock.json

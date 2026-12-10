@@ -1,6 +1,4 @@
-# See https://docs.github.com/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
-
-# Compiled output
+# Sorties de construction
 /dist
 /tmp
 /out-tsc
@@ -11,7 +9,7 @@
 npm-debug.log
 yarn-error.log
 
-# IDEs and editors
+# Éditeurs
 .idea/
 .project
 .classpath
@@ -19,17 +17,11 @@ yarn-error.log
 *.launch
 .settings/
 *.sublime-workspace
-
-# Visual Studio Code
 .vscode/*
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
 !.vscode/extensions.json
-!.vscode/mcp.json
 .history/*
 
-# Miscellaneous
+# Divers
 /.angular/cache
 .sass-cache/
 /connect.lock
@@ -38,12 +30,22 @@ yarn-error.log
 testem.log
 /typings
 __screenshots__/
+/test-results/
+/playwright-report/
 
-# System files
+# Systèmes
 .DS_Store
 Thumbs.db
 
+# Variables d'environnement : jamais versionnées (seul .env.example, aux valeurs fictives, l'est)
 .env
+.env.*
+!.env.example
+
+# Configuration d'exécution générée depuis .env (npm start, npm run config)
+/public/config.json
+
+# Fichiers d'assistant : jamais dans le dépôt
 AGENTS.md
 CLAUDE.md
 .claude/
