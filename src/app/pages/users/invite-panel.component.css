@@ -1,0 +1,44 @@
+/* Encart noir du template (« Inviter une personne ») : la colonne de droite de l'écran. */
+:host {
+  display: contents;
+}
+
+.invite__form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 0;
+}
+
+/* Prénom et nom côte à côte quand la place le permet. */
+.invite__names {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 18px 20px;
+}
+
+.invite__field-error {
+  color: #ffb4a8;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.invite__error {
+  margin: 0;
+  color: #ffb4a8;
+}
+
+.invite__catalog-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.invite__submit,
+.invite__retry {
+  min-height: 48px;
+  white-space: normal;
+  text-align: center;
+  padding-block: 10px;
+}

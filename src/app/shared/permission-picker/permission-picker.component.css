@@ -1,0 +1,91 @@
+/* Cases à cocher du template (.chk, libellé de 44 px de haut), groupées par module. */
+:host {
+  display: block;
+}
+
+.picker,
+.group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.picker__legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 0;
+}
+
+.picker__note {
+  clear: both;
+  margin: 0 0 12px;
+  color: #757575;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.picker__groups {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 14px 24px;
+}
+
+.group__title {
+  float: left;
+  width: 100%;
+  padding: 0;
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.option {
+  clear: both;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding: 11px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.option__box {
+  flex: none;
+  margin-top: 1px;
+}
+
+.option__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.option.is-locked {
+  color: #757575;
+  cursor: default;
+}
+
+.option.is-locked .chk {
+  cursor: default;
+}
+
+.option__reason {
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* Sur fond noir (encart « Inviter une personne »). */
+:host(.on-dark-picker) .picker__note,
+:host(.on-dark-picker) .option.is-locked {
+  color: #a8a8a8;
+}
+
+:host(.on-dark-picker) .chk {
+  accent-color: #fff;
+}

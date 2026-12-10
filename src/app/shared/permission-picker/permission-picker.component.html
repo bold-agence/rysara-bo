@@ -1,0 +1,41 @@
+<fieldset class="picker" [attr.aria-describedby]="hasNotOwned() ? noteId() : null">
+  <legend class="lbl" [class.picker__legend]="!hideLegend()" [class.sr-only]="hideLegend()">
+    {{ legend() }}
+  </legend>
+  @if (hasNotOwned()) {
+    <p class="picker__note" [id]="noteId()">
+      Les cases grisées sont des permissions que vous n'avez pas : vous ne pouvez ni les donner, ni
+      les retirer.
+    </p>
+  }
+  <div class="picker__groups">
+    @for (group of view(); track group.module) {
+      <fieldset class="group">
+        <legend class="group__title">{{ group.title }}</legend>
+        @for (option of group.options; track option.code) {
+          <label class="option" [class.is-locked]="option.lock" [for]="option.id">
+            <input
+              class="chk option__box"
+              type="checkbox"
+              [id]="option.id"
+              [checked]="option.checked"
+              [disabled]="disabled() || !!option.lock"
+              [attr.aria-describedby]="
+                option.lock === 'superadmin-only' ? option.id + '-reason' : null
+              "
+              (change)="toggle(option.code, $any($event.target).checked)"
+            />
+            <span class="option__text">
+              <span>{{ option.label }}</span>
+              @if (option.lock === 'superadmin-only') {
+                <span class="option__reason" [id]="option.id + '-reason'">{{
+                  reasons['superadmin-only']
+                }}</span>
+              }
+            </span>
+          </label>
+        }
+      </fieldset>
+    }
+  </div>
+</fieldset>

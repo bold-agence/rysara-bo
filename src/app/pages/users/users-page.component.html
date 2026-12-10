@@ -1,0 +1,68 @@
+<ry-page-header label="Accès au back-office" heading="Utilisateurs" />
+
+@if (ready()) {
+  <div class="columns">
+    <section class="card team" aria-label="Équipe">
+      @if (listError(); as message) {
+        <div class="team__error">
+          <p class="form-error team__message" role="alert">{{ message }}</p>
+          <button
+            type="button"
+            class="lnk"
+            [disabled]="listPending()"
+            [attr.aria-busy]="listPending()"
+            (click)="loadList()"
+          >
+            Réessayer
+          </button>
+        </div>
+      } @else {
+        <ul class="team__list">
+          @for (row of rows(); track row.id) {
+            <li>
+              <a class="row user" [class.is-disabled]="row.disabled" [routerLink]="row.link">
+                <span aria-hidden="true" class="serif user__initial">{{ row.initial }}</span>
+                <span class="user__who">
+                  <span class="user__name"
+                    >{{ row.name }}
+                    @if (row.isMe) {
+                      <span class="user__me">· Vous</span>
+                    }
+                  </span>
+                  <span class="user__email">{{ row.email }}</span>
+                  <span class="user__small">{{ row.role }} · {{ row.access }}</span>
+                </span>
+                <span class="user__status">
+                  <span>{{ row.status }}</span>
+                  @if (row.detail) {
+                    <span class="user__small">{{ row.detail }}</span>
+                  }
+                </span>
+                <svg
+                  class="user__chevron"
+                  width="12"
+                  height="12"
+                  viewBox="0 0 14 14"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.2"
+                  aria-hidden="true"
+                >
+                  <path d="m5 1 6 6-6 6"></path>
+                </svg>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <ry-invite-panel
+      [catalog]="catalog()"
+      [catalogError]="catalogError()"
+      [catalogPending]="catalogPending()"
+      (retryCatalog)="loadCatalog()"
+      (invited)="loadList()"
+    />
+  </div>
+}

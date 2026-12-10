@@ -5,7 +5,8 @@
  *
  * Vérifié à chaque passage :
  * - chargement : CLS < 0,05 ;
- * - interactions (saisie, œil du mot de passe, envoi, menu, confirmation, défilement) : latence de
+ * - interactions (saisie, œil du mot de passe, envoi, menu, confirmation, défilement, cases à
+ *   cocher, passage de la liste à une fiche, fenêtre de confirmation) : latence de
  *   chaque interaction < 200 ms (équivalent INP), aucune tâche > 100 ms, aucune image de plus de
  *   100 ms et moins de 5 % d'images de plus de 33 ms (60 images par seconde visées).
  *
@@ -16,6 +17,7 @@
  */
 import { CDPSession, Page, expect, test } from '@playwright/test';
 import { DEMO_USER, mockApi } from '../support/mock-api';
+import { TEAM_SUPERADMIN, largeTeam, mockTeam } from '../support/mock-team';
 
 interface Measures {
   lcp: number;
@@ -204,7 +206,7 @@ test('« Mon compte » in the shell: load, menu, confirmation, form', async ({ p
   await expect(page.locator('#mobile-menu')).toBeVisible();
   await page.getByRole('button', { name: 'Fermer le menu' }).click();
   await page.getByRole('button', { name: 'Me déconnecter de partout' }).click();
-  await page.getByRole('button', { name: 'Annuler' }).click();
+  await page.getByRole('button', { name: 'Annuler', exact: true }).click();
   await page.getByLabel('Mot de passe actuel').pressSequentially('mot-de-passe', { delay: 40 });
   await page.getByRole('button', { name: 'Changer le mot de passe' }).click();
   await expect(page.getByRole('alert')).toBeVisible();
@@ -224,4 +226,35 @@ test('forgot password and invitation pages: load', async ({ page }) => {
   await startInteractions(page);
   await page.getByLabel('E-mail').pressSequentially('mariama.sarr@example.com', { delay: 40 });
   check(await results(page, 'forgot-password'));
+});
+
+test('users: list of 55 people, boxes, user page, confirmation window', async ({ page }) => {
+  await page.addInitScript(installObservers);
+  await mockApi(page, TEAM_SUPERADMIN);
+  await mockTeam(page, largeTeam(TEAM_SUPERADMIN.id, 50));
+  await throttle(page);
+  await page.goto('/users', { waitUntil: 'load' });
+  await expect(page.locator('a.user').first()).toBeVisible();
+  await startInteractions(page);
+
+  await page.getByLabel('Prénom').pressSequentially('Mame', { delay: 40 });
+  for (const code of ['reservations-view', 'messages-read', 'users-manage']) {
+    await page.locator(`#invite-permission-${code}`).check();
+  }
+  await page.getByRole('button', { name: "Envoyer l'invitation" }).click();
+  await expect(page.locator('.invite__error')).toBeVisible();
+  await page.mouse.wheel(0, -2000);
+  await page.waitForTimeout(300);
+  await page.mouse.wheel(0, 1500);
+  await page.waitForTimeout(300);
+  await page.locator('a.user', { hasText: 'fatou.ba@example.com' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Fatou Ba' })).toBeVisible();
+  await page.locator('#user-permission-dashboard-view').check();
+  await page.locator('#user-permission-dashboard-view').uncheck();
+  await page.getByRole('button', { name: 'Désactiver le compte' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('button', { name: 'Annuler', exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+
+  check(await results(page, 'users'));
 });

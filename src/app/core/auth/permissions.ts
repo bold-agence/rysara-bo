@@ -1,6 +1,11 @@
 /**
- * Catalogue des permissions, copié de rysara-api (src/users/permissions.catalog.ts) : mêmes codes,
- * mêmes libellés, même ordre. `npm run test:scripts` vérifie qu'il suit celui de l'API.
+ * Codes des permissions, copiés de rysara-api (src/users/permissions.catalog.ts) : mêmes codes,
+ * mêmes libellés, même ordre. `npm run test:scripts` vérifie qu'ils suivent ceux de l'API.
+ *
+ * Ils servent au typage des gardes, des menus et de `can()`, et aux libellés de « Mon compte »
+ * (que voit aussi une personne sans `users.manage`, qui n'a pas accès au catalogue de l'API).
+ * Les cases de l'écran Utilisateurs, elles, viennent seulement de l'API (`GET /admin/permissions`,
+ * core/users/permission-catalog.service.ts).
  *
  * Le superadmin a toutes les permissions (l'API les renvoie toutes dans son profil). Le back-office
  * s'en sert seulement pour afficher ou masquer menus, boutons et pages : l'API reste la seule vraie

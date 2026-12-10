@@ -1,0 +1,103 @@
+/* Repris des fenêtres du template (« .veil » et panneau role="dialog"). */
+.dialog {
+  width: calc(100% - 32px);
+  max-width: 560px;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: #fff;
+  color: inherit;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.dialog[open],
+.dialog[open]::backdrop {
+  animation: dialog-in 0.16s ease-out;
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog[open],
+  .dialog[open]::backdrop {
+    animation: none;
+  }
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.panel__head {
+  padding: 22px 24px;
+  border-bottom: 1px solid #dcdcdc;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.panel__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.panel__close {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  margin: -10px -12px 0 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.panel__body {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border-bottom: 1px solid #dcdcdc;
+  overflow-wrap: anywhere;
+}
+
+.panel__error {
+  margin: 0;
+}
+
+.panel__foot {
+  padding: 16px 24px 22px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.panel__foot .btn {
+  flex: 1 1 160px;
+  min-height: 48px;
+  white-space: normal;
+  text-align: center;
+  padding-block: 10px;
+}

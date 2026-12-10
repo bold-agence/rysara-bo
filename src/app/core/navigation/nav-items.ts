@@ -20,7 +20,9 @@ export interface NavItem {
  * module ajoute son entrée en même temps que sa route (tableau de bord, réservations,
  * disponibilités, hébergements, services, messages, utilisateurs, paramètres).
  */
-export const NAV_ITEMS: readonly NavItem[] = [];
+export const NAV_ITEMS: readonly NavItem[] = [
+  { label: 'Utilisateurs', path: '/users', permissions: ['users.manage'] },
+];
 
 /** Entrées que la personne peut voir. */
 export function visibleNavItems(

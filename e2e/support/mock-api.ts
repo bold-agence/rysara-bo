@@ -7,6 +7,7 @@ import { Page, Route } from '@playwright/test';
 import { E2E } from './env';
 
 export interface MockUser {
+  readonly id?: number;
   readonly firstName: string;
   readonly lastName: string;
   readonly email: string;
@@ -23,9 +24,9 @@ export const DEMO_USER: MockUser = {
   permissions: ['reservations.view', 'messages.read', 'messages.reply'],
 };
 
-function profile(user: MockUser) {
+export function profile(user: MockUser) {
   return {
-    id: 1,
+    id: user.id ?? 1,
     firstName: user.firstName,
     lastName: user.lastName,
     email: user.email,
@@ -38,9 +39,9 @@ function profile(user: MockUser) {
   };
 }
 
-const API_PATTERN = new RegExp(`^${E2E.apiUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/`);
+export const API_PATTERN = new RegExp(`^${E2E.apiUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/`);
 
-function json(route: Route, status: number, body: unknown): Promise<void> {
+export function json(route: Route, status: number, body: unknown): Promise<void> {
   return route.fulfill({
     status,
     contentType: 'application/json',

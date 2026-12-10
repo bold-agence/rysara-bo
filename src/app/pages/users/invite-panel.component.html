@@ -1,0 +1,120 @@
+<section class="on-dark aside-panel invite" aria-labelledby="invite-title">
+  <h2 class="h2" id="invite-title">Inviter une personne</h2>
+  <form class="invite__form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="invite__names">
+      <div class="field">
+        <label class="lbl" for="invite-firstName">Prénom</label>
+        <input
+          class="in"
+          id="invite-firstName"
+          type="text"
+          formControlName="firstName"
+          autocomplete="off"
+          maxlength="100"
+          [class.bad]="fieldErrors().firstName"
+          [attr.aria-invalid]="fieldErrors().firstName ? true : null"
+          [attr.aria-describedby]="describedBy('firstName')"
+        />
+        @if (fieldErrors().firstName; as message) {
+          <span class="invite__field-error" id="invite-firstName-error">{{ message }}</span>
+        }
+      </div>
+      <div class="field">
+        <label class="lbl" for="invite-lastName">Nom</label>
+        <input
+          class="in"
+          id="invite-lastName"
+          type="text"
+          formControlName="lastName"
+          autocomplete="off"
+          maxlength="100"
+          [class.bad]="fieldErrors().lastName"
+          [attr.aria-invalid]="fieldErrors().lastName ? true : null"
+          [attr.aria-describedby]="describedBy('lastName')"
+        />
+        @if (fieldErrors().lastName; as message) {
+          <span class="invite__field-error" id="invite-lastName-error">{{ message }}</span>
+        }
+      </div>
+    </div>
+    <div class="field">
+      <label class="lbl" for="invite-email">E-mail</label>
+      <input
+        class="in"
+        id="invite-email"
+        type="email"
+        formControlName="email"
+        autocomplete="off"
+        spellcheck="false"
+        autocapitalize="off"
+        [class.bad]="fieldErrors().email"
+        [attr.aria-invalid]="fieldErrors().email ? true : null"
+        [attr.aria-describedby]="describedBy('email')"
+      />
+      @if (fieldErrors().email; as message) {
+        <span class="invite__field-error" id="invite-email-error">{{ message }}</span>
+      }
+    </div>
+    <div class="field">
+      <label class="lbl" for="invite-phone">Téléphone (facultatif)</label>
+      <input
+        class="in"
+        id="invite-phone"
+        type="tel"
+        formControlName="phone"
+        autocomplete="off"
+        maxlength="30"
+        [class.bad]="fieldErrors().phone"
+        [attr.aria-invalid]="fieldErrors().phone ? true : null"
+        [attr.aria-describedby]="describedBy('phone')"
+      />
+      @if (fieldErrors().phone; as message) {
+        <span class="invite__field-error" id="invite-phone-error">{{ message }}</span>
+      }
+    </div>
+
+    @if (catalog(); as loaded) {
+      <ry-permission-picker
+        idPrefix="invite-permission"
+        [groups]="loaded.groups"
+        [selected]="selection()"
+        [actor]="actor()"
+        [disabled]="pending()"
+        [onDark]="true"
+        (changed)="change($event)"
+      />
+    } @else {
+      <div class="invite__catalog-error">
+        <p class="invite__error" role="alert">
+          Les permissions n'ont pas pu être chargées.
+          {{ catalogError() }}
+        </p>
+        <button
+          type="button"
+          class="btn btn-ow invite__retry"
+          [disabled]="catalogPending()"
+          [attr.aria-busy]="catalogPending()"
+          (click)="retryCatalog.emit()"
+        >
+          Réessayer
+        </button>
+      </div>
+    }
+
+    <p class="aside-panel__text">
+      La personne reçoit un e-mail pour choisir son mot de passe. Elle n'aura que les permissions
+      cochées.
+    </p>
+    @if (error(); as message) {
+      <p class="invite__error" role="alert">{{ message }}</p>
+    }
+    <button
+      type="submit"
+      class="btn btn-w invite__submit"
+      [disabled]="pending() || !catalog()"
+      [attr.aria-busy]="pending()"
+    >
+      Envoyer l'invitation
+    </button>
+  </form>
+</section>

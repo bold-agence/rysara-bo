@@ -1,0 +1,98 @@
+/* Fiche utilisateur : mise en page commune (colonnes, fiches, encart noir) dans src/styles.css. */
+.detail__note {
+  color: #555;
+}
+
+.detail__error {
+  margin: 0;
+}
+
+.detail__retry {
+  align-self: flex-start;
+}
+
+.permissions {
+  padding: 20px 20px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.permissions__form {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  margin: 0;
+}
+
+.permissions__text,
+.permissions__error {
+  margin: 0;
+}
+
+.permissions__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+}
+
+.permissions__button,
+.access__button {
+  min-height: 48px;
+  white-space: normal;
+  text-align: center;
+  padding-block: 10px;
+}
+
+.owned {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 16px 24px;
+  align-self: stretch;
+}
+
+.owned__title {
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.owned__item {
+  margin: 0;
+  color: #555;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.access__block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.access__block + .access__block {
+  border-top: 1px solid #333;
+  padding-top: 18px;
+}
+
+.access__error {
+  margin: 0;
+  color: #ffb4a8;
+}
+
+.access__link {
+  align-self: flex-start;
+}
+
+.access__delete {
+  color: #ffb4a8;
+}
+
+.dialog__text {
+  margin: 0;
+}

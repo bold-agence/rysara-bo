@@ -234,6 +234,12 @@
   outline: none;
 }
 
+/* L'élément <router-outlet> (vide, la page s'affiche à côté) ne doit pas compter dans la colonne :
+   sinon l'écart de 28 px s'ajoute avant chaque page. */
+.main > router-outlet {
+  display: none;
+}
+
 /* Moins de 900 px (comme le template) : barre du haut au lieu de la barre latérale. */
 @media (max-width: 899.98px) {
   .shell {

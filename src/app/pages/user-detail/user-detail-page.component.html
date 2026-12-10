@@ -1,0 +1,309 @@
+@if (ready()) {
+  @if (user(); as person) {
+    <ry-page-header label="Utilisateurs" [heading]="name()">
+      <a class="lnk" routerLink="/users">Tous les utilisateurs</a>
+    </ry-page-header>
+
+    <div class="columns">
+      <div class="main-column">
+        <section class="card" aria-labelledby="profile-title">
+          <h2 class="h2 card__title" id="profile-title">Profil</h2>
+          <dl class="facts">
+            <div class="row fact">
+              <dt class="lbl">E-mail</dt>
+              <dd>{{ person.email }}</dd>
+            </div>
+            <div class="row fact">
+              <dt class="lbl">Téléphone</dt>
+              <dd>{{ person.phone || 'Non renseigné' }}</dd>
+            </div>
+            <div class="row fact">
+              <dt class="lbl">Rôle</dt>
+              <dd>{{ role() }}</dd>
+            </div>
+            <div class="row fact">
+              <dt class="lbl">Statut</dt>
+              <dd>
+                {{ statusLabels[person.status] }}
+                @if (statusDetail(); as detail) {
+                  <span class="detail__note">· {{ detail }}</span>
+                }
+              </dd>
+            </div>
+            <div class="row fact">
+              <dt class="lbl">Dernière connexion</dt>
+              <dd>{{ lastLogin() }}</dd>
+            </div>
+            <div class="row fact">
+              <dt class="lbl">Compte créé le</dt>
+              <dd>{{ createdAt() }}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="card" aria-labelledby="permissions-title">
+          <h2 class="h2 card__title" id="permissions-title">Permissions</h2>
+          <div class="permissions">
+            @if (person.isSuperadmin) {
+              <p class="permissions__text">Le superadmin a toutes les permissions.</p>
+            } @else if (!catalog()) {
+              <p class="form-error permissions__error" role="alert">
+                Les permissions n'ont pas pu être chargées. {{ catalogError() }}
+              </p>
+              <button
+                type="button"
+                class="btn btn-o permissions__button"
+                [disabled]="catalogPending()"
+                [attr.aria-busy]="catalogPending()"
+                (click)="loadCatalog()"
+              >
+                Réessayer
+              </button>
+            } @else if (canManage()) {
+              <form class="permissions__form" (submit)="$event.preventDefault(); savePermissions()">
+                <ry-permission-picker
+                  idPrefix="user-permission"
+                  legend="Permissions de la personne"
+                  [hideLegend]="true"
+                  [groups]="groups()"
+                  [selected]="selection()"
+                  [actor]="actor()"
+                  [disabled]="saving()"
+                  (changed)="change($event)"
+                />
+                @if (saveError(); as message) {
+                  <p class="form-error permissions__error" role="alert">{{ message }}</p>
+                }
+                <div class="permissions__actions">
+                  <button
+                    type="submit"
+                    class="btn permissions__button"
+                    [disabled]="!dirty() || saving()"
+                    [attr.aria-busy]="saving()"
+                  >
+                    Enregistrer les permissions
+                  </button>
+                  @if (dirty()) {
+                    <button type="button" class="lnk" [disabled]="saving()" (click)="resetDraft()">
+                      Annuler les changements
+                    </button>
+                  }
+                </div>
+              </form>
+            } @else if (ownedGroups().length) {
+              <dl class="owned">
+                @for (group of ownedGroups(); track group.module) {
+                  <div class="owned__group">
+                    <dt class="owned__title">{{ group.title }}</dt>
+                    @for (permission of group.permissions; track permission.code) {
+                      <dd class="owned__item">{{ permission.label }}</dd>
+                    }
+                  </div>
+                }
+              </dl>
+            } @else {
+              <p class="permissions__text">Aucune permission.</p>
+            }
+          </div>
+        </section>
+      </div>
+
+      <section class="on-dark aside-panel" aria-labelledby="access-title">
+        <h2 class="h2" id="access-title">Accès au compte</h2>
+        @if (panelError(); as message) {
+          <p class="access__error" role="alert">{{ message }}</p>
+        }
+        @switch (readOnlyReason()) {
+          @case ('self') {
+            <p class="aside-panel__text">
+              C'est votre compte : votre profil et votre mot de passe se gèrent dans Mon compte.
+            </p>
+            <a class="lnk access__link" routerLink="/account">Mon compte</a>
+          }
+          @case ('superadmin') {
+            <p class="aside-panel__text">
+              Personne ne peut modifier les permissions du superadmin, ni le désactiver, ni le
+              supprimer. Seul le superadmin peut transférer son rôle.
+            </p>
+          }
+          @case ('manager') {
+            <p class="aside-panel__text">
+              Cette personne gère l'équipe : seul le superadmin peut modifier ses permissions, la
+              désactiver ou la supprimer.
+            </p>
+          }
+          @default {
+            @if (person.status === 'INVITED') {
+              <div class="access__block">
+                <p class="aside-panel__text">
+                  Un nouveau lien part par e-mail ; le lien précédent ne marchera plus.
+                </p>
+                <button
+                  type="button"
+                  class="btn btn-w access__button"
+                  [disabled]="resending()"
+                  [attr.aria-busy]="resending()"
+                  (click)="resendInvitation()"
+                >
+                  Renvoyer l'invitation
+                </button>
+              </div>
+            } @else if (person.status === 'ACTIVE') {
+              <div class="access__block">
+                <p class="aside-panel__text">
+                  La personne est déconnectée tout de suite et ne peut plus se connecter. Son compte
+                  et ses permissions sont gardés.
+                </p>
+                <button
+                  type="button"
+                  class="btn btn-ow access__button"
+                  (click)="openDialog('disable')"
+                >
+                  Désactiver le compte
+                </button>
+              </div>
+            } @else {
+              <div class="access__block">
+                <p class="aside-panel__text">
+                  La personne pourra de nouveau se connecter, avec son mot de passe et ses
+                  permissions.
+                </p>
+                <button
+                  type="button"
+                  class="btn btn-w access__button"
+                  (click)="openDialog('enable')"
+                >
+                  Réactiver le compte
+                </button>
+              </div>
+            }
+
+            @if (canTransfer()) {
+              <div class="access__block">
+                <p class="aside-panel__text">
+                  Vous gardez toutes les permissions, mais cette personne devient superadmin à votre
+                  place.
+                </p>
+                <button
+                  type="button"
+                  class="btn btn-ow access__button"
+                  (click)="openDialog('transfer')"
+                >
+                  Transférer le rôle de superadmin
+                </button>
+              </div>
+            }
+
+            <div class="access__block">
+              <button type="button" class="lnk access__delete" (click)="openDialog('delete')">
+                Supprimer le compte
+              </button>
+            </div>
+          }
+        }
+      </section>
+    </div>
+
+    @if (dialog() === 'disable') {
+      <ry-confirm-dialog
+        dialogId="disable-dialog"
+        kicker="Accès au compte"
+        [heading]="'Désactiver ' + name() + ' ?'"
+        confirmLabel="Désactiver"
+        [open]="true"
+        [pending]="dialogPending()"
+        [error]="dialogError()"
+        (confirmed)="confirm('disable')"
+        (dismissed)="closeDialog()"
+      >
+        <p class="dialog__text">
+          La personne est déconnectée tout de suite et ne peut plus se connecter. Son compte et ses
+          permissions sont gardés : vous pourrez le réactiver.
+        </p>
+      </ry-confirm-dialog>
+    }
+
+    @if (dialog() === 'enable') {
+      <ry-confirm-dialog
+        dialogId="enable-dialog"
+        kicker="Accès au compte"
+        [heading]="'Réactiver ' + name() + ' ?'"
+        confirmLabel="Réactiver"
+        [open]="true"
+        [pending]="dialogPending()"
+        [error]="dialogError()"
+        (confirmed)="confirm('enable')"
+        (dismissed)="closeDialog()"
+      >
+        <p class="dialog__text">
+          La personne pourra de nouveau se connecter, avec son mot de passe et ses permissions.
+        </p>
+      </ry-confirm-dialog>
+    }
+
+    @if (dialog() === 'delete') {
+      <ry-confirm-dialog
+        dialogId="delete-dialog"
+        kicker="Accès au compte"
+        [heading]="'Supprimer ' + name() + ' ?'"
+        confirmLabel="Supprimer définitivement"
+        [open]="true"
+        [pending]="dialogPending()"
+        [error]="dialogError()"
+        (confirmed)="confirm('delete')"
+        (dismissed)="closeDialog()"
+      >
+        <p class="dialog__text">
+          Le compte est supprimé définitivement, avec ses permissions. Cette action ne peut pas être
+          annulée.
+        </p>
+        @if (person.status === 'INVITED') {
+          <p class="dialog__text">
+            L'invitation est annulée : le lien reçu par e-mail ne marchera plus.
+          </p>
+        }
+      </ry-confirm-dialog>
+    }
+
+    @if (dialog() === 'transfer') {
+      <ry-confirm-dialog
+        dialogId="transfer-dialog"
+        kicker="Rôle de superadmin"
+        heading="Transférer le rôle de superadmin"
+        confirmLabel="Transférer le rôle"
+        [open]="true"
+        [pending]="dialogPending()"
+        [error]="dialogError()"
+        (confirmed)="confirm('transfer')"
+        (dismissed)="closeDialog()"
+      >
+        <p class="dialog__text">
+          {{ name() }} deviendra superadmin. Vous garderez toutes les permissions, mais vous ne
+          serez plus superadmin : seule cette personne pourra transférer le rôle de nouveau.
+        </p>
+        <ry-password-field
+          [control]="transferForm.controls.password"
+          label="Votre mot de passe"
+          inputId="transfer-password"
+          autocomplete="current-password"
+          [dialogFocus]="true"
+          [invalid]="!!dialogError()"
+          [describedBy]="dialogError() ? 'transfer-dialog-error' : null"
+        />
+      </ry-confirm-dialog>
+    }
+  } @else {
+    <ry-page-header
+      label="Utilisateurs"
+      [heading]="notFound() ? 'Utilisateur introuvable' : 'Utilisateur'"
+    >
+      <a class="lnk" routerLink="/users">Tous les utilisateurs</a>
+    </ry-page-header>
+    @if (notFound()) {
+      <p class="muted">Cette personne n'existe pas, ou son compte a été supprimé.</p>
+    } @else {
+      <p class="form-error detail__error" role="alert">{{ loadError() }}</p>
+      <button type="button" class="btn btn-o detail__retry" (click)="load(id())">Réessayer</button>
+    }
+  }
+}
