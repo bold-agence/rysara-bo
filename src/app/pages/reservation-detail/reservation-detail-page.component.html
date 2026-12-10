@@ -146,6 +146,12 @@
                 </button>
               }
             </div>
+            @if (canManage() && d.canUpdate && extrasLocked()) {
+              <p class="muted detail__small">
+                Un service de cette réservation n'existe plus : ses services ne se modifient pas
+                ici.
+              </p>
+            }
             @if (d.extras.length) {
               <ul class="lines">
                 @for (line of d.extras; track $index) {
@@ -232,6 +238,9 @@
                   }
                 </div>
               }
+            }
+            @if (d.unavailable; as reason) {
+              <p class="muted decision__small decision__why">{{ reason }}</p>
             }
             @if (d.canUpdate || d.canRemove) {
               <div class="decision__links">
@@ -415,7 +424,7 @@
                         [id]="'extra-' + option.code"
                         [checked]="extrasDraft().selected.has(option.code)"
                         [attr.data-dialog-focus]="$first ? '' : null"
-                        (change)="toggleExtra(option.code, $any($event.target).checked)"
+                        (change)="toggleExtra(option, $any($event.target).checked)"
                       />
                       <span class="extra__text">
                         <span>{{ option.name }}{{ option.offline ? ' (hors ligne)' : '' }}</span>
@@ -432,10 +441,18 @@
                           placeholder="Inconnu"
                           [id]="'extra-days-' + option.code"
                           [value]="extrasDraft().days[option.code] ?? ''"
-                          [attr.aria-invalid]="invalidDays() === option.code"
+                          [attr.aria-invalid]="!!extraErrors()[option.code]"
+                          [attr.aria-describedby]="
+                            extraErrors()[option.code] ? 'extra-error-' + option.code : null
+                          "
                           (input)="setDays(option.code, $any($event.target).value)"
                         />
                       </label>
+                    }
+                    @if (extraErrors()[option.code]; as message) {
+                      <span class="field__error extra__error" [id]="'extra-error-' + option.code">{{
+                        message
+                      }}</span>
                     }
                   </div>
                 }
@@ -490,6 +507,9 @@
             />
             <span>Envoyer l'e-mail au client</span>
           </label>
+          @if (sendError(); as message) {
+            <span class="field__error" id="mail-send-error">{{ message }}</span>
+          }
         } @else {
           <p class="muted">Le client n'a pas d'adresse e-mail : aucun e-mail ne partira.</p>
         }

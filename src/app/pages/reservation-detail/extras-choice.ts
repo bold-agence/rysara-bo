@@ -120,3 +120,32 @@ export function sameExtras(lines: readonly ExtraLine[], extras: readonly ExtraCh
     );
   });
 }
+
+/**
+ * Service coché ou décoché. Un service à la journée coché sans jours est prérempli avec le nombre
+ * de nuits du séjour (au moins 1) ; on peut le changer, ou le vider (« inconnu »).
+ */
+export function toggleInDraft(
+  draft: ExtrasDraft,
+  option: Pick<ExtraOption, 'code' | 'billing'>,
+  checked: boolean,
+  nights: number,
+): ExtrasDraft {
+  const selected = new Set(draft.selected);
+  let days = draft.days;
+  if (checked) {
+    selected.add(option.code);
+    if (option.billing === 'PER_DAY' && !(days[option.code] ?? '').trim()) {
+      days = { ...days, [option.code]: String(Math.min(MAX_EXTRA_DAYS, Math.max(1, nights))) };
+    }
+  } else {
+    selected.delete(option.code);
+  }
+  return { selected, days };
+}
+
+/** Erreur de champ de l'API (« extras.1.days ») → code du service envoyé à cette place. */
+export function extraOfField(field: string, sent: readonly ExtraChoice[]): string | null {
+  const match = /^extras\.(\d+)(\.|$)/.exec(field);
+  return match ? (sent[Number(match[1])]?.code ?? null) : null;
+}

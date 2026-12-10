@@ -5,12 +5,13 @@
  *   en « nouvelle », refus avec motif (e-mail lu dans Mailpit) ;
  * - une saisie manuelle en attente : annulation (sans e-mail), remise en attente, suppression ;
  * - liste : onglets, recherche, filtres gardés dans l'adresse, pastille du menu ;
- * - saisie, modification et indisponibilité par la fenêtre du back-office ;
+ * - services d'une demande du site en attente : jours préremplis, aucun choix d'e-mail envoyé
+ *   (l'API le refuse hors réservation confirmée) ;
+ * - saisie manuelle complète (tous les champs, vérifiés dans l'API), estimation, modification et
+ *   indisponibilité par la fenêtre du back-office ;
  * - personne avec reservations.view seulement : lecture seule.
  *
- * `GET /admin/accommodations/options` n'existe pas encore dans rysara-api (branche à part) : il est
- * simulé dans le navigateur, avec les vrais identifiants lus dans `GET /admin/accommodations`.
- * Tout le reste passe par l'API de test. Données en @example.com, séjours en 2027.
+ * Tout passe par l'API de test. Données en @example.com, séjours en 2027.
  */
 import { Browser, BrowserContext, Page } from '@playwright/test';
 import { ApiSession } from '../support/api-session';
@@ -18,7 +19,6 @@ import { SUPERADMIN, loginAs, superadminPassword, uniqueEmail } from '../support
 import { E2E } from '../support/env';
 import { PageProblems, expect, test, watchContext } from '../support/fixtures';
 import { waitForMail, waitForMatchingMail } from '../support/mailpit';
-import { json } from '../support/mock-api';
 import { Account, createAccount } from '../support/team';
 import { VIEWPORTS } from '../support/viewports';
 
@@ -33,6 +33,41 @@ interface AdminAccommodation {
   readonly nameFr: string;
   readonly isPublished: boolean;
   readonly stock?: number;
+  readonly maxAdults?: number;
+  readonly maxChildren?: number;
+  readonly minimumNights?: number;
+  readonly nightlyRate?: number | null;
+}
+
+interface PublicExtra {
+  readonly code: string;
+  readonly name: { readonly fr: string };
+  readonly billing: 'FLAT' | 'PER_NIGHT' | 'PER_DAY';
+}
+
+interface StoredReservation {
+  readonly status: string;
+  readonly source: string;
+  readonly otherSource: string | null;
+  readonly guest: {
+    readonly firstName: string | null;
+    readonly lastName: string;
+    readonly email: string | null;
+    readonly phone: string | null;
+    readonly country: string | null;
+  };
+  readonly accommodation: { readonly id: number };
+  readonly checkIn: string;
+  readonly checkOut: string;
+  readonly roomCount: number;
+  readonly adults: number;
+  readonly children: number;
+  readonly amount: number | null;
+  readonly amountIsManual: boolean;
+  readonly language: string;
+  readonly arrivalTime: string | null;
+  readonly internalNote: string | null;
+  readonly extras: readonly { readonly code: string; readonly quantity: number | null }[];
 }
 
 interface Created {
@@ -65,29 +100,6 @@ async function openBrowser(browser: Browser, email: string, password: string): P
   });
   contexts.push(context);
   await watchContext(context, problems);
-  // Point d'accès à venir dans rysara-api : simulé avec les vraies données.
-  await context.route(`${E2E.apiUrl}/admin/accommodations/options`, (route) =>
-    route.request().method() === 'OPTIONS'
-      ? route.fulfill({
-          status: 204,
-          headers: {
-            'access-control-allow-origin': E2E.boUrl,
-            'access-control-allow-credentials': 'true',
-            'access-control-allow-methods': 'GET',
-            'access-control-allow-headers': 'Authorization, Content-Type',
-          },
-        })
-      : json(
-          route,
-          200,
-          accommodations.map(({ id, slug, nameFr, isPublished }) => ({
-            id,
-            slug,
-            nameFr,
-            isPublished,
-          })),
-        ),
-  );
   const page = await context.newPage();
   await loginAs(page, email, password);
   return page;
@@ -209,6 +221,40 @@ test('list: tabs, search kept in the address, menu badge', async () => {
   await expect(page.getByLabel('Rechercher')).toHaveValue(manual);
 });
 
+test('services of a website request: days prefilled, no e-mail choice sent', async () => {
+  // Cas signalé : sur une demande du site en attente, l'API refusait `sendEmail` (NOT_APPLICABLE).
+  const page = pages.superadmin;
+  const extras = (await (await fetch(`${E2E.apiUrl}/extras`)).json()) as PublicExtra[];
+  const perDay = extras.find((extra) => extra.billing === 'PER_DAY');
+  expect(perDay, 'a per-day service in the seed').toBeDefined();
+  await openReservation(page, website);
+  await expect(page.locator('.decision')).toContainText(
+    'Une demande du site ne se supprime pas : refusez-la ou annulez-la.',
+  );
+  await page.getByRole('button', { name: 'Modifier les services' }).click();
+  const window = dialog(page, 'Services');
+  await window.getByLabel(perDay!.name.fr).check();
+  // Séjour de 2 nuits : jours préremplis.
+  await expect(window.getByLabel('Jours')).toHaveValue('2');
+  await expect(window.getByLabel('Envoyer la confirmation mise à jour au client')).toHaveCount(0);
+  const sent = page.waitForRequest(
+    (request) => request.method() === 'PUT' && request.url().endsWith('/extras'),
+  );
+  await window.getByRole('button', { name: 'Enregistrer les services' }).click();
+  expect((await sent).postDataJSON()).toEqual({ extras: [{ code: perDay!.code, days: 2 }] });
+  await expect(window).toBeHidden();
+  await expect(page.locator('.toast')).toContainText('Services mis à jour');
+  await expect(page.locator('main')).toContainText(perDay!.name.fr);
+  const stored = await admin.json<StoredReservation>('GET', `/admin/reservations/${website}`);
+  expect(stored.extras).toEqual([expect.objectContaining({ code: perDay!.code, quantity: 2 })]);
+
+  // Retour à l'état de départ pour la suite (confirmation).
+  await page.getByRole('button', { name: 'Modifier les services' }).click();
+  await window.getByLabel(perDay!.name.fr).uncheck();
+  await window.getByRole('button', { name: 'Enregistrer les services' }).click();
+  await expect(window).toBeHidden();
+});
+
 test('confirm with the e-mail read and edited before sending', async () => {
   test.setTimeout(120_000);
   const page = pages.superadmin;
@@ -284,6 +330,79 @@ test('manual entry: cancel without e-mail, back to pending, delete', async () =>
   await expect(page).toHaveURL(/\/reservations(\?.*)?$/);
   await expect(page.locator('.toast')).toContainText(`Réservation ${manual} supprimée`);
   expect((await admin.request('GET', `/admin/reservations/${manual}`)).status).toBe(404);
+});
+
+test('complete manual entry with every field, stored as typed', async () => {
+  test.setTimeout(120_000);
+  const page = pages.superadmin;
+  const family =
+    accommodations.find(
+      (item) =>
+        item.isPublished &&
+        (item.maxAdults ?? 0) >= 2 &&
+        (item.maxChildren ?? 0) >= 1 &&
+        (item.minimumNights ?? 1) <= 3 &&
+        item.nightlyRate != null,
+    ) ?? room;
+  const email = uniqueEmail('ndeye.sall');
+  await page.goto('/reservations');
+  await page.getByRole('button', { name: /Nouvelle réservation/ }).click();
+  const window = dialog(page, 'Nouvelle réservation');
+  await window.getByLabel('Hébergement').selectOption({ label: family.nameFr });
+  await window.getByLabel('Arrivée', { exact: true }).fill('2027-07-01');
+  await window.getByLabel('Départ', { exact: true }).fill('2027-07-04');
+  await window.getByLabel('Provenance').selectOption({ label: 'Autre' });
+  await window.getByLabel('Préciser').fill('Agence de voyage Teranga');
+  await window.getByLabel('Statut').selectOption({ label: 'En attente (option)' });
+  await window.getByLabel('Chambres').selectOption('1');
+  await window.getByLabel('Adultes').selectOption('2');
+  const children = family.maxChildren && family.maxChildren >= 1 ? 1 : 0;
+  await window.getByLabel('Enfants').selectOption(String(children));
+  await window.getByLabel('Nom du client').fill('Sall');
+  await window.getByLabel('Prénom (facultatif)').fill('Ndèye');
+  await window.getByLabel('Téléphone / WhatsApp').fill('+221 76 000 00 00');
+  await window.getByLabel('E-mail (facultatif)').fill(email);
+  await window.getByLabel('Pays (facultatif)').fill('Sénégal');
+  await window.getByLabel('Langue des e-mails').selectOption({ label: 'Anglais' });
+  await window.getByLabel("Heure d'arrivée (facultatif)").fill('Vers 15 h');
+  await window.getByLabel('Montant (FCFA)').fill('180 000');
+  await expect(window.locator('#form-amount-hint')).toHaveText(
+    "Saisi à la main : il remplace l'estimation.",
+  );
+  await window.getByLabel('Note interne (facultatif)').fill('Acompte attendu par Wave.');
+  await window.getByRole('button', { name: 'Enregistrer la réservation' }).click();
+  await expect(page).toHaveURL(/\/reservations\/RY-\d+$/);
+  const reference = page.url().split('/').pop()!;
+  await expect(page.locator('.detail__meta .badge')).toHaveText('En attente');
+  await expect(page.locator('main')).toContainText('Via Agence de voyage Teranga');
+  await expect(page.locator('main')).toContainText('180\u00a0000\u00a0FCFA');
+  await expect(page.locator('main')).toContainText('Saisi à la main');
+  await expect(page.locator('#note')).toHaveValue('Acompte attendu par Wave.');
+
+  const stored = await admin.json<StoredReservation>('GET', `/admin/reservations/${reference}`);
+  expect(stored).toMatchObject({
+    status: 'PENDING',
+    source: 'OTHER',
+    otherSource: 'Agence de voyage Teranga',
+    guest: {
+      firstName: 'Ndèye',
+      lastName: 'Sall',
+      email,
+      phone: '+221 76 000 00 00',
+      country: 'Sénégal',
+    },
+    accommodation: { id: family.id },
+    checkIn: '2027-07-01',
+    checkOut: '2027-07-04',
+    roomCount: 1,
+    adults: 2,
+    children,
+    amount: 180000,
+    amountIsManual: true,
+    language: 'en',
+    arrivalTime: 'Vers 15 h',
+    internalNote: 'Acompte attendu par Wave.',
+  });
 });
 
 test('new reservation, estimate, change and unavailability from the window', async () => {

@@ -77,6 +77,8 @@ export function reservationView(reservation: ReservationDetail, currentYear: num
         )}).`
       : null,
     languageName: language,
+    /** Actions absentes, expliquées (règles de l'API) ; null s'il n'y a rien à dire. */
+    unavailable: unavailableText(reservation),
     canConfirm: isActionAllowed('confirm', reservation),
     canDecline: isActionAllowed('decline', reservation) && isSite,
     canCancel: isActionAllowed('cancel', reservation),
@@ -87,6 +89,17 @@ export function reservationView(reservation: ReservationDetail, currentYear: num
 }
 
 export type ReservationView = ReturnType<typeof reservationView>;
+
+function unavailableText(reservation: ReservationDetail): string | null {
+  const isSite = reservation.source === 'WEBSITE';
+  const reasons = [
+    isActionAllowed('update', reservation)
+      ? null
+      : `Pour la modifier, remettez-la d'abord ${isSite ? 'en « nouvelle »' : 'en attente'}.`,
+    isSite ? 'Une demande du site ne se supprime pas : refusez-la ou annulez-la.' : null,
+  ].filter((reason): reason is string => reason !== null);
+  return reasons.length ? reasons.join(' ') : null;
+}
 
 function doneText(reservation: ReservationDetail): string {
   const isSite = reservation.source === 'WEBSITE';

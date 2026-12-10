@@ -280,4 +280,62 @@ describe('ReservationDetailPageComponent', () => {
       sendEmail: false,
     });
   });
+
+  it('adds a per-day service to a website request: days prefilled, no e-mail choice sent', async () => {
+    // Cas signalé : demande du site en attente (RY-0001). L'API refuse `sendEmail` hors
+    // réservation confirmée ; le back-office ne l'envoie donc pas.
+    const { host, button, settle, submit, dialog } = await render();
+    expect(host().textContent).toContain(
+      'Une demande du site ne se supprime pas : refusez-la ou annulez-la.',
+    );
+    button('Modifier les services').click();
+    await settle();
+    host().querySelector<HTMLInputElement>('#extra-CAR')!.click();
+    await settle();
+    expect(host().querySelector<HTMLInputElement>('#extra-days-CAR')?.value).toBe('3');
+    expect(host().querySelector('#extras-send-email')).toBeNull();
+
+    api.updateExtras.mockRejectedValueOnce(
+      new ApiError(400, 'VALIDATION_FAILED', { 'extras.0.days': 'TOO_LARGE' }),
+    );
+    await submit();
+    expect(api.updateExtras).toHaveBeenLastCalledWith('RY-0001', [{ code: 'CAR', days: 3 }], {});
+    expect(dialog()).not.toBeNull();
+    expect(host().querySelector('#extra-error-CAR')?.textContent).toBe(
+      'Jours : valeur trop grande.',
+    );
+    expect(host().querySelector('#extra-days-CAR')?.getAttribute('aria-invalid')).toBe('true');
+    expect(dialog()?.querySelector('[role="alert"]')?.textContent).toContain(
+      'Voiture avec chauffeur : jours : valeur trop grande.',
+    );
+    expect(dialog()?.textContent).not.toContain('Certains champs sont à corriger');
+
+    const days = host().querySelector<HTMLInputElement>('#extra-days-CAR')!;
+    days.value = '400';
+    days.dispatchEvent(new Event('input'));
+    await settle();
+    expect(host().querySelector('#extra-error-CAR')).toBeNull();
+    await submit();
+    expect(host().querySelector('#extra-error-CAR')?.textContent).toContain('entre 1 et 366');
+    expect(api.updateExtras).toHaveBeenCalledTimes(1);
+
+    days.value = '2';
+    days.dispatchEvent(new Event('input'));
+    api.updateExtras.mockResolvedValueOnce({ ...testDetail(), emailSent: false });
+    await submit();
+    expect(api.updateExtras).toHaveBeenLastCalledWith('RY-0001', [{ code: 'CAR', days: 2 }], {});
+    expect(dialog()).toBeNull();
+  });
+
+  it('names the refused e-mail field instead of « Certains champs sont à corriger »', async () => {
+    const { button, settle, submit, dialog, host } = await render();
+    button('Confirmer le séjour').click();
+    await settle();
+    api.confirm.mockRejectedValue(
+      new ApiError(400, 'VALIDATION_FAILED', { sendEmail: 'NO_GUEST_EMAIL' }),
+    );
+    await submit();
+    expect(host().querySelector('#mail-send-error')?.textContent).toContain("pas d'adresse");
+    expect(dialog()?.textContent).not.toContain('Certains champs sont à corriger');
+  });
 });

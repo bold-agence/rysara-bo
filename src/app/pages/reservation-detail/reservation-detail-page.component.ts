@@ -16,10 +16,16 @@ import { BadgesService } from '../../core/navigation/badges.service';
 import { DECLINE_REASONS, conflictNights } from '../../core/reservations/reservation-labels';
 import { ReservationListStateService } from '../../core/reservations/reservation-list-state.service';
 import { ReservationLookupsService } from '../../core/reservations/reservation-lookups.service';
+import {
+  extraFieldMessage,
+  refusalMessage,
+  reservationFieldMessage,
+} from '../../core/reservations/reservation-errors';
 import { normalizeReference } from '../../core/reservations/reservation-rules';
 import { ReservationsApi } from '../../core/reservations/reservations-api';
 import {
   DeclineReason,
+  ExtraChoice,
   MailPreview,
   ReservationActionResult,
   ReservationDetail,
@@ -34,11 +40,14 @@ import {
 import {
   ExtraOption,
   ExtrasDraft,
+  MAX_EXTRA_DAYS,
   draftOf,
+  extraOfField,
   extraOptions,
   extrasRequest,
   hasUneditableLine,
   sameExtras,
+  toggleInDraft,
 } from './extras-choice';
 import { reservationView } from './reservation-view';
 
@@ -56,6 +65,9 @@ const RETRYABLE = new Set<ApiError['code']>([
 ]);
 
 /** Message quand l'API dit qu'aucun e-mail n'est parti alors qu'il était demandé. */
+/** Jours d'un service à la journée incorrects (contrôle avant l'envoi). */
+const DAYS_ERROR = `Indiquez entre 1 et ${MAX_EXTRA_DAYS} jours, ou laissez vide (inconnu).`;
+
 const EMAIL_NOT_SENT = "L'e-mail n'est pas parti : prévenez le client autrement.";
 
 /**
@@ -126,7 +138,12 @@ export class ReservationDetailPageComponent {
   protected readonly extraChoices = signal<readonly ExtraOption[] | null>(null);
   protected readonly extrasDraft = signal<ExtrasDraft>({ selected: new Set(), days: {} });
   protected readonly extrasSendEmail = signal(false);
-  protected readonly invalidDays = signal<string | null>(null);
+  /** Services envoyés au dernier enregistrement (pour situer les erreurs « extras.N »). */
+  private sentExtras: readonly ExtraChoice[] = [];
+  /** Erreur de chaque service (code → phrase), sous sa ligne. */
+  protected readonly extraErrors = signal<Readonly<Record<string, string>>>({});
+  /** Erreur sous la case « Envoyer l'e-mail au client ». */
+  protected readonly sendError = signal<string | null>(null);
 
   protected readonly canManage = computed(() => this.session.can('reservations.manage'));
   protected readonly view = computed(() => {
@@ -209,7 +226,7 @@ export class ReservationDetailPageComponent {
       this.toast.show(note ? 'Note enregistrée' : 'Note effacée');
     } catch (error) {
       const apiError = toApiError(error);
-      this.noteError.set(apiError.fieldMessage('internalNote') ?? apiError.message);
+      this.noteError.set(apiError.fieldMessage('internalNote') ?? refusalMessage(apiError));
       await this.afterRefusal(apiError);
     } finally {
       this.noteSaving.set(false);
@@ -247,7 +264,8 @@ export class ReservationDetailPageComponent {
     this.subjectError.set(null);
     this.bodyError.set(null);
     this.extraChoices.set(null);
-    this.invalidDays.set(null);
+    this.extraErrors.set({});
+    this.sendError.set(null);
   }
 
   protected async loadPreview(): Promise<void> {
@@ -311,20 +329,25 @@ export class ReservationDetailPageComponent {
     }
   }
 
-  protected toggleExtra(code: string, checked: boolean): void {
-    this.extrasDraft.update((draft) => {
-      const selected = new Set(draft.selected);
-      if (checked) {
-        selected.add(code);
-      } else {
-        selected.delete(code);
-      }
-      return { ...draft, selected };
-    });
+  protected toggleExtra(option: ExtraOption, checked: boolean): void {
+    const nights = this.reservation()?.nights ?? 1;
+    this.extrasDraft.update((draft) => toggleInDraft(draft, option, checked, nights));
+    this.clearExtraError(option.code);
+  }
+
+  private clearExtraError(code: string): void {
+    if (this.extraErrors()[code]) {
+      this.extraErrors.update((errors) => {
+        const rest = { ...errors };
+        delete rest[code];
+        return rest;
+      });
+    }
   }
 
   protected setDays(code: string, value: string): void {
     this.extrasDraft.update((draft) => ({ ...draft, days: { ...draft.days, [code]: value } }));
+    this.clearExtraError(code);
   }
 
   /** Action confirmée dans une fenêtre. */
@@ -341,6 +364,7 @@ export class ReservationDetailPageComponent {
     this.dialogError.set(null);
     this.subjectError.set(null);
     this.bodyError.set(null);
+    this.sendError.set(null);
     try {
       const done = await this.perform(kind, reservation);
       this.dialogPending.set(false);
@@ -351,9 +375,7 @@ export class ReservationDetailPageComponent {
       const apiError = toApiError(error);
       this.dialogPending.set(false);
       if (RETRYABLE.has(apiError.code)) {
-        this.subjectError.set(apiError.fieldMessage('subject'));
-        this.bodyError.set(apiError.fieldMessage('body'));
-        this.dialogError.set(apiError.message);
+        this.showFieldErrors(kind, apiError);
       } else {
         this.closeAll();
         this.panelError.set(this.describe(apiError));
@@ -413,17 +435,24 @@ export class ReservationDetailPageComponent {
     }
     const request = extrasRequest(choices, this.extrasDraft());
     if ('invalidDays' in request) {
-      this.invalidDays.set(request.invalidDays);
-      this.dialogError.set('Indiquez un nombre de jours entre 1 et 366, ou laissez vide.');
+      this.extraErrors.set({ [request.invalidDays]: DAYS_ERROR });
+      this.dialogError.set(`${this.extraName(request.invalidDays)} : ${DAYS_ERROR.toLowerCase()}`);
       return false;
     }
-    this.invalidDays.set(null);
+    this.extraErrors.set({});
+    this.sentExtras = request.extras;
     if (sameExtras(reservation.extras, request.extras)) {
       return true;
     }
-    const sendEmail = reservation.status === 'CONFIRMED' && this.extrasSendEmail();
+    // L'API n'accepte le choix d'e-mail que sur une réservation confirmée (sinon NOT_APPLICABLE).
+    const confirmed = reservation.status === 'CONFIRMED';
+    const sendEmail = confirmed && this.extrasSendEmail();
     this.afterAction(
-      await this.api.updateExtras(reservation.reference, request.extras, { sendEmail }),
+      await this.api.updateExtras(
+        reservation.reference,
+        request.extras,
+        confirmed ? { sendEmail } : {},
+      ),
       'Services mis à jour',
       sendEmail,
     );
@@ -457,6 +486,47 @@ export class ReservationDetailPageComponent {
     this.toast.show(result.emailSent ? `${message} · e-mail envoyé au client` : message);
   }
 
+  /**
+   * Refus de l'API qui laisse la fenêtre ouverte : chaque erreur sous son champ (objet, texte,
+   * case d'envoi, jours d'un service), et un message d'ensemble qui nomme ce qui est refusé.
+   */
+  private showFieldErrors(kind: DialogKind, error: ApiError): void {
+    const message = (field: string) => {
+      const code = error.fields[field];
+      return code === undefined ? null : reservationFieldMessage(field, code);
+    };
+    this.subjectError.set(message('subject'));
+    this.bodyError.set(message('body'));
+    this.sendError.set(kind === 'confirm' || kind === 'decline' ? message('sendEmail') : null);
+    const extraErrors: Record<string, string> = {};
+    if (kind === 'extras') {
+      for (const [field, code] of Object.entries(error.fields)) {
+        const extra = extraOfField(field, this.sentExtras);
+        if (extra && !extraErrors[extra]) {
+          extraErrors[extra] = extraFieldMessage(field, code);
+        }
+      }
+    }
+    this.extraErrors.set(extraErrors);
+    const shown = (field: string) =>
+      (field === 'subject' && !!this.subjectError()) ||
+      (field === 'body' && !!this.bodyError()) ||
+      (field === 'sendEmail' && !!this.sendError()) ||
+      (kind === 'extras' && extraOfField(field, this.sentExtras) !== null);
+    // Message d'ensemble : chaque service refusé par son nom, puis ce qui n'a pas de case.
+    const named = Object.entries(extraErrors).map(
+      ([code, text]) => `${this.extraName(code)} : ${text.charAt(0).toLowerCase()}${text.slice(1)}`,
+    );
+    const hidden = Object.keys(error.fields).some((field) => !shown(field));
+    const rest = hidden || !named.length ? [refusalMessage(error, shown)] : [];
+    this.dialogError.set([...named, ...rest].join(' '));
+  }
+
+  /** Nom d'un service de la fenêtre « Services ». */
+  private extraName(code: string): string {
+    return this.extraChoices()?.find((option) => option.code === code)?.name ?? code;
+  }
+
   private describe(error: ApiError): string {
     if (error.code === 'NOT_ENOUGH_ROOMS' && error.conflicts.length) {
       return `${error.message} Nuits complètes : ${conflictNights(
@@ -464,7 +534,7 @@ export class ReservationDetailPageComponent {
         new Date().getUTCFullYear(),
       )}.`;
     }
-    return error.message;
+    return refusalMessage(error);
   }
 
   /** Refus de l'API : droits ou état changés depuis l'affichage. Profil et fiche rechargés. */

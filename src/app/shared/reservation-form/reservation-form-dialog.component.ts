@@ -19,6 +19,7 @@ import {
   amountLabel,
   conflictNights,
 } from '../../core/reservations/reservation-labels';
+import { refusalMessage } from '../../core/reservations/reservation-errors';
 import { ReservationLookupsService } from '../../core/reservations/reservation-lookups.service';
 import { ReservationsApi } from '../../core/reservations/reservations-api';
 import {
@@ -307,7 +308,8 @@ export class ReservationFormDialogComponent implements OnInit {
       const nights = conflictNights(error.conflicts, new Date().getUTCFullYear());
       this.error.set(`${error.message} Nuits complètes : ${nights}.`);
     } else {
-      this.error.set(error.message);
+      // Champs sans case dans la fenêtre (e-mail au client…) : nommés dans le message.
+      this.error.set(refusalMessage(error, (field) => formFieldOf(field) !== null));
     }
     if (Object.keys(fields).length) {
       this.focusFirstError(fields);

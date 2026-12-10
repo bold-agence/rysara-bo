@@ -6,7 +6,9 @@ import {
   extrasRequest,
   hasUneditableLine,
   parseDays,
+  extraOfField,
   sameExtras,
+  toggleInDraft,
 } from './extras-choice';
 import { reservationView } from './reservation-view';
 
@@ -197,5 +199,30 @@ describe('extras choice', () => {
     expect(sameExtras(lines, [{ code: 'CAR', days: 2 }, { code: 'BREAKFAST' }])).toBe(true);
     expect(sameExtras(lines, [{ code: 'CAR', days: 3 }, { code: 'BREAKFAST' }])).toBe(false);
     expect(sameExtras(lines, [{ code: 'BREAKFAST' }])).toBe(false);
+  });
+});
+
+describe('extras toggling and API errors', () => {
+  const car = { code: 'CAR', billing: 'PER_DAY' as const };
+
+  it('prefills the days of a per-day service with the nights, at least 1', () => {
+    const empty = { selected: new Set<string>(), days: {} };
+    expect(toggleInDraft(empty, car, true, 3).days).toEqual({ CAR: '3' });
+    expect(toggleInDraft(empty, car, true, 0).days).toEqual({ CAR: '1' });
+    expect(toggleInDraft(empty, car, true, 400).days).toEqual({ CAR: '366' });
+    const typed = { selected: new Set<string>(), days: { CAR: '2' } };
+    expect(toggleInDraft(typed, car, true, 5).days).toEqual({ CAR: '2' });
+    expect(toggleInDraft(empty, { code: 'TRANSFER', billing: 'FLAT' }, true, 3).days).toEqual({});
+    const off = toggleInDraft(toggleInDraft(empty, car, true, 3), car, false, 3);
+    expect([...off.selected]).toEqual([]);
+  });
+
+  it('finds the service of an API field error', () => {
+    const sent = [{ code: 'BREAKFAST' }, { code: 'CAR', days: 2 }];
+    expect(extraOfField('extras.1.days', sent)).toBe('CAR');
+    expect(extraOfField('extras.0', sent)).toBe('BREAKFAST');
+    expect(extraOfField('extras.4.code', sent)).toBeNull();
+    expect(extraOfField('extras', sent)).toBeNull();
+    expect(extraOfField('sendEmail', sent)).toBeNull();
   });
 });

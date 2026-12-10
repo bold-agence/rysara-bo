@@ -384,3 +384,17 @@
   flex-direction: column;
   gap: 4px;
 }
+
+/* Erreur d'un service, sous sa ligne. */
+.extra__error {
+  flex-basis: 100%;
+}
+
+.decision__why {
+  margin: 0;
+}
+
+.detail__small {
+  margin: 0;
+  font-size: 14px;
+}
