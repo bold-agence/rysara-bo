@@ -1,4 +1,4 @@
-# Editor configuration, see https://editorconfig.org
+# Configuration des éditeurs (indentation, fins de ligne, encodage).
 root = true
 
 [*]

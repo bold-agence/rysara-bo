@@ -3,10 +3,18 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
+    "start": "node scripts/serve.mjs",
+    "config": "node scripts/generate-config.mjs",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "test:scripts": "node --test \"scripts/**/*.test.mjs\"",
+    "lint": "ng lint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check:secrets": "secretlint \"**/*\"",
+    "check:hardcoded": "node scripts/check-hardcoded.mjs",
+    "prepare": "husky"
   },
   "private": true,
   "packageManager": "npm@11.21.2",
@@ -24,9 +32,19 @@
     "@angular/build": "^22.3.0",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
+    "@eslint/js": "^10.0.1",
+    "@secretlint/secretlint-rule-preset-recommend": "^13.1.0",
+    "@types/node": "^22.20.8",
+    "angular-eslint": "^22.8.0",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.2.0",
+    "husky": "^9.1.7",
     "jsdom": "^31.0.0",
+    "lint-staged": "^17.7.0",
     "prettier": "^3.8.1",
+    "secretlint": "^14.1.0",
     "typescript": "~6.0.2",
+    "typescript-eslint": "^8.72.2",
     "vitest": "^5.0.0"
   }
 }

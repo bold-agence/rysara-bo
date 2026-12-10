@@ -1,0 +1,3 @@
+# Back-office : rien ne doit être indexé.
+User-agent: *
+Disallow: /

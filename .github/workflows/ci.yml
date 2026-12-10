@@ -1,0 +1,77 @@
+# Contrôles de chaque push et de chaque pull request. Ils reprennent ceux du hook pre-commit, qui
+# peut être contourné en local (git commit --no-verify) : ici, rien ne passe sans eux.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, format, tests, build, secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: No environment file in the repository
+        run: |
+          files=$(git ls-files | grep -E '(^|/)\.env(\.[^/]+)?$' | grep -vE '(^|/)\.env\.example$' || true)
+          if [ -n "$files" ]; then
+            echo "::error::Environment files must not be committed:"
+            echo "$files"
+            exit 1
+          fi
+
+      - name: Secrets
+        run: npm run check:secrets
+
+      - name: Hard-coded addresses, domains, ports and e-mails
+        run: npm run check:hardcoded
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Format
+        run: npm run format:check
+
+      - name: Unit tests
+        run: npm test -- --watch=false
+
+      - name: Script tests
+        run: npm run test:scripts
+
+      - name: Build
+        run: npm run build
+
+      # Le build ne contient aucune adresse : config.json est écrit au déploiement. Valeurs
+      # fictives, données ici (jamais de .env versionné).
+      - name: Runtime configuration
+        run: |
+          npm run config -- --out dist/rysara-bo/browser
+          test -s dist/rysara-bo/browser/config.json
+        env:
+          API_URL: https://api.example.com/api
+          SITE_URL: https://www.example.com
+
+      - name: Runtime configuration refuses missing variables
+        run: |
+          if env -u API_URL -u SITE_URL npm run config -- --out "$RUNNER_TEMP/config"; then
+            echo "::error::npm run config must fail without API_URL and SITE_URL"
+            exit 1
+          fi
