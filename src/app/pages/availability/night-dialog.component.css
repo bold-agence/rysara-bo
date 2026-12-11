@@ -1,0 +1,136 @@
+/* Fenêtre « Nuit du … » du template (styles en ligne repris). */
+.head {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border-bottom: 1px solid #dcdcdc;
+}
+
+.state {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.slot {
+  width: 22px;
+  height: 22px;
+  display: block;
+  box-sizing: border-box;
+  background: #fff;
+  border: 1px solid #c9c4ba;
+}
+
+.slot--taken {
+  background: #000;
+  border-color: #000;
+}
+
+.slot--blocked {
+  background: repeating-linear-gradient(135deg, #757575 0 2px, #fff 2px 6px);
+  border-color: #757575;
+}
+
+.summary {
+  font-weight: 500;
+}
+
+.note {
+  margin: 0;
+  color: #555;
+  font-size: 14px;
+}
+
+.note--alert {
+  color: #a3392f;
+}
+
+.tune {
+  align-self: flex-start;
+}
+
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 24px;
+  border: 0;
+  border-bottom: 1px solid #f0eeea;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+a.item,
+button.item {
+  cursor: pointer;
+}
+
+.item__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.item__sub {
+  color: #555;
+  font-size: 14px;
+}
+
+.item__go {
+  flex: none;
+}
+
+.swatch {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  box-sizing: border-box;
+}
+
+.swatch--site {
+  background: #000;
+}
+
+.swatch--wait {
+  background: #fff;
+  border: 1px dashed #000;
+}
+
+.swatch--bloc {
+  background: repeating-linear-gradient(135deg, #757575 0 2px, #fff 2px 6px);
+  border: 1px solid #757575;
+}
+
+.empty {
+  margin: 0;
+  padding: 20px 24px;
+  color: #757575;
+}
+
+.foot {
+  padding: 16px 24px 22px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}

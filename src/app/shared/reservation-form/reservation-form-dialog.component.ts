@@ -11,6 +11,8 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
+import { AvailabilityApi } from '../../core/availability/availability-api';
+import { BatchDetail } from '../../core/availability/availability.model';
 import { ApiError, toApiError } from '../../core/http/api-error';
 import {
   MAINTENANCE_REASONS,
@@ -33,12 +35,16 @@ import {
   FormField,
   FormKind,
   MAX_ROOMS,
+  batchErrors,
+  batchFormValue,
+  batchUpdateRequest,
   blockRequest,
   createRequest,
   formErrors,
   formFieldOf,
   formValueOf,
   hasChanges,
+  isStarted,
   nextDay,
   quoteRequestOf,
   reservationForm,
@@ -55,7 +61,19 @@ export type FormResult =
       readonly reservation: ReservationActionResult | null;
       readonly emailRequested: boolean;
     }
-  | { readonly kind: 'blocked'; readonly accommodation: string; readonly from: string; to: string };
+  | { readonly kind: 'blocked'; readonly accommodation: string; readonly from: string; to: string }
+  /** Indisponibilité modifiée (`changed` faux : rien n'avait changé). */
+  | { readonly kind: 'batchUpdated'; readonly changed: boolean }
+  /** Indisponibilité levée : supprimée (à venir) ou arrêtée dès aujourd'hui (commencée). */
+  | { readonly kind: 'batchLifted'; readonly started: boolean };
+
+/** Saisie préremplie (détail d'une nuit des disponibilités). */
+export interface FormPreset {
+  readonly kind: FormKind;
+  readonly accommodationId: number | null;
+  readonly from: string;
+  readonly to: string;
+}
 
 /** Attente après la dernière saisie avant de demander l'estimation (choix validé). */
 export const QUOTE_DELAY_MS = 400;
@@ -80,7 +98,10 @@ const range = (from: number, to: number) =>
  *   l'enregistrement » ;
  * - réservation confirmée modifiée : case « Envoyer la confirmation mise à jour au client »,
  *   décochée par défaut, sans aperçu ;
- * - erreurs de l'API sous les champs, ou en bas de la fenêtre (nuits complètes…).
+ * - erreurs de l'API sous les champs, ou en bas de la fenêtre (nuits complètes…) ;
+ * - modification d'une indisponibilité (`batch`) : mêmes champs, règles de l'API (lot commencé :
+ *   réouverture, motif et note seulement ; lot sur plusieurs hébergements : ceux-ci affichés sans
+ *   se changer), et « Lever l'indisponibilité » avec confirmation dans la même fenêtre.
  */
 @Component({
   selector: 'ry-reservation-form-dialog',
@@ -91,12 +112,19 @@ const range = (from: number, to: number) =>
 })
 export class ReservationFormDialogComponent implements OnInit {
   private readonly api = inject(ReservationsApi);
+  private readonly availability = inject(AvailabilityApi);
   private readonly lookups = inject(ReservationLookupsService);
 
   /** Réservation à modifier ; absente : nouvelle saisie. */
   readonly reservation = input<ReservationDetail | null>(null);
   /** Onglet « Indisponibilité » (nouvelle saisie, permission availability.edit). */
   readonly allowBlock = input(false);
+  /** Onglet « Réservation » (permission reservations.manage) ; faux : indisponibilité seule. */
+  readonly allowReservation = input(true);
+  /** Hébergement, dates et onglet proposés à l'ouverture. */
+  readonly preset = input<FormPreset | null>(null);
+  /** Indisponibilité à modifier ou à lever (lot MAINTENANCE). */
+  readonly batch = input<BatchDetail | null>(null);
 
   readonly saved = output<FormResult>();
   readonly dismissed = output<void>();
@@ -129,6 +157,28 @@ export class ReservationFormDialogComponent implements OnInit {
   protected readonly guestFields = ['roomCount', 'adults', 'children'] as const;
 
   protected readonly isEdit = computed(() => this.reservation() !== null);
+  protected readonly isBatch = computed(() => this.batch() !== null);
+  protected readonly batchStarted = computed(() => {
+    const batch = this.batch();
+    return batch !== null && isStarted(batch);
+  });
+  /** Hébergements d'un lot qui ne se changent pas ici (plusieurs) : affichés en texte. */
+  protected readonly batchNames = computed(() => {
+    const batch = this.batch();
+    return batch && batch.accommodations.length > 1
+      ? batch.accommodations.map((accommodation) => accommodation.nameFr).join(', ')
+      : null;
+  });
+  /** Confirmation de « Lever l'indisponibilité ». */
+  protected readonly lifting = signal(false);
+  protected readonly showTabs = computed(
+    () => !this.isEdit() && !this.isBatch() && this.allowBlock() && this.allowReservation(),
+  );
+  /** Réouverture la plus proche : aujourd'hui pour un lot commencé, sinon après la 1re nuit. */
+  protected readonly checkOutMin = computed(() => {
+    this.value();
+    return this.batchStarted() ? this.today : this.controls.checkIn.value || null;
+  });
   protected readonly isBlock = computed(() => this.kind() === 'block');
   protected readonly isWebsite = computed(() => this.reservation()?.source === 'WEBSITE');
   protected readonly isOther = computed(() => {
@@ -141,9 +191,9 @@ export class ReservationFormDialogComponent implements OnInit {
     return this.reservation()?.status === 'CONFIRMED' && !!this.controls.email.value.trim();
   });
 
-  /** Hébergements proposés : en ligne, plus l'hébergement actuel d'une réservation modifiée. */
+  /** Hébergements proposés : en ligne, plus l'hébergement actuel d'une saisie modifiée. */
   protected readonly choices = computed(() => {
-    const currentId = this.reservation()?.accommodation.id;
+    const currentId = this.reservation()?.accommodation.id ?? this.batch()?.accommodations[0]?.id;
     return (this.accommodations() ?? []).filter(
       (option) => option.isPublished || option.id === currentId,
     );
@@ -154,15 +204,21 @@ export class ReservationFormDialogComponent implements OnInit {
     if (reservation) {
       return `Réservation ${reservation.reference}`;
     }
-    return this.isBlock() ? 'Disponibilités' : 'Saisie manuelle';
+    return this.isBlock() || this.isBatch() ? 'Disponibilités' : 'Saisie manuelle';
   });
   protected readonly heading = computed(() => {
+    if (this.isBatch()) {
+      return this.lifting() ? "Lever l'indisponibilité" : "Modifier l'indisponibilité";
+    }
     if (this.isEdit()) {
       return 'Modifier la réservation';
     }
     return this.isBlock() ? 'Rendre indisponible' : 'Nouvelle réservation';
   });
   protected readonly confirmLabel = computed(() => {
+    if (this.isBatch()) {
+      return this.lifting() ? 'Lever' : 'Enregistrer';
+    }
     if (this.isEdit()) {
       return 'Enregistrer';
     }
@@ -192,9 +248,33 @@ export class ReservationFormDialogComponent implements OnInit {
 
   ngOnInit(): void {
     const reservation = this.reservation();
+    const batch = this.batch();
+    const preset = this.preset();
     if (reservation) {
       this.form.patchValue(formValueOf(reservation), { emitEvent: false });
+    } else if (batch) {
+      this.form.patchValue(batchFormValue(batch), { emitEvent: false });
+      // Le signal `kind` suit les événements du champ : celui-ci est émis.
+      this.controls.kind.setValue('block');
+      if (isStarted(batch)) {
+        for (const control of [
+          this.controls.accommodationId,
+          this.controls.checkIn,
+          this.controls.roomCount,
+        ]) {
+          control.disable({ emitEvent: false });
+        }
+      }
+    } else if (preset) {
+      this.form.patchValue(
+        { accommodationId: preset.accommodationId, checkIn: preset.from, checkOut: preset.to },
+        { emitEvent: false },
+      );
+      this.controls.kind.setValue(this.allowReservation() ? preset.kind : 'block');
     } else {
+      if (!this.allowReservation()) {
+        this.controls.kind.setValue('block');
+      }
       const today = this.today;
       this.form.patchValue({ checkIn: today, checkOut: nextDay(today) }, { emitEvent: false });
     }
@@ -243,17 +323,41 @@ export class ReservationFormDialogComponent implements OnInit {
   }
 
   protected dismiss(): void {
-    if (!this.pending()) {
-      this.dismissed.emit();
+    if (this.pending()) {
+      return;
     }
+    if (this.lifting()) {
+      // Annuler la levée : retour au formulaire.
+      this.lifting.set(false);
+      this.error.set(null);
+      return;
+    }
+    this.dismissed.emit();
+  }
+
+  protected startLift(): void {
+    this.lifting.set(true);
+    this.error.set(null);
+    this.fieldErrors.set({});
   }
 
   protected async submit(): Promise<void> {
-    if (this.pending() || !this.accommodations()) {
+    if (this.pending()) {
+      return;
+    }
+    if (this.lifting()) {
+      await this.lift();
+      return;
+    }
+    if (!this.accommodations()) {
       return;
     }
     const value = this.form.getRawValue();
-    const errors = formErrors(value);
+    const batch = this.batch();
+    const errors = {
+      ...formErrors(value),
+      ...(batch ? batchErrors(batch, value, this.today) : {}),
+    };
     this.fieldErrors.set(errors);
     if (Object.keys(errors).length) {
       this.error.set('Certains champs sont à corriger.');
@@ -271,7 +375,33 @@ export class ReservationFormDialogComponent implements OnInit {
     }
   }
 
+  private async lift(): Promise<void> {
+    const batch = this.batch();
+    if (!batch) {
+      return;
+    }
+    this.error.set(null);
+    this.pending.set(true);
+    try {
+      await this.availability.removeBatch(batch.batchId);
+      this.saved.emit({ kind: 'batchLifted', started: isStarted(batch) });
+    } catch (error) {
+      this.error.set(toApiError(error).message);
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
   private async save(value: ReturnType<typeof this.form.getRawValue>): Promise<FormResult> {
+    const batch = this.batch();
+    if (batch) {
+      const request = batchUpdateRequest(batch, value);
+      if (!Object.keys(request).length) {
+        return { kind: 'batchUpdated', changed: false };
+      }
+      await this.availability.updateBatch(batch.batchId, request);
+      return { kind: 'batchUpdated', changed: true };
+    }
     const reservation = this.reservation();
     if (reservation) {
       const request = updateRequest(reservation, value);

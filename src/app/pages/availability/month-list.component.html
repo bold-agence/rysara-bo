@@ -1,0 +1,27 @@
+<ul class="list">
+  @for (item of items(); track item.key) {
+    <li>
+      @if (reference(item); as reference) {
+        <a class="item row" [routerLink]="['/reservations', reference]">
+          <ng-container *ngTemplateOutlet="content; context: { $implicit: item }" />
+        </a>
+      } @else if (item.open; as action) {
+        <button type="button" class="item row" (click)="opened.emit(action)">
+          <ng-container *ngTemplateOutlet="content; context: { $implicit: item }" />
+        </button>
+      } @else {
+        <div class="item">
+          <ng-container *ngTemplateOutlet="content; context: { $implicit: item }" />
+        </div>
+      }
+    </li>
+  }
+</ul>
+
+<ng-template #content let-item>
+  <span [class]="'swatch swatch--' + item.swatch" aria-hidden="true"></span>
+  <span class="item__source">{{ item.source }}</span>
+  <span class="item__who">{{ item.who }}</span>
+  <span class="item__muted">{{ item.accommodation }}</span>
+  <span class="item__period">{{ item.period }}</span>
+</ng-template>

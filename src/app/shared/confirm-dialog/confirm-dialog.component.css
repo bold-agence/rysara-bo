@@ -85,6 +85,16 @@
   overflow-wrap: anywhere;
 }
 
+.panel__body--plain {
+  padding: 0;
+  gap: 0;
+  border-bottom: 0;
+}
+
+.panel__body--plain .panel__error {
+  padding: 0 24px 8px;
+}
+
 .panel__error {
   margin: 0;
 }

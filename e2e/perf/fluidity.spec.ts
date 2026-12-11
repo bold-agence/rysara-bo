@@ -20,6 +20,11 @@
 import { CDPSession, Page, expect, test } from '@playwright/test';
 import { DEMO_USER, mockApi } from '../support/mock-api';
 import { MESSAGES_MANAGER, manyMessages, mockMessages } from '../support/mock-messages';
+import {
+  AVAILABILITY_EDITOR,
+  busyAvailability,
+  mockAvailability,
+} from '../support/mock-availability';
 import { TEAM_SUPERADMIN, largeTeam, mockTeam } from '../support/mock-team';
 import {
   RESERVATIONS_MANAGER,
@@ -357,4 +362,48 @@ test('messages: list of 200, folders, filters, message, reply preview', async ({
   await expect(page.locator('a.message').first()).toBeVisible();
 
   check(await results(page, 'messages'));
+});
+
+test('availability: grid of 30 nights, one-click actions, night, month, rooms taken', async ({
+  page,
+}) => {
+  await page.addInitScript(installObservers);
+  await mockApi(page, AVAILABILITY_EDITOR);
+  await mockReservations(page);
+  await mockAvailability(page, busyAvailability());
+  await throttle(page);
+  await page.goto('/availability', { waitUntil: 'load' });
+  await expect(page.locator('.bk-room').first()).toBeVisible();
+  await startInteractions(page);
+
+  // Actions en un clic : la case change sans recharger la grille.
+  const room = page.locator('.bk-room').first();
+  await room.locator('.bk-nb:enabled').nth(5).click();
+  await expect(room.locator('.bk-plus').first()).toBeVisible();
+  await room.locator('.bk-plus').first().click();
+  await room.locator('.bk-st:enabled').nth(6).click();
+  await expect(room.locator('.bk-st.is-closed').first()).toBeVisible();
+  await room.locator('.bk-st.is-closed').first().click();
+  // Défilement horizontal de la grille, puis 30 nuits suivantes et retour.
+  await page.locator('section.bk').evaluate((element) => element.scrollBy({ left: 900 }));
+  await page.waitForTimeout(300);
+  await page.getByRole('button', { name: '30 nuits suivantes' }).click();
+  await expect(page).toHaveURL(/from=/);
+  await page.getByRole('button', { name: "Aujourd'hui" }).click();
+  await expect(page).toHaveURL(/\/availability$/);
+  // Détail d'une nuit, « Tout le mois », « Chambres prises par type ».
+  await page.locator('.bk-pill').first().click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /^Voir les \d+ du mois$/ }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Chambres prises par type' }).click();
+  const taken = page.getByRole('dialog');
+  await taken.getByRole('button', { name: 'Une chambre prise de plus : Chambre Jardin' }).click();
+  await taken.getByRole('button', { name: 'Une chambre prise de plus : Chambre Jardin' }).click();
+  await taken.getByRole('button', { name: 'Annuler', exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+
+  check(await results(page, 'availability'));
 });

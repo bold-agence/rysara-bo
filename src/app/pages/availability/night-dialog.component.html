@@ -1,0 +1,113 @@
+<ry-confirm-dialog
+  dialogId="night-detail"
+  confirmLabel="Fermer"
+  [open]="true"
+  [kicker]="detail().kicker"
+  [heading]="detail().title"
+  [footer]="false"
+  [plain]="true"
+  (dismissed)="dismissed.emit()"
+>
+  <div class="head">
+    <div class="state">
+      <div class="slots" aria-hidden="true">
+        @for (slot of detail().slots; track $index) {
+          <span [class]="'slot slot--' + slot"></span>
+        }
+      </div>
+      <span class="summary">{{ detail().summary }}</span>
+    </div>
+    @if (detail().waitNote; as note) {
+      <p class="note">{{ note }}</p>
+    }
+    @if (detail().overbookedNote; as note) {
+      <p class="note note--alert">{{ note }}</p>
+    }
+    @if (detail().isPast) {
+      <p class="note">
+        Nuit passée : consultation seulement, aucune nouvelle réservation ni indisponibilité.
+      </p>
+    }
+    @if (detail().canTune) {
+      <button type="button" class="lnk tune" (click)="tune.emit()">
+        Chambres prises par type pour cette nuit
+      </button>
+    }
+  </div>
+
+  @if (detail().items.length) {
+    <ul class="items">
+      @for (item of detail().items; track item.key) {
+        <li>
+          @if (reference(item); as reference) {
+            <a class="item row" [routerLink]="['/reservations', reference]">
+              <span [class]="'swatch swatch--' + item.swatch" aria-hidden="true"></span>
+              <span class="item__text">
+                <span>{{ item.label }}</span>
+                <span class="item__sub">{{ item.sub }}</span>
+              </span>
+              <svg
+                class="item__go"
+                width="12"
+                height="12"
+                viewBox="0 0 14 14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.2"
+                aria-hidden="true"
+              >
+                <path d="m5 1 6 6-6 6"></path>
+              </svg>
+            </a>
+          } @else if (item.open; as action) {
+            <button type="button" class="item row" (click)="opened.emit(action)">
+              <span [class]="'swatch swatch--' + item.swatch" aria-hidden="true"></span>
+              <span class="item__text">
+                <span>{{ item.label }}</span>
+                <span class="item__sub">{{ item.sub }}</span>
+              </span>
+              <svg
+                class="item__go"
+                width="12"
+                height="12"
+                viewBox="0 0 14 14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.2"
+                aria-hidden="true"
+              >
+                <path d="m5 1 6 6-6 6"></path>
+              </svg>
+            </button>
+          } @else {
+            <div class="item">
+              <span [class]="'swatch swatch--' + item.swatch" aria-hidden="true"></span>
+              <span class="item__text">
+                <span>{{ item.label }}</span>
+                <span class="item__sub">{{ item.sub }}</span>
+              </span>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+  @if (detail().emptyText; as text) {
+    <p class="empty">{{ text }}</p>
+  }
+
+  @if (detail().canBlock || detail().canCreate) {
+    <div class="foot">
+      @if (detail().canBlock) {
+        <button type="button" class="btn btn-o" [disabled]="detail().full" (click)="block.emit()">
+          Rendre indisponible
+        </button>
+      }
+      @if (detail().canCreate) {
+        <button type="button" class="btn" [disabled]="detail().full" (click)="create.emit()">
+          + Nouvelle réservation
+        </button>
+      }
+    </div>
+  }
+</ry-confirm-dialog>

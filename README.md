@@ -55,23 +55,23 @@ n'en a besoin d'aucun.
 
 ## Scripts
 
-| Commande                   | Rôle                                                                             |
-| -------------------------- | -------------------------------------------------------------------------------- |
-| `npm start`                | Vérifie `.env`, écrit `public/config.json`, lance `ng serve --port $PORT`        |
-| `npm run config`           | Écrit `config.json` (`-- --out <dossier>` pour choisir le dossier)               |
-| `npm run build`            | Construction de production dans `dist/rysara-bo/browser`                         |
-| `npm test`                 | Tests unitaires (Vitest)                                                         |
-| `npm run test:scripts`     | Tests des scripts Node (`node --test`)                                           |
-| `npm run lint`             | ESLint sur `src/` (TypeScript et templates), `scripts/` et `e2e/`                |
-| `npm run format`           | Met en forme tout le projet avec Prettier                                        |
-| `npm run format:check`     | Vérifie la mise en forme sans rien modifier                                      |
-| `npm run check:secrets`    | Cherche des secrets dans tout le dépôt (secretlint)                              |
-| `npm run check:hardcoded`  | Cherche des adresses, domaines, ports et e-mails réels écrits en dur             |
-| `npm run e2e`              | Build, puis parcours de bout en bout (connexion, équipe, réservations, messages) |
-| `npm run visual:reference` | Photographie le template (références des captures, non versionnées)              |
-| `npm run visual`           | Build, puis captures du back-office comparées au template                        |
-| `npm run flex`             | Build, puis balayage des largeurs de 320 à 2560 px                               |
-| `npm run perf`             | Build, puis mesures de fluidité (tablette, processeur ralenti 2 fois)            |
+| Commande                   | Rôle                                                                                             |
+| -------------------------- | ------------------------------------------------------------------------------------------------ |
+| `npm start`                | Vérifie `.env`, écrit `public/config.json`, lance `ng serve --port $PORT`                        |
+| `npm run config`           | Écrit `config.json` (`-- --out <dossier>` pour choisir le dossier)                               |
+| `npm run build`            | Construction de production dans `dist/rysara-bo/browser`                                         |
+| `npm test`                 | Tests unitaires (Vitest)                                                                         |
+| `npm run test:scripts`     | Tests des scripts Node (`node --test`)                                                           |
+| `npm run lint`             | ESLint sur `src/` (TypeScript et templates), `scripts/` et `e2e/`                                |
+| `npm run format`           | Met en forme tout le projet avec Prettier                                                        |
+| `npm run format:check`     | Vérifie la mise en forme sans rien modifier                                                      |
+| `npm run check:secrets`    | Cherche des secrets dans tout le dépôt (secretlint)                                              |
+| `npm run check:hardcoded`  | Cherche des adresses, domaines, ports et e-mails réels écrits en dur                             |
+| `npm run e2e`              | Build, puis parcours de bout en bout (connexion, équipe, réservations, messages, disponibilités) |
+| `npm run visual:reference` | Photographie le template (références des captures, non versionnées)                              |
+| `npm run visual`           | Build, puis captures du back-office comparées au template                                        |
+| `npm run flex`             | Build, puis balayage des largeurs de 320 à 2560 px                                               |
+| `npm run perf`             | Build, puis mesures de fluidité (tablette, processeur ralenti 2 fois)                            |
 
 ## Architecture
 
@@ -238,9 +238,14 @@ nouvelle configuration est prise tout de suite) ; les fichiers dont le nom conti
     sujet, non lus seulement gardés dans l'adresse), réponse (modèle non modifié refusé, aperçu,
     e-mail lu dans Mailpit, historique), modèle en anglais, marquer non lu, archiver, supprimer
     avec confirmation, lecture seule.
+    Disponibilités (projet `availability`) : grille de 30 nuits (flèches gardées dans l'adresse),
+    actions en un clic (vente ailleurs, « + », fermer et rouvrir une nuit) vérifiées dans l'API,
+    détail d'une nuit avec lien vers la fiche, « Chambres prises par type », indisponibilité créée,
+    modifiée puis levée, « Tout le mois », lecture seule sans noms de clients.
   - `npm run visual:reference` puis `npm run visual` : captures comparées au template en
     3 tailles d'écran (connexion, erreur de connexion, parties communes de la coquille, en-tête et
-    styles des listes des utilisateurs, des réservations et des messages, message ouvert). Les écrans
+    styles des listes des utilisateurs, des réservations et des messages, message ouvert, grille
+    des disponibilités). Les écrans
     sans équivalent dans le template sont photographiés dans `e2e/visual/__screenshots__/screens/`.
   - `npm run flex` : aucune sortie d'écran de 320 à 1920 px (tous les 40 px) et à 2560 px, en
     paysage et au zoom 200 %, avec des noms et adresses très longs.

@@ -11,7 +11,7 @@
         <span class="lbl">{{ kicker() }}</span>
         <h2 class="h2" [id]="dialogId() + '-title'">{{ heading() }}</h2>
       </div>
-      <button type="button" class="panel__close" aria-label="Fermer" (click)="dismiss()">
+      <button type="button" class="panel__close" aria-label="Fermer" (click)="dismiss()" #close>
         <svg
           width="14"
           height="14"
@@ -25,7 +25,7 @@
         </svg>
       </button>
     </div>
-    <div class="panel__body">
+    <div class="panel__body" [class.panel__body--plain]="plain()">
       <ng-content />
       @if (error(); as message) {
         <p class="form-error panel__error" [id]="dialogId() + '-error'" role="alert">
@@ -33,11 +33,18 @@
         </p>
       }
     </div>
-    <div class="panel__foot">
-      <button type="button" class="btn btn-o" (click)="dismiss()" #cancel>Annuler</button>
-      <button type="submit" class="btn" [disabled]="pending()" [attr.aria-busy]="pending()">
-        {{ confirmLabel() }}
-      </button>
-    </div>
+    @if (footer()) {
+      <div class="panel__foot">
+        <button type="button" class="btn btn-o" (click)="dismiss()" #cancel>Annuler</button>
+        <button
+          type="submit"
+          class="btn"
+          [disabled]="pending() || confirmDisabled()"
+          [attr.aria-busy]="pending()"
+        >
+          {{ confirmLabel() }}
+        </button>
+      </div>
+    }
   </form>
 </dialog>

@@ -1,4 +1,5 @@
 import { FormControl, FormGroup } from '@angular/forms';
+import { BatchDetail, UpdateBatchRequest } from '../../core/availability/availability.model';
 import {
   AccommodationOption,
   CreateReservationRequest,
@@ -339,6 +340,70 @@ export function blockRequest(value: ReservationFormValue): MaintenanceBlockReque
     reason: value.reason,
     note: trimmed(value.internalNote),
   };
+}
+
+/** Valeurs du formulaire pour modifier une indisponibilité (lot MAINTENANCE). */
+export function batchFormValue(batch: BatchDetail): Partial<ReservationFormValue> {
+  return {
+    kind: 'block',
+    accommodationId: batch.accommodations[0]?.id ?? null,
+    checkIn: batch.from,
+    checkOut: batch.to,
+    roomCount: batch.quantity ?? 1,
+    reason: batch.reason ?? 'WORKS',
+    internalNote: batch.note ?? '',
+  };
+}
+
+/** Lot commencé : seules la réouverture, le motif et la note se changent (règle de l'API). */
+export function isStarted(batch: Pick<BatchDetail, 'status'>): boolean {
+  return batch.status !== 'UPCOMING';
+}
+
+/** Contrôle propre à un lot commencé : la réouverture n'est pas avant aujourd'hui. */
+export function batchErrors(
+  batch: Pick<BatchDetail, 'status'>,
+  value: ReservationFormValue,
+  today: string,
+): Partial<Record<FormField, string>> {
+  if (isStarted(batch) && DATE.test(value.checkOut) && value.checkOut < today) {
+    return { checkOut: "La réouverture ne peut pas être avant aujourd'hui." };
+  }
+  return {};
+}
+
+/**
+ * PATCH /admin/availability/batches/:id : seulement les champs changés, et seulement ceux
+ * permis (lot commencé : réouverture, motif, note ; lot sur plusieurs hébergements : ceux-ci ne
+ * se changent pas ici).
+ */
+export function batchUpdateRequest(
+  batch: BatchDetail,
+  value: ReservationFormValue,
+): UpdateBatchRequest {
+  const request: Record<string, unknown> = {};
+  const started = isStarted(batch);
+  const single = batch.accommodations.length === 1 ? batch.accommodations[0] : undefined;
+  if (!started && single && value.accommodationId !== null && value.accommodationId !== single.id) {
+    request['accommodationIds'] = [value.accommodationId];
+  }
+  if (!started && value.checkIn !== batch.from) {
+    request['from'] = value.checkIn;
+  }
+  if (value.checkOut !== batch.to) {
+    request['to'] = value.checkOut;
+  }
+  if (!started && value.roomCount !== batch.quantity) {
+    request['quantity'] = value.roomCount;
+  }
+  if (value.reason !== batch.reason) {
+    request['reason'] = value.reason;
+  }
+  const note = trimmed(value.internalNote);
+  if (note !== batch.note) {
+    request['note'] = note;
+  }
+  return request as UpdateBatchRequest;
 }
 
 /**

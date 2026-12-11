@@ -108,6 +108,18 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'availability',
+        title: 'Disponibilités',
+        canActivate: [permissionGuard],
+        data: {
+          permissions: ['availability.view', 'availability.edit'],
+        } satisfies PermissionRouteData,
+        loadComponent: () =>
+          import('./pages/availability/availability-page.component').then(
+            (m) => m.AvailabilityPageComponent,
+          ),
+      },
+      {
         path: 'messages',
         canActivate: [permissionGuard],
         data: { permissions: ['messages.read', 'messages.reply'] } satisfies PermissionRouteData,

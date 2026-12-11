@@ -15,6 +15,8 @@ import { ConfirmDialogComponent } from './confirm-dialog.component';
       [open]="open()"
       [pending]="pending()"
       [error]="error()"
+      [footer]="footer"
+      [confirmDisabled]="confirmDisabled"
       (confirmed)="confirmed = confirmed + 1"
       (dismissed)="open.set(false)"
     >
@@ -32,15 +34,22 @@ class HostComponent {
   readonly error = signal<string | null>(null);
   confirmed = 0;
   withField = false;
+  footer = true;
+  confirmDisabled = false;
 }
 
 describe('ConfirmDialogComponent', () => {
   beforeAll(() => polyfillDialog());
 
-  async function render(withField = false) {
+  async function render(
+    withField = false,
+    options: { footer?: boolean; confirmDisabled?: boolean } = {},
+  ) {
     TestBed.configureTestingModule({ imports: [HostComponent] });
     const fixture = TestBed.createComponent(HostComponent);
     fixture.componentInstance.withField = withField;
+    fixture.componentInstance.footer = options.footer ?? true;
+    fixture.componentInstance.confirmDisabled = options.confirmDisabled ?? false;
     document.body.appendChild(fixture.nativeElement);
     await fixture.whenStable();
     const host = fixture.nativeElement as HTMLElement;
@@ -95,5 +104,22 @@ describe('ConfirmDialogComponent', () => {
     expect(host.querySelector('[role="alert"]')?.textContent?.trim()).toBe(
       'Le mot de passe actuel est incorrect.',
     );
+  });
+
+  it('greys the confirmation when there is nothing to save', async () => {
+    const { host, open, fixture } = await render(false, { confirmDisabled: true });
+    await open();
+    const submit = host.querySelector<HTMLButtonElement>('button[type="submit"]');
+    expect(submit?.disabled).toBe(true);
+    host.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
+    await fixture.whenStable();
+    expect(fixture.componentInstance.confirmed).toBe(0);
+  });
+
+  it('works as a read-only window without footer, focusing the close button', async () => {
+    const { host, open } = await render(false, { footer: false });
+    await open();
+    expect(host.querySelector('.panel__foot')).toBeNull();
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Fermer');
   });
 });
