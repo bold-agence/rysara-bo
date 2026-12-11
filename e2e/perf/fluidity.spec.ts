@@ -19,6 +19,7 @@
  */
 import { CDPSession, Page, expect, test } from '@playwright/test';
 import { DEMO_USER, mockApi } from '../support/mock-api';
+import { MESSAGES_MANAGER, manyMessages, mockMessages } from '../support/mock-messages';
 import { TEAM_SUPERADMIN, largeTeam, mockTeam } from '../support/mock-team';
 import {
   RESERVATIONS_MANAGER,
@@ -31,7 +32,8 @@ interface Measures {
   cls: number;
   loadLongTasks: number[];
   longTasks: number[];
-  interactions: { name: string; duration: number }[];
+  /** `target` : id ou balise de l'élément visé (pour trouver une interaction lente). */
+  interactions: { name: string; duration: number; target: string }[];
   frames: number[];
 }
 
@@ -77,9 +79,17 @@ function installObservers(): void {
     }
   }).observe({ type: 'longtask', buffered: true });
   new PerformanceObserver((list) => {
-    for (const entry of list.getEntries() as (PerformanceEntry & { interactionId: number })[]) {
+    for (const entry of list.getEntries() as (PerformanceEntry & {
+      interactionId: number;
+      target: Element | null;
+    })[]) {
       if (entry.interactionId) {
-        perf.interactions.push({ name: entry.name, duration: Math.round(entry.duration) });
+        const target = entry.target;
+        perf.interactions.push({
+          name: entry.name,
+          duration: Math.round(entry.duration),
+          target: target ? target.id || target.tagName.toLowerCase() : '?',
+        });
       }
     }
   }).observe({ type: 'event', durationThreshold: 16, buffered: true } as PerformanceObserverInit);
@@ -147,7 +157,7 @@ async function results(page: Page, name: string): Promise<Measures> {
     slowestInteractions: [...measures.interactions]
       .sort((a, b) => b.duration - a.duration)
       .slice(0, 5)
-      .map((entry) => `${entry.name} ${entry.duration} ms`),
+      .map((entry) => `${entry.name} ${entry.target} ${entry.duration} ms`),
     navigation: navigationTimings,
     frames: measures.frames.length,
     framesOver33Ms: measures.frames.filter((duration) => duration > 33.4).length,
@@ -309,4 +319,42 @@ test('reservations: list of 300, tabs, search, fiche, e-mail and entry windows',
   await expect(page.getByRole('dialog')).toBeHidden();
 
   check(await results(page, 'reservations'));
+});
+
+test('messages: list of 200, folders, filters, message, reply preview', async ({ page }) => {
+  await page.addInitScript(installObservers);
+  await mockApi(page, MESSAGES_MANAGER);
+  await mockMessages(page, manyMessages(200));
+  await throttle(page);
+  await page.goto('/messages', { waitUntil: 'load' });
+  await expect(page.locator('a.message').first()).toBeVisible();
+  await startInteractions(page);
+
+  await page.getByRole('tab', { name: /Archivés/ }).click();
+  await expect(page).toHaveURL(/folder=archived/);
+  await page.getByRole('tab', { name: /Boîte de réception/ }).click();
+  await page.getByLabel('Non lus seulement').check();
+  await expect(page).toHaveURL(/unread=1/);
+  await page.getByLabel('Sujet').selectOption({ label: 'Un séjour' });
+  await page.getByLabel('Rechercher').pressSequentially('Anna', { delay: 40 });
+  await expect(page).toHaveURL(/q=Anna/);
+  await page.getByRole('button', { name: 'Effacer les filtres' }).click();
+  await page.getByRole('button', { name: 'Page 2' }).click();
+  await expect(page).toHaveURL(/page=2/);
+  await page.mouse.wheel(0, 1500);
+  await page.waitForTimeout(300);
+  await page.mouse.wheel(0, -1500);
+  await page.locator('a.message').first().click();
+  await expect(page.locator('#reply-body')).toBeVisible();
+  await page.locator('#reply-body').pressSequentially(' Merci.', { delay: 40 });
+  await page.getByRole('button', { name: 'Envoyer la réponse' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('button', { name: 'Annuler', exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.getByRole('link', { name: 'Message suivant' }).click();
+  await expect(page.locator('#reply-body')).toBeVisible();
+  await page.getByRole('link', { name: /← Tous les messages/ }).click();
+  await expect(page.locator('a.message').first()).toBeVisible();
+
+  check(await results(page, 'messages'));
 });

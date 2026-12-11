@@ -14,6 +14,7 @@ import { Page, expect, test } from '@playwright/test';
 import { LANDSCAPES, overflowingElements, settle, sweep } from '../support/layout';
 import { MockUser, mockApi } from '../support/mock-api';
 import { ALL_PERMISSIONS, demoTeam, mockTeam, summary } from '../support/mock-team';
+import { longMessages, mockMessages } from '../support/mock-messages';
 import { demoReservations, mockReservations } from '../support/mock-reservations';
 
 /** Personne aux noms très longs (inventée). */
@@ -251,6 +252,44 @@ test('reservations screens, from 320 to 2560 px', async ({ page }) => {
   await page.getByRole('button', { name: '+ Nouvelle réservation', exact: true }).click();
   await page.getByRole('tab', { name: 'Indisponibilité' }).click();
   problems.push(...(await sweep(page, 'indisponibilité')));
+  expect(problems, problems.join('\n')).toEqual([]);
+});
+
+test('messages screens, from 320 to 2560 px', async ({ page }) => {
+  await mockApi(page, LONG_USER);
+  await mockMessages(page, longMessages());
+  const problems: string[] = [];
+
+  await open(page, '/messages?unread=1&subject=EVENT');
+  await page.getByLabel('Rechercher').fill(LONG_EMAIL);
+  await expect(page.locator('.filters__results')).toBeVisible();
+  problems.push(...(await sweep(page, 'messages (filtres)')));
+  await open(page, '/messages');
+  await expect(page.locator('a.message').first()).toBeVisible();
+  problems.push(...(await sweep(page, 'messages')));
+
+  for (const path of ['/messages/7', '/messages/4', '/messages/999']) {
+    await open(page, path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    problems.push(...(await sweep(page, path)));
+  }
+
+  await open(page, '/messages/7');
+  await page.locator('#reply-body').fill('');
+  await page.getByRole('button', { name: 'Envoyer la réponse' }).click();
+  await expect(page.locator('#reply-body-error')).toBeVisible();
+  problems.push(...(await sweep(page, 'réponse refusée')));
+  await page.locator('#reply-body').fill(`Bonjour,\n${'w'.repeat(500)}`);
+  await page.getByRole('button', { name: 'Envoyer la réponse' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.waitForTimeout(300);
+  problems.push(...(await sweep(page, 'aperçu de la réponse')));
+
+  await open(page, '/messages/1');
+  await page.getByRole('button', { name: 'Supprimer' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.waitForTimeout(300);
+  problems.push(...(await sweep(page, 'suppression')));
   expect(problems, problems.join('\n')).toEqual([]);
 });
 

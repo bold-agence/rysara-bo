@@ -1,0 +1,313 @@
+/**
+ * Écrans Messages sur l'API de test (base rysara_verif), avec de vraies données :
+ * - trois messages envoyés par le formulaire public (POST /messages, 3 par minute au plus) ;
+ * - e-mail « Nouveau message » à l'hôtel : son lien ouvre le message, qui passe lu (pastille) ;
+ * - liste : onglets, recherche, sujet, non lus seulement, gardés dans l'adresse ;
+ * - réponse : modèle non modifié refusé sous le champ, aperçu exact, e-mail lu dans Mailpit,
+ *   historique ; modèle en anglais pour un message en anglais ;
+ * - marquer non lu, archiver, supprimer (archivé seulement, avec confirmation) ;
+ * - personne avec messages.read seulement : lecture seule.
+ *
+ * Données en @example.com.
+ */
+import { Browser, BrowserContext, Page } from '@playwright/test';
+import { ApiSession } from '../support/api-session';
+import { SUPERADMIN, loginAs, superadminPassword, uniqueEmail } from '../support/auth';
+import { E2E } from '../support/env';
+import { PageProblems, expect, test, watchContext } from '../support/fixtures';
+import { waitForMail, waitForMatchingMail } from '../support/mailpit';
+import { Account, createAccount } from '../support/team';
+import { VIEWPORTS } from '../support/viewports';
+
+test.describe.configure({ mode: 'serial' });
+
+/** L'API ne répond qu'une fois l'e-mail remis à Mailpit, parfois lent sur une machine chargée. */
+const SENT_EMAIL_TIMEOUT = 30_000;
+
+interface Sent {
+  readonly fullName: string;
+  readonly email: string;
+  readonly phone?: string;
+  readonly subject: 'STAY' | 'EVENT' | 'RESTAURANT' | 'OTHER';
+  readonly body: string;
+  readonly language: 'fr' | 'en';
+}
+
+interface StoredMessage {
+  readonly id: number;
+  readonly email: string;
+  readonly isRead: boolean;
+  readonly isArchived: boolean;
+  readonly repliedAt: string | null;
+  readonly replies: readonly { readonly subject: string; readonly emailStatus: string }[];
+}
+
+const EVENT: Sent = {
+  fullName: 'Aminata Diop',
+  email: uniqueEmail('aminata.diop'),
+  phone: '+221 70 000 00 00',
+  subject: 'EVENT',
+  body: 'Bonjour,\nNous cherchons une salle pour 40 personnes en mars.',
+  language: 'fr',
+};
+const STAY: Sent = {
+  fullName: 'Anna Keller',
+  email: uniqueEmail('anna.keller'),
+  subject: 'STAY',
+  body: 'Hello, do you offer airport transfers late at night?',
+  language: 'en',
+};
+const OTHER: Sent = {
+  fullName: 'Moussa Sow',
+  email: uniqueEmail('moussa.sow'),
+  subject: 'OTHER',
+  body: "Bonjour, y a-t-il un parking à l'hôtel ?",
+  language: 'fr',
+};
+
+let admin: ApiSession;
+let reader: Account;
+const ids = {} as Record<'event' | 'stay' | 'other', number>;
+const pages = {} as Record<'superadmin' | 'reader', Page>;
+const contexts: BrowserContext[] = [];
+const problems: PageProblems = { cspViolations: [], pageErrors: [] };
+
+async function openBrowser(browser: Browser, email: string, password: string): Promise<Page> {
+  const context = await browser.newContext({
+    baseURL: E2E.boUrl,
+    viewport: VIEWPORTS.desktop,
+    locale: 'fr-FR',
+    timezoneId: 'Africa/Dakar',
+  });
+  contexts.push(context);
+  await watchContext(context, problems);
+  const page = await context.newPage();
+  await loginAs(page, email, password);
+  return page;
+}
+
+/** Comme le formulaire « Contact » du site (champ piège `website` absent). */
+async function send(message: Sent): Promise<number> {
+  const response = await fetch(`${E2E.apiUrl}/messages`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(message),
+  });
+  expect(response.status, `POST /messages: ${await response.clone().text()}`).toBe(201);
+  const list = await admin.json<{ items: { id: number }[] }>(
+    'GET',
+    `/admin/messages?q=${encodeURIComponent(message.email)}`,
+  );
+  expect(list.items).toHaveLength(1);
+  return list.items[0]!.id;
+}
+
+/** État lu dans la liste : ouvrir le message (GET /admin/messages/:id) le marquerait lu. */
+async function isRead(message: Sent): Promise<boolean> {
+  const list = await admin.json<{ items: { isRead: boolean }[] }>(
+    'GET',
+    `/admin/messages?q=${encodeURIComponent(message.email)}`,
+  );
+  return list.items[0]!.isRead;
+}
+
+function stored(id: number): Promise<StoredMessage> {
+  return admin.json<StoredMessage>('GET', `/admin/messages/${id}`);
+}
+
+async function unreadBadge(): Promise<number> {
+  return (await admin.json<{ unreadMessages: number }>('GET', '/admin/badges')).unreadMessages;
+}
+
+function menuCount(page: Page) {
+  return page.locator('.side__nav a[href="/messages"] .count');
+}
+
+test.beforeAll(async ({ browser }, testInfo) => {
+  testInfo.setTimeout(300_000);
+  admin = new ApiSession(SUPERADMIN.email, superadminPassword());
+  const since = new Date();
+  ids.event = await send(EVENT);
+  ids.stay = await send(STAY);
+  ids.other = await send(OTHER);
+  // L'e-mail « Nouveau message » à l'hôtel : son lien ouvre le message dans le back-office.
+  const notification = await waitForMatchingMail(
+    `subject:"${EVENT.fullName}"`,
+    (subject) => subject.startsWith('Nouveau message') && subject.endsWith(EVENT.fullName),
+    since,
+  );
+  expect(notification.Text).toContain(`${E2E.boUrl}/messages/${ids.event}`);
+
+  reader = await createAccount(
+    admin,
+    {
+      firstName: 'Fatou',
+      lastName: 'Ndiaye',
+      email: uniqueEmail('fatou.ndiaye'),
+      permissions: ['messages.read'],
+    },
+    true,
+  );
+  pages.superadmin = await openBrowser(browser, SUPERADMIN.email, superadminPassword());
+  pages.reader = await openBrowser(browser, reader.email, reader.password!);
+});
+
+test.afterAll(async () => {
+  await Promise.all(contexts.map((context) => context.close()));
+  expect(problems.cspViolations, 'CSP violations').toEqual([]);
+  expect(problems.pageErrors, 'uncaught page errors').toEqual([]);
+});
+
+test('the e-mail link opens the message, which becomes read', async () => {
+  const page = pages.superadmin;
+  const before = await unreadBadge();
+  await page.goto(`/messages/${ids.event}`);
+  await expect(page.locator('.letter__name')).toHaveText(EVENT.fullName);
+  await expect(page.locator('.letter')).toContainText('Un séminaire ou un événement · ');
+  await expect(page.locator('.letter__body')).toContainText('40 personnes en mars');
+  await expect(page.getByRole('link', { name: EVENT.email })).toHaveAttribute(
+    'href',
+    `mailto:${EVENT.email}`,
+  );
+  await expect(page.getByRole('link', { name: EVENT.phone! })).toHaveAttribute(
+    'href',
+    'tel:+221700000000',
+  );
+  await expect(page).toHaveTitle('Message · Back-office Rysara');
+  expect(await isRead(EVENT)).toBe(true);
+  await expect(menuCount(page)).toHaveText(String(before - 1));
+  await expect(page.locator('main')).not.toContainText('Ouvrir dans ma messagerie');
+});
+
+test('list: folders, search, subject and unread only kept in the address', async () => {
+  const page = pages.superadmin;
+  await page.goto('/messages');
+  await expect(page.getByRole('heading', { level: 1, name: 'Messages' })).toBeVisible();
+  await expect(page.locator('ry-page-header')).toContainText(`${await unreadBadge()} non lu`);
+  const event = page.locator('a.message', { hasText: EVENT.fullName });
+  await expect(event).toBeVisible();
+  await expect(event).not.toHaveClass(/is-unread/);
+  await expect(page.locator('a.message', { hasText: STAY.fullName })).toHaveClass(/is-unread/);
+
+  await page.getByLabel('Non lus seulement').check();
+  await expect(page).toHaveURL(/\/messages\?unread=1$/);
+  await expect(event).toHaveCount(0);
+  await page.getByLabel('Sujet').selectOption({ label: 'Un séjour' });
+  await expect(page).toHaveURL(/unread=1&subject=STAY$/);
+  await page.getByLabel('Rechercher').fill(STAY.email);
+  await expect(page).toHaveURL(/unread=1&subject=STAY&q=/);
+  await expect(page.locator('a.message')).toHaveCount(1);
+  await expect(page.locator('.filters__results')).toHaveText('1 résultat');
+
+  // Le message ouvert depuis la liste y ramène avec les mêmes filtres.
+  await page.locator('a.message').click();
+  await expect(page.locator('.letter__name')).toHaveText(STAY.fullName);
+  await page.getByRole('link', { name: '← Tous les messages' }).click();
+  await expect(page).toHaveURL(/unread=1&subject=STAY&q=/);
+  await expect(page.getByLabel('Rechercher')).toHaveValue(STAY.email);
+  await page.getByRole('button', { name: 'Effacer les filtres' }).click();
+  await expect(page).toHaveURL(/\/messages$/);
+});
+
+test('reply: template refused unchanged, exact preview, e-mail received', async () => {
+  test.setTimeout(120_000);
+  const page = pages.superadmin;
+  await page.goto(`/messages/${ids.event}`);
+  const body = page.getByRole('textbox', { name: 'Message' });
+  await expect(body).toHaveValue(/Bonjour Aminata,/);
+  await page.getByRole('button', { name: 'Envoyer la réponse' }).click();
+  await expect(page.locator('#reply-body-error')).toHaveText(
+    "Écrivez votre réponse avant de l'envoyer.",
+  );
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  const template = await body.inputValue();
+  const written = 'La salle Baobab est libre le 12 mars pour 40 personnes.';
+  await body.fill(
+    template.replace('Merci pour votre message.', `Merci pour votre message.\n\n${written}`),
+  );
+  await expect(page.locator('#reply-body-error')).toHaveCount(0);
+  const subject = `Votre séminaire en mars · ${EVENT.fullName}`;
+  await page.getByLabel('Objet').fill(subject);
+  await page.getByRole('button', { name: 'Envoyer la réponse' }).click();
+  const preview = page.getByRole('dialog', { name: `Envoyer la réponse à ${EVENT.fullName} ?` });
+  await expect(preview).toContainText(EVENT.email);
+  await expect(preview).toContainText(subject);
+  await expect(preview.locator('.mail__text')).toContainText(written);
+
+  const since = new Date();
+  await preview.getByRole('button', { name: 'Envoyer la réponse' }).click();
+  await expect(preview).toBeHidden({ timeout: SENT_EMAIL_TIMEOUT });
+  await expect(page.locator('.toast')).toContainText(`Réponse envoyée à ${EVENT.fullName}`);
+  const mail = await waitForMail(EVENT.email, subject, since);
+  expect(mail.Text).toContain(written);
+  expect(mail.Text).toContain('Bonjour Aminata,');
+
+  await expect(page.locator('#answer-title')).toHaveText('Répondre à nouveau');
+  await expect(page.locator('.reply')).toHaveCount(1);
+  await expect(page.locator('.reply__head')).toContainText('Réponse de ');
+  await expect(page.locator('.reply')).toContainText(written);
+  await expect(body).toHaveValue(template);
+  const message = await stored(ids.event);
+  expect(message.repliedAt).not.toBeNull();
+  expect(message.replies).toEqual([expect.objectContaining({ subject, emailStatus: 'SENT' })]);
+  await page.goto('/messages');
+  await expect(
+    page.locator('a.message', { hasText: EVENT.fullName }).locator('.message__replied'),
+  ).toHaveText('Répondu');
+});
+
+test('a message written in English gets the English template', async () => {
+  const page = pages.superadmin;
+  await page.goto(`/messages/${ids.stay}`);
+  await expect(page.locator('.answer__note')).toContainText('Le client a écrit en anglais');
+  await expect(page.getByLabel('Objet')).toHaveValue('Re: A stay');
+  await expect(page.getByRole('textbox', { name: 'Message' })).toHaveValue(/^Dear Anna,/);
+});
+
+test('mark unread, then archive and delete with confirmation', async () => {
+  const page = pages.superadmin;
+  await page.goto(`/messages/${ids.stay}`);
+  await page.getByRole('button', { name: 'Marquer non lu' }).click();
+  await expect(page).toHaveURL(/\/messages$/);
+  await expect(page.locator('.toast')).toContainText('Message marqué comme non lu');
+  await expect(page.locator('a.message', { hasText: STAY.fullName })).toHaveClass(/is-unread/);
+  expect(await isRead(STAY)).toBe(false);
+
+  // Dans la boîte de réception : pas de suppression, et l'explication.
+  await page.goto(`/messages/${ids.other}`);
+  await expect(page.getByRole('button', { name: 'Supprimer' })).toHaveCount(0);
+  await expect(page.locator('.letter__hint')).toContainText('archivez-le');
+  await page.getByRole('button', { name: 'Archiver' }).click();
+  await expect(page.locator('.toast')).toContainText(
+    'Message archivé · à retrouver dans « Archivés »',
+  );
+  await expect(page.locator('a.message', { hasText: OTHER.fullName })).toHaveCount(0);
+  await page.getByRole('tab', { name: /Archivés/ }).click();
+  await expect(page).toHaveURL(/folder=archived/);
+  await page.locator('a.message', { hasText: OTHER.fullName }).click();
+  await expect(page.getByRole('link', { name: '← Messages archivés' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Supprimer' }).click();
+  const confirm = page.getByRole('dialog', { name: `Supprimer le message de ${OTHER.fullName} ?` });
+  await expect(confirm).toContainText('Le message est effacé définitivement.');
+  await confirm.getByRole('button', { name: 'Supprimer définitivement' }).click();
+  await expect(page).toHaveURL(/\/messages\?folder=archived$/);
+  await expect(page.locator('.toast')).toContainText('Message supprimé');
+  const gone = await admin.request('GET', `/admin/messages/${ids.other}`);
+  expect(gone.status).toBe(404);
+});
+
+test('messages.read alone: reading only', async () => {
+  const page = pages.reader;
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/messages$/);
+  await page.goto(`/messages/${ids.event}`);
+  await expect(page.locator('.letter__name')).toHaveText(EVENT.fullName);
+  await expect(page.locator('main')).toContainText('Lecture seule');
+  await expect(page.locator('#reply-body')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Archiver' })).toBeVisible();
+  await expect(page.locator('.letter__hint')).toHaveCount(0);
+  // L'historique reste lisible.
+  await expect(page.locator('.reply')).toHaveCount(1);
+});

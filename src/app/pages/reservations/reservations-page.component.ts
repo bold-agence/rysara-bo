@@ -12,6 +12,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { SessionService } from '../../core/auth/session.service';
+import { pageItems } from '../../core/format/page-items';
 import { toApiError } from '../../core/http/api-error';
 import { BadgesService } from '../../core/navigation/badges.service';
 import {
@@ -56,20 +57,6 @@ import {
 
 /** Attente après la dernière lettre tapée avant de chercher. */
 const SEARCH_DELAY_MS = 400;
-
-/** Pages proposées autour de la page courante (les autres : « … »). */
-function pageItems(current: number, pages: number): (number | null)[] {
-  const shown = new Set([1, pages, current - 1, current, current + 1]);
-  const items: (number | null)[] = [];
-  for (let page = 1; page <= pages; page++) {
-    if (shown.has(page)) {
-      items.push(page);
-    } else if (items.at(-1) !== null) {
-      items.push(null);
-    }
-  }
-  return items;
-}
 
 /**
  * Liste des réservations, comme l'écran « Réservations » du template : recherche, provenance,

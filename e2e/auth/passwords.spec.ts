@@ -116,7 +116,8 @@ test('a forgotten password is reset from the e-mail link', async ({ page }) => {
   );
 
   await submitLogin(page, invitee.email, password);
-  await expect(page).toHaveURL(/\/account$/);
+  // Accueil : première page du menu permise (ici les réservations).
+  await expect(page).toHaveURL(/\/reservations$/);
 
   await page.goto(resetLink);
   await expect(page.getByRole('heading', { name: 'Nouveau mot de passe' })).toBeVisible();
@@ -145,6 +146,7 @@ test('the password changes from « Mon compte » and closes the other devices', 
   await devicePage.goto('/forbidden');
 
   await loginAs(page, invitee.email, password);
+  await page.goto('/account');
   const next = randomPassword();
   await page.getByLabel('Mot de passe actuel').fill('pas-le-bon-mot-de-passe');
   await page.getByLabel('Nouveau mot de passe').fill(next);

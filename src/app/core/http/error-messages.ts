@@ -83,7 +83,7 @@ export const API_ERROR_MESSAGES = {
 
   // Messages
   MESSAGE_NOT_FOUND: 'Message introuvable.',
-  MESSAGE_NOT_ARCHIVED: "Ce message n'est pas archivé.",
+  MESSAGE_NOT_ARCHIVED: 'Archivez ce message avant de le supprimer.',
 } as const satisfies Record<string, string>;
 
 /** Code d'erreur de l'API. */
