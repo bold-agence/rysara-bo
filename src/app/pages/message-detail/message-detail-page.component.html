@@ -1,0 +1,293 @@
+@if (ready()) {
+  @if (view(); as m) {
+    <ry-page-header label="Formulaire de contact" heading="Messages">
+      <span class="lbl">{{ unreadLabel() }}</span>
+    </ry-page-header>
+
+    <div class="topbar">
+      <a class="lnk" routerLink="/messages" [queryParams]="back().params">← {{ back().label }}</a>
+      @if (position(); as position) {
+        <div class="topbar__nav">
+          @if (position.previous; as previous) {
+            <a
+              class="btn btn-o btn-sm topbar__step"
+              aria-label="Message précédent"
+              [routerLink]="['/messages', previous]"
+            >
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 14 14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.3"
+                aria-hidden="true"
+              >
+                <path d="M9 1 3 7l6 6"></path>
+              </svg>
+            </a>
+          } @else {
+            <span class="btn btn-o btn-sm topbar__step is-off" aria-hidden="true">
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 14 14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.3"
+              >
+                <path d="M9 1 3 7l6 6"></path>
+              </svg>
+            </span>
+          }
+          @if (position.next; as next) {
+            <a
+              class="btn btn-o btn-sm topbar__step"
+              aria-label="Message suivant"
+              [routerLink]="['/messages', next]"
+            >
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 14 14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.3"
+                aria-hidden="true"
+              >
+                <path d="m5 1 6 6-6 6"></path>
+              </svg>
+            </a>
+          } @else {
+            <span class="btn btn-o btn-sm topbar__step is-off" aria-hidden="true">
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 14 14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.3"
+              >
+                <path d="m5 1 6 6-6 6"></path>
+              </svg>
+            </span>
+          }
+        </div>
+      }
+    </div>
+
+    @if (panelError(); as message) {
+      <p class="form-error banner" role="alert">{{ message }}</p>
+    }
+    @if (notice(); as message) {
+      <p class="banner banner--notice" role="status">{{ message }}</p>
+    }
+
+    <section class="card letter" aria-label="Message">
+      <div class="letter__head">
+        <div class="letter__who">
+          <span class="lbl">{{ m.kicker }}</span>
+          <h2 class="serif letter__name">{{ m.name }}</h2>
+          <div class="letter__contact">
+            <a class="letter__link" [href]="m.mailto">{{ m.email }}</a>
+            @if (m.tel) {
+              <a class="letter__link" [href]="m.tel">{{ m.phone }}</a>
+            }
+          </div>
+        </div>
+        <div class="letter__actions">
+          <button
+            type="button"
+            class="btn btn-o btn-sm"
+            [disabled]="!!action()"
+            [attr.aria-busy]="action() === 'unread'"
+            (click)="run('unread')"
+          >
+            Marquer non lu
+          </button>
+          @if (m.archived) {
+            <button
+              type="button"
+              class="btn btn-o btn-sm"
+              [disabled]="!!action()"
+              [attr.aria-busy]="action() === 'unarchive'"
+              (click)="run('unarchive')"
+            >
+              Remettre dans la boîte
+            </button>
+            @if (canReply()) {
+              <button
+                type="button"
+                class="btn btn-o btn-sm"
+                [disabled]="!!action()"
+                (click)="openDialog('remove')"
+              >
+                Supprimer
+              </button>
+            }
+          } @else {
+            <button
+              type="button"
+              class="btn btn-o btn-sm"
+              [disabled]="!!action()"
+              [attr.aria-busy]="action() === 'archive'"
+              (click)="run('archive')"
+            >
+              Archiver
+            </button>
+          }
+        </div>
+      </div>
+      <p class="letter__body">{{ m.body }}</p>
+      @if (!m.archived && canReply()) {
+        <p class="letter__hint">Pour supprimer ce message, archivez-le d'abord.</p>
+      }
+      @if (m.replies.length) {
+        <ul class="replies" aria-label="Réponses envoyées">
+          @for (reply of m.replies; track reply.id) {
+            <li class="reply">
+              <span class="lbl reply__head"
+                >{{ reply.heading }}
+                @if (reply.status; as status) {
+                  <span class="reply__status">{{ status }}</span>
+                }
+              </span>
+              <span class="reply__subject">Objet : {{ reply.subject }}</span>
+              <p class="reply__body">{{ reply.body }}</p>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    @if (canReply()) {
+      <section class="card answer" aria-labelledby="answer-title">
+        <div class="answer__head">
+          <h3 class="h2 answer__title" id="answer-title">{{ m.replyTitle }}</h3>
+          <span class="answer__to">À : {{ m.email }}</span>
+        </div>
+        @if (draft()) {
+          @if (languageNote(); as note) {
+            <p class="answer__note">{{ note }}</p>
+          }
+          <label class="field" for="reply-subject">
+            <span class="lbl">Objet</span>
+            <input
+              id="reply-subject"
+              class="in"
+              type="text"
+              autocomplete="off"
+              [attr.maxlength]="subjectMaxLength"
+              [class.bad]="replyErrors().subject"
+              [value]="subject()"
+              [attr.aria-invalid]="!!replyErrors().subject"
+              [attr.aria-describedby]="replyErrors().subject ? 'reply-subject-error' : null"
+              (input)="setSubject($any($event.target).value)"
+            />
+            @if (replyErrors().subject; as error) {
+              <span class="field__error" id="reply-subject-error">{{ error }}</span>
+            }
+          </label>
+          <label class="field" for="reply-body">
+            <span class="lbl">Message</span>
+            <textarea
+              id="reply-body"
+              class="in answer__body"
+              rows="7"
+              [attr.maxlength]="bodyMaxLength"
+              [class.bad]="replyErrors().body"
+              [value]="body()"
+              [attr.aria-invalid]="!!replyErrors().body"
+              [attr.aria-describedby]="replyErrors().body ? 'reply-body-error' : null"
+              (input)="setBody($any($event.target).value)"
+            ></textarea>
+            @if (replyErrors().body; as error) {
+              <span class="field__error" id="reply-body-error">{{ error }}</span>
+            }
+          </label>
+          <div class="answer__foot">
+            <button type="button" class="btn" (click)="previewReply()">Envoyer la réponse</button>
+          </div>
+        } @else if (draftError(); as error) {
+          <div class="answer__retry">
+            <p class="form-error" role="alert">{{ error }}</p>
+            <button type="button" class="lnk" (click)="loadDraft()">Réessayer</button>
+          </div>
+        } @else {
+          <p class="muted" aria-live="polite">Préparation de la réponse…</p>
+        }
+      </section>
+    } @else {
+      <p class="muted readonly">
+        Lecture seule : répondre ou supprimer un message demande la permission « Répondre aux
+        messages ».
+      </p>
+    }
+
+    @switch (dialog()) {
+      @case ('send') {
+        <ry-confirm-dialog
+          dialogId="send-dialog"
+          kicker="Aperçu de l'e-mail"
+          confirmLabel="Envoyer la réponse"
+          [open]="true"
+          [wide]="true"
+          [heading]="'Envoyer la réponse à ' + m.name + ' ?'"
+          [pending]="dialogPending()"
+          [error]="dialogError()"
+          (confirmed)="confirmDialog()"
+          (dismissed)="closeDialog()"
+        >
+          <dl class="mail">
+            <div class="mail__row">
+              <dt class="lbl">À</dt>
+              <dd>{{ draft()?.to }}</dd>
+            </div>
+            <div class="mail__row">
+              <dt class="lbl">Objet</dt>
+              <dd>{{ subject().trim() }}</dd>
+            </div>
+            <div class="mail__row">
+              <dt class="lbl">Message</dt>
+              <dd class="mail__text">{{ body() }}</dd>
+            </div>
+          </dl>
+          <p class="dialog__text">
+            L'e-mail part tel quel, en texte simple. Les réponses du client arrivent à l'adresse de
+            l'hôtel.
+          </p>
+        </ry-confirm-dialog>
+      }
+      @case ('remove') {
+        <ry-confirm-dialog
+          dialogId="remove-dialog"
+          kicker="Message archivé"
+          confirmLabel="Supprimer définitivement"
+          [open]="true"
+          [heading]="'Supprimer le message de ' + m.name + ' ?'"
+          [pending]="dialogPending()"
+          [error]="dialogError()"
+          (confirmed)="confirmDialog()"
+          (dismissed)="closeDialog()"
+        >
+          <p class="dialog__text">{{ m.removeText }} Cette action ne peut pas être annulée.</p>
+        </ry-confirm-dialog>
+      }
+    }
+  } @else {
+    <ry-page-header
+      label="Formulaire de contact"
+      [heading]="notFound() ? 'Message introuvable' : 'Message'"
+    >
+      <a class="lnk" routerLink="/messages">Tous les messages</a>
+    </ry-page-header>
+    @if (notFound()) {
+      <p class="muted">Ce message n'existe pas, ou il a été supprimé.</p>
+    } @else {
+      <p class="form-error detail__error" role="alert">{{ loadError() }}</p>
+      <button type="button" class="btn btn-o detail__retry" (click)="load()">Réessayer</button>
+    }
+  }
+} @else {
+  <p class="muted" aria-live="polite">Chargement du message…</p>
+}

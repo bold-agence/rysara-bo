@@ -1,0 +1,331 @@
+import { Component } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { SessionService } from '../../core/auth/session.service';
+import { ApiError } from '../../core/http/api-error';
+import { MessageListStateService } from '../../core/messages/message-list-state.service';
+import { MessagesApi } from '../../core/messages/messages-api';
+import { MessageDetail } from '../../core/messages/messages.model';
+import { BadgesService } from '../../core/navigation/badges.service';
+import { ToastService } from '../../core/ui/toast.service';
+import {
+  TEMPLATE_BODY,
+  fakeMessagesApi,
+  testMessage,
+  testReplyPreview,
+} from '../../testing/messages-fakes';
+import { fakeBadges, fakeReservationSession } from '../../testing/reservations-fakes';
+import { polyfillDialog } from '../../testing/users-fakes';
+import { MessageDetailPageComponent } from './message-detail-page.component';
+
+@Component({ template: 'Liste' })
+class ListStubComponent {}
+
+describe('MessageDetailPageComponent', () => {
+  let api: ReturnType<typeof fakeMessagesApi>;
+  let badges: ReturnType<typeof fakeBadges>;
+
+  beforeAll(() => polyfillDialog());
+
+  beforeEach(() => {
+    api = fakeMessagesApi();
+    badges = fakeBadges();
+  });
+
+  async function render(
+    message: MessageDetail | ApiError = testMessage(),
+    url = '/messages/12',
+    permissions = ['messages.read', 'messages.reply'],
+    remembered?: Parameters<MessageListStateService['remember']>[0],
+  ) {
+    if (message instanceof ApiError) {
+      api.get.mockRejectedValue(message);
+    } else {
+      api.get.mockResolvedValue(message);
+    }
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(
+          [
+            { path: 'messages', component: ListStubComponent },
+            { path: 'messages/:id', component: MessageDetailPageComponent },
+          ],
+          withComponentInputBinding(),
+        ),
+        { provide: MessagesApi, useValue: api },
+        { provide: SessionService, useValue: fakeReservationSession(permissions) },
+        { provide: BadgesService, useValue: badges },
+      ],
+    });
+    if (remembered) {
+      TestBed.inject(MessageListStateService).remember(remembered);
+    }
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(url);
+    const settle = async () => {
+      await harness.fixture.whenStable();
+      await harness.fixture.whenStable();
+    };
+    await settle();
+    const host = () => harness.routeNativeElement as HTMLElement;
+    const button = (label: string) => {
+      const found = [...host().querySelectorAll<HTMLButtonElement>('button')].find(
+        (item) => item.textContent?.trim() === label,
+      );
+      if (!found) throw new Error(`Missing button ${label}`);
+      return found;
+    };
+    const hasButton = (label: string) =>
+      [...host().querySelectorAll('button')].some((item) => item.textContent?.trim() === label);
+    const dialog = () => host().querySelector<HTMLDialogElement>('dialog[open]');
+    const submit = async () => {
+      dialog()?.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+      await settle();
+      await settle();
+    };
+    const type = async (id: string, value: string) => {
+      const field = host().querySelector<HTMLInputElement | HTMLTextAreaElement>(`#${id}`)!;
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+      await settle();
+    };
+    const toast = vi.spyOn(TestBed.inject(ToastService), 'show');
+    const router = TestBed.inject(Router);
+    return { harness, host, button, hasButton, dialog, submit, type, settle, toast, router };
+  }
+
+  it('opens the message of an e-mail link, marked read, with the reply template', async () => {
+    const { host } = await render();
+    expect(api.get).toHaveBeenCalledWith(12);
+    expect(badges.load).toHaveBeenCalled();
+    expect(host().querySelector('.letter__name')?.textContent).toBe('Aminata Diop');
+    expect(host().querySelector('.letter .lbl')?.textContent).toContain(
+      'Un séminaire ou un événement · ',
+    );
+    const links = [...host().querySelectorAll<HTMLAnchorElement>('.letter__link')].map((link) =>
+      link.getAttribute('href'),
+    );
+    expect(links).toEqual(['mailto:aminata.diop@example.com', 'tel:+221700000000']);
+    expect(host().querySelector('.letter__body')?.textContent).toContain('40 personnes');
+    expect(api.replyPreview).toHaveBeenCalledWith(12);
+    expect(host().querySelector('#answer-title')?.textContent).toBe('Répondre');
+    expect(host().querySelector('.answer__to')?.textContent).toBe('À : aminata.diop@example.com');
+    expect(host().querySelector<HTMLInputElement>('#reply-subject')?.value).toBe(
+      'Re : Un séminaire ou un événement',
+    );
+    expect(host().querySelector<HTMLTextAreaElement>('#reply-body')?.value).toBe(TEMPLATE_BODY);
+    expect(host().textContent).not.toContain('Ouvrir dans ma messagerie');
+  });
+
+  it('says when the message does not exist', async () => {
+    const missing = await render(new ApiError(404, 'MESSAGE_NOT_FOUND'));
+    expect(missing.host().querySelector('h1')?.textContent).toContain('Message introuvable');
+    TestBed.resetTestingModule();
+    const invalid = await render(testMessage(), '/messages/abc');
+    expect(api.get).toHaveBeenCalledTimes(1);
+    expect(invalid.host().querySelector('h1')?.textContent).toContain('Message introuvable');
+  });
+
+  it('refuses the unchanged template under the field, then shows the exact e-mail before sending', async () => {
+    const { host, button, dialog, submit, type, toast } = await render();
+    button('Envoyer la réponse').click();
+    await vi.waitFor(() => expect(document.activeElement?.id).toBe('reply-body'));
+    expect(dialog()).toBeNull();
+    expect(host().querySelector('#reply-body-error')?.textContent).toBe(
+      "Écrivez votre réponse avant de l'envoyer.",
+    );
+    expect(host().querySelector('#reply-body')?.getAttribute('aria-invalid')).toBe('true');
+
+    await type('reply-body', 'Bonjour Aminata,\n\nOui, la salle est libre.\n\nBien cordialement,');
+    expect(host().querySelector('#reply-body-error')).toBeNull();
+    await type('reply-subject', '  Votre séminaire  ');
+    button('Envoyer la réponse').click();
+    await vi.waitFor(() => expect(dialog()).not.toBeNull());
+    const text = dialog()?.textContent ?? '';
+    expect(text).toContain("Aperçu de l'e-mail");
+    expect(text).toContain('aminata.diop@example.com');
+    expect(dialog()?.querySelectorAll('dd')[1]?.textContent).toBe('Votre séminaire');
+    expect(dialog()?.querySelector('.mail__text')?.textContent).toContain('la salle est libre');
+
+    api.reply.mockResolvedValue({
+      ...testMessage({ repliedAt: '2026-12-10T12:00:00.000Z' }),
+      replies: [
+        {
+          id: 1,
+          recipient: 'aminata.diop@example.com',
+          subject: 'Votre séminaire',
+          body: 'Oui, la salle est libre.',
+          emailStatus: 'SENT',
+          sentAt: '2026-12-10T12:00:00.000Z',
+          sentBy: { id: 2, firstName: 'Awa', lastName: 'Ndiaye' },
+        },
+      ],
+      emailSent: true,
+    });
+    await submit();
+    expect(api.reply).toHaveBeenCalledWith(12, {
+      subject: 'Votre séminaire',
+      body: 'Bonjour Aminata,\n\nOui, la salle est libre.\n\nBien cordialement,',
+    });
+    expect(toast).toHaveBeenCalledWith('Réponse envoyée à Aminata Diop');
+    expect(dialog()).toBeNull();
+    expect(host().querySelector('#answer-title')?.textContent).toBe('Répondre à nouveau');
+    expect(host().querySelector('.reply__head')?.textContent).toContain('Réponse de Awa Ndiaye');
+    expect(host().querySelector<HTMLTextAreaElement>('#reply-body')?.value).toBe(TEMPLATE_BODY);
+  });
+
+  it('keeps the draft and warns when the e-mail did not leave', async () => {
+    const { host, button, submit, type, dialog } = await render();
+    await type('reply-body', 'Oui.');
+    button('Envoyer la réponse').click();
+    await vi.waitFor(() => expect(dialog()).not.toBeNull());
+    api.reply.mockResolvedValue({
+      ...testMessage(),
+      replies: [
+        {
+          id: 1,
+          recipient: 'aminata.diop@example.com',
+          subject: 'Re : Un séminaire ou un événement',
+          body: 'Oui.',
+          emailStatus: 'FAILED',
+          sentAt: '2026-12-10T12:00:00.000Z',
+          sentBy: null,
+        },
+      ],
+      emailSent: false,
+    });
+    await submit();
+    expect(host().querySelector('.banner--notice')?.textContent).toContain(
+      "l'e-mail n'est pas parti",
+    );
+    expect(host().querySelector('.reply__status')?.textContent).toBe("Échec d'envoi");
+    expect(host().querySelector('.reply__head')?.textContent).toContain('Compte supprimé');
+    expect(host().querySelector<HTMLTextAreaElement>('#reply-body')?.value).toBe('Oui.');
+  });
+
+  it('puts the API refusal under its field, and keeps the window open to retry otherwise', async () => {
+    const { host, button, submit, type, dialog } = await render();
+    await type('reply-body', 'Oui.');
+    button('Envoyer la réponse').click();
+    await vi.waitFor(() => expect(dialog()).not.toBeNull());
+    api.reply.mockRejectedValueOnce(new ApiError(0, 'NETWORK_ERROR'));
+    await submit();
+    expect(dialog()?.querySelector('[role="alert"]')?.textContent).toContain(
+      'Le serveur ne répond pas',
+    );
+    api.reply.mockRejectedValueOnce(
+      new ApiError(400, 'VALIDATION_FAILED', { subject: 'INVALID_VALUE' }),
+    );
+    await submit();
+    expect(dialog()).toBeNull();
+    expect(host().querySelector('#reply-subject-error')?.textContent).toBe(
+      "L'objet doit tenir sur une seule ligne.",
+    );
+  });
+
+  it('marks unread or archives, then goes back to the same list', async () => {
+    const { button, toast, router, settle } = await render(testMessage(), undefined, undefined, {
+      ids: [11, 12, 13],
+      archived: false,
+      params: { q: 'diop' },
+    });
+    api.archive.mockResolvedValue(testMessage({ isArchived: true }));
+    button('Archiver').click();
+    await settle();
+    expect(api.archive).toHaveBeenCalledWith(12);
+    expect(toast).toHaveBeenCalledWith('Message archivé · à retrouver dans « Archivés »');
+    expect(router.url).toBe('/messages?q=diop');
+    expect(TestBed.inject(MessageListStateService).last()?.ids).toEqual([11, 13]);
+  });
+
+  it('marks a message unread', async () => {
+    const { button, toast, router, settle } = await render();
+    api.markUnread.mockResolvedValue(testMessage({ isRead: false }));
+    button('Marquer non lu').click();
+    await settle();
+    expect(api.markUnread).toHaveBeenCalledWith(12);
+    expect(toast).toHaveBeenCalledWith('Message marqué comme non lu');
+    expect(router.url).toBe('/messages');
+  });
+
+  it('deletes only an archived message, after confirmation', async () => {
+    const inbox = await render();
+    expect(inbox.hasButton('Supprimer')).toBe(false);
+    expect(inbox.host().querySelector('.letter__hint')?.textContent).toContain('archivez-le');
+    TestBed.resetTestingModule();
+
+    const archived = testMessage({
+      isArchived: true,
+      replies: [
+        {
+          id: 1,
+          recipient: 'aminata.diop@example.com',
+          subject: 'Re',
+          body: 'Oui.',
+          emailStatus: 'SENT',
+          sentAt: '2026-12-10T12:00:00.000Z',
+          sentBy: null,
+        },
+      ],
+    });
+    const { button, dialog, submit, toast, router, host } = await render(archived);
+    expect(host().querySelector('.topbar a.lnk')?.textContent).toContain('Messages archivés');
+    expect(host().querySelector('.topbar a.lnk')?.getAttribute('href')).toBe(
+      '/messages?folder=archived',
+    );
+    button('Supprimer').click();
+    await vi.waitFor(() => expect(dialog()).not.toBeNull());
+    expect(dialog()?.textContent).toContain(
+      'Le message et sa réponse sont effacés définitivement.',
+    );
+    expect(document.activeElement?.textContent?.trim()).toBe('Annuler');
+    await submit();
+    expect(api.remove).toHaveBeenCalledWith(12);
+    expect(toast).toHaveBeenCalledWith('Message supprimé');
+    expect(router.url).toBe('/messages?folder=archived');
+  });
+
+  it('is read-only with messages.read alone', async () => {
+    const { host, hasButton } = await render(testMessage(), undefined, ['messages.read']);
+    expect(api.replyPreview).not.toHaveBeenCalled();
+    expect(host().querySelector('#reply-body')).toBeNull();
+    expect(host().textContent).toContain('Lecture seule');
+    expect(hasButton('Marquer non lu')).toBe(true);
+    expect(hasButton('Archiver')).toBe(true);
+    expect(host().querySelector('.letter__hint')).toBeNull();
+  });
+
+  it('steps through the last list, and says when the client wrote in English', async () => {
+    api.replyPreview.mockResolvedValue(
+      testReplyPreview({ language: 'en', subject: 'Re: A meeting or an event' }),
+    );
+    const { host } = await render(testMessage({ language: 'en' }), undefined, undefined, {
+      ids: [11, 12, 13],
+      archived: false,
+      params: {},
+    });
+    expect(host().querySelector('[aria-label="Message précédent"]')?.getAttribute('href')).toBe(
+      '/messages/11',
+    );
+    expect(host().querySelector('[aria-label="Message suivant"]')?.getAttribute('href')).toBe(
+      '/messages/13',
+    );
+    expect(host().querySelector('.answer__note')?.textContent).toContain('écrit en anglais');
+  });
+
+  it('keeps the message shown while the next one loads (no blank page)', async () => {
+    const { host, harness, settle } = await render();
+    let resolve: (message: MessageDetail) => void = () => undefined;
+    api.get.mockReturnValue(new Promise((done) => (resolve = done)));
+    void harness.navigateByUrl('/messages/13');
+    await settle();
+    expect(host().textContent).not.toContain('Chargement du message');
+    expect(host().querySelector('.letter__name')?.textContent).toBe('Aminata Diop');
+    resolve(testMessage({ id: 13, fullName: 'Moussa Ba' }));
+    await settle();
+    await settle();
+    expect(host().querySelector('.letter__name')?.textContent).toBe('Moussa Ba');
+    expect(api.replyPreview).toHaveBeenLastCalledWith(13);
+  });
+});

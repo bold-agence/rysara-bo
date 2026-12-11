@@ -1,0 +1,266 @@
+/*
+ * Écran « Messages » du template : onglets Boîte de réception / Archivés, liste en grille de 5
+ * colonnes sur grand écran (point, De, Sujet, Message, Reçu), en cartes sur petit écran. Ajout dans
+ * le même style : la barre de filtres sous les onglets.
+ */
+.folder-tabs {
+  display: flex;
+  gap: 26px;
+}
+
+.folder-tabs__count {
+  font-weight: 400;
+  letter-spacing: 0;
+  margin-left: 6px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px 20px;
+  margin-top: -8px;
+}
+
+.filters__search {
+  width: 260px;
+  max-width: 100%;
+}
+
+.filters__subject {
+  width: 240px;
+  max-width: 100%;
+}
+
+.filters__unread {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.filters__clear {
+  min-height: 44px;
+}
+
+.filters__results {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: #555;
+  font-size: 14px;
+}
+
+.messages {
+  min-width: 0;
+  container-type: inline-size;
+  container-name: messages;
+}
+
+.messages[aria-busy='true'] .messages__list {
+  opacity: 0.6;
+  transition: opacity 0.2s;
+}
+
+.messages__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.messages__message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 20px;
+}
+
+.messages__error {
+  margin: 0;
+}
+
+.messages__empty {
+  margin: 0;
+  padding: 40px 24px;
+  color: #757575;
+  text-align: center;
+}
+
+/* Ligne : grille du template (14px · De · Sujet · Message · 130px). */
+.message {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.9fr) 130px;
+  gap: 16px;
+  align-items: center;
+  padding: 18px 24px;
+  border-bottom: 1px solid #f0eeea;
+  color: inherit;
+  text-decoration: none;
+}
+
+.message--head {
+  padding-block: 14px;
+  border-bottom-color: #dcdcdc;
+  /* Gris des libellés (.lbl), que `color: inherit` de .message écraserait. */
+  color: #555;
+}
+
+.messages__list li:last-child .message {
+  border-bottom: 0;
+}
+
+.message__dot {
+  width: 8px;
+  height: 8px;
+}
+
+.message.is-unread .message__dot {
+  background: #000;
+}
+
+.message__from {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.message__name,
+.message__email,
+.message__subject,
+.message__excerpt {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.message.is-unread .message__name {
+  font-weight: 500;
+}
+
+.message__email {
+  color: #555;
+  font-size: 14px;
+}
+
+.message__subject {
+  font-size: 11.5px;
+  color: #161616;
+}
+
+.message__tag {
+  display: none;
+}
+
+.message__excerpt {
+  color: #757575;
+}
+
+.message__received {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.message__when {
+  color: #555;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.message__replied {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid #000;
+  font-weight: 500;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Petit écran : cartes du template (point · nom et date · sujet · extrait). */
+@container messages (max-width: 760px) {
+  .message--head {
+    display: none;
+  }
+
+  .message {
+    grid-template-columns: 8px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'dot name when'
+      '. subject subject'
+      '. excerpt excerpt';
+    gap: 0 12px;
+    align-items: start;
+    padding: 16px;
+  }
+
+  .message__dot {
+    grid-area: dot;
+    margin-top: 8px;
+  }
+
+  .message__from {
+    grid-area: name;
+  }
+
+  .message__name {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .message__email,
+  .message__replied {
+    display: none;
+  }
+
+  .message__received {
+    grid-area: when;
+  }
+
+  /* Cartes du template : sujet en gris des libellés (noir seulement dans la grille). */
+  .message__subject {
+    grid-area: subject;
+    color: #555;
+  }
+
+  .message__tag {
+    display: inline;
+  }
+
+  .message__excerpt {
+    grid-area: excerpt;
+  }
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 16px 20px;
+  border-top: 1px solid #dcdcdc;
+}
+
+.pager__range {
+  color: #555;
+  font-size: 14px;
+}
+
+.pager__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pager__gap {
+  min-width: 24px;
+  text-align: center;
+  color: #757575;
+}

@@ -108,6 +108,30 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'messages',
+        canActivate: [permissionGuard],
+        data: { permissions: ['messages.read', 'messages.reply'] } satisfies PermissionRouteData,
+        children: [
+          {
+            path: '',
+            title: 'Messages',
+            loadComponent: () =>
+              import('./pages/messages/messages-page.component').then(
+                (m) => m.MessagesPageComponent,
+              ),
+          },
+          {
+            // Aussi l'adresse du lien de l'e-mail « Nouveau message » (ADMIN_URL/messages/12).
+            path: ':id',
+            title: 'Message',
+            loadComponent: () =>
+              import('./pages/message-detail/message-detail-page.component').then(
+                (m) => m.MessageDetailPageComponent,
+              ),
+          },
+        ],
+      },
+      {
         path: 'users',
         canActivate: [permissionGuard],
         data: { permissions: ['users.manage'] } satisfies PermissionRouteData,
