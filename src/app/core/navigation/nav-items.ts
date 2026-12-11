@@ -21,6 +21,8 @@ export interface NavItem {
  * disponibilités, hébergements, services, messages, utilisateurs, paramètres).
  */
 export const NAV_ITEMS: readonly NavItem[] = [
+  // En tête : l'accueil de qui a dashboard.view (homePath prend la première entrée permise).
+  { label: 'Tableau de bord', path: '/dashboard', permissions: ['dashboard.view'] },
   {
     label: 'Réservations',
     path: '/reservations',

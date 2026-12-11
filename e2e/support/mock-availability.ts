@@ -49,7 +49,7 @@ const REASONS = [
   ['OTHER', 'Autre'],
 ].map(([code, label]) => ({ code, label }));
 
-interface MockAccommodation {
+export interface MockAccommodation {
   readonly id: number;
   readonly slug: string;
   readonly nameFr: string;
@@ -278,7 +278,7 @@ function cell(
   };
 }
 
-function rowsOf(
+export function rowsOf(
   state: AvailabilityState,
   accommodations: MockAccommodation[],
   from: string,

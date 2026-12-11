@@ -1,4 +1,4 @@
-import { NavItem, homePath, visibleNavItems } from './nav-items';
+import { NAV_ITEMS, NavItem, homePath, visibleNavItems } from './nav-items';
 
 const ITEMS: NavItem[] = [
   { label: 'Tableau de bord', path: '/dashboard', permissions: ['dashboard.view'] },
@@ -21,5 +21,17 @@ describe('navigation', () => {
     expect(homePath(ITEMS, new Set(['users.manage', 'dashboard.view']))).toBe('/dashboard');
     expect(homePath(ITEMS, new Set(['users.manage']))).toBe('/users');
     expect(homePath(ITEMS, new Set())).toBe('/account');
+  });
+
+  it('puts the dashboard first: the home screen of whoever may open it', () => {
+    expect(NAV_ITEMS[0]).toEqual({
+      label: 'Tableau de bord',
+      path: '/dashboard',
+      permissions: ['dashboard.view'],
+    });
+    expect(homePath(NAV_ITEMS, new Set(['dashboard.view', 'reservations.view']))).toBe(
+      '/dashboard',
+    );
+    expect(homePath(NAV_ITEMS, new Set(['messages.read']))).toBe('/messages');
   });
 });

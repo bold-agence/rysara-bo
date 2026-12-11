@@ -83,6 +83,16 @@ export const routes: Routes = [
       { path: 'login', redirectTo: redirectToHome },
       { path: 'forgot-password', redirectTo: redirectToHome },
       {
+        path: 'dashboard',
+        title: 'Tableau de bord',
+        canActivate: [permissionGuard],
+        data: { permissions: ['dashboard.view'] } satisfies PermissionRouteData,
+        loadComponent: () =>
+          import('./pages/dashboard/dashboard-page.component').then(
+            (m) => m.DashboardPageComponent,
+          ),
+      },
+      {
         path: 'reservations',
         canActivate: [permissionGuard],
         data: {
