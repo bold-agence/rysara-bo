@@ -8,6 +8,7 @@ import {
   redirectToLogin,
 } from './core/auth/guards';
 import { AuthLayoutComponent } from './layout/auth-layout/auth-layout.component';
+import { unsavedChangesGuard } from './core/navigation/unsaved-changes.guard';
 import { ShellComponent } from './layout/shell/shell.component';
 import { ForgotPasswordPageComponent } from './pages/forgot-password/forgot-password-page.component';
 import { LoginPageComponent } from './pages/login/login-page.component';
@@ -118,6 +119,36 @@ export const routes: Routes = [
           import('./pages/availability/availability-page.component').then(
             (m) => m.AvailabilityPageComponent,
           ),
+      },
+      {
+        path: 'accommodations',
+        canActivate: [permissionGuard],
+        data: {
+          permissions: [
+            'accommodations.content',
+            'accommodations.pricing',
+            'accommodations.visibility',
+          ],
+        } satisfies PermissionRouteData,
+        children: [
+          {
+            path: '',
+            title: 'Hébergements',
+            loadComponent: () =>
+              import('./pages/accommodations/accommodations-page.component').then(
+                (m) => m.AccommodationsPageComponent,
+              ),
+          },
+          {
+            path: ':id',
+            title: 'Fiche hébergement',
+            canDeactivate: [unsavedChangesGuard],
+            loadComponent: () =>
+              import('./pages/accommodation-detail/accommodation-detail-page.component').then(
+                (m) => m.AccommodationDetailPageComponent,
+              ),
+          },
+        ],
       },
       {
         path: 'messages',

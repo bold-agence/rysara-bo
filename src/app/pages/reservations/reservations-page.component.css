@@ -43,8 +43,9 @@
   max-width: 100%;
 }
 
+/* Lien du template : centré sur la hauteur des champs, sans hauteur minimale (styles.css). */
 .more-filters__clear {
-  min-height: 44px;
+  margin-bottom: 12px;
 }
 
 .more-filters__error {

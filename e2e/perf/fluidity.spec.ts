@@ -18,6 +18,11 @@
  * L'API est simulée. Lancement : `npm run perf`.
  */
 import { CDPSession, Page, expect, test } from '@playwright/test';
+import {
+  ACCOMMODATIONS_EDITOR,
+  mockAccommodations,
+  serveSitePhotos,
+} from '../support/mock-accommodations';
 import { DEMO_USER, mockApi } from '../support/mock-api';
 import { MESSAGES_MANAGER, manyMessages, mockMessages } from '../support/mock-messages';
 import {
@@ -406,4 +411,42 @@ test('availability: grid of 30 nights, one-click actions, night, month, rooms ta
   await expect(page.getByRole('dialog')).toBeHidden();
 
   check(await results(page, 'availability'));
+});
+
+test('accommodations: list, order, sheet typing, photos, save', async ({ page }) => {
+  await page.addInitScript(installObservers);
+  await mockApi(page, ACCOMMODATIONS_EDITOR);
+  await mockAccommodations(page);
+  await serveSitePhotos(page);
+  await throttle(page);
+  await page.goto('/accommodations', { waitUntil: 'load' });
+  await expect(page.locator('.room__img').first()).toBeVisible();
+  await startInteractions(page);
+
+  // Ordre en un clic, puis visibilité (masquer : confirmation ; remettre : immédiat).
+  await page.getByRole('button', { name: 'Reculer Chambre Standard dans la liste' }).click();
+  await page.getByRole('button', { name: 'Avancer Chambre Standard dans la liste' }).click();
+  await page.locator('.room').first().getByRole('checkbox').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Masquer' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.locator('.room').first().getByRole('checkbox').click();
+  await page.mouse.wheel(0, 1500);
+  await page.waitForTimeout(300);
+  await page.mouse.wheel(0, -1500);
+
+  // Fiche : saisie, onglet English, icône, photos, enregistrement.
+  await page.locator('.room__edit').first().click();
+  await expect(page.locator('.ph img').first()).toBeVisible();
+  await page.locator('textarea').first().pressSequentially(' Très calme.', { delay: 40 });
+  await page.getByRole('tab', { name: 'English' }).click();
+  await page.getByRole('tab', { name: 'Français' }).click();
+  await page.locator('button.eq-ico').first().click();
+  await page.locator('.eq-choice').nth(1).click();
+  await page.getByRole('button', { name: 'Mettre la photo 3 en photo principale' }).click();
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.locator('.save-bar__status')).toHaveText('Aucune modification');
+  await page.getByRole('link', { name: '← Tous les hébergements' }).click();
+  await expect(page.locator('.room__img').first()).toBeVisible();
+
+  check(await results(page, 'accommodations'));
 });

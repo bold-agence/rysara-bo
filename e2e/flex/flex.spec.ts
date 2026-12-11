@@ -14,6 +14,11 @@ import { Page, expect, test } from '@playwright/test';
 import { LANDSCAPES, overflowingElements, settle, sweep } from '../support/layout';
 import { MockUser, mockApi } from '../support/mock-api';
 import { ALL_PERMISSIONS, demoTeam, mockTeam, summary } from '../support/mock-team';
+import {
+  longAccommodations,
+  mockAccommodations,
+  serveSitePhotos,
+} from '../support/mock-accommodations';
 import { busyAvailability, mockAvailability } from '../support/mock-availability';
 import { longMessages, mockMessages } from '../support/mock-messages';
 import { demoReservations, mockReservations } from '../support/mock-reservations';
@@ -384,5 +389,36 @@ test('200 % zoom (640 px at pixel density 2)', async ({ browser }) => {
     }
   }
   await context.close();
+  expect(problems, problems.join('\n')).toEqual([]);
+});
+
+test('accommodations screens, from 320 to 2560 px', async ({ page }) => {
+  await mockApi(page, LONG_USER);
+  await mockAccommodations(page, longAccommodations());
+  await serveSitePhotos(page);
+  const problems: string[] = [];
+
+  await open(page, '/accommodations');
+  await expect(page.locator('.room__img').first()).toBeVisible();
+  problems.push(...(await sweep(page, 'hébergements')));
+
+  await page.locator('.room').first().getByRole('checkbox').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.waitForTimeout(300);
+  problems.push(...(await sweep(page, 'masquer')));
+  await page.keyboard.press('Escape');
+
+  await open(page, '/accommodations/1');
+  await expect(page.locator('.ph img').first()).toBeVisible();
+  await page.locator('button.eq-ico').first().click();
+  await page.locator('.alts summary').click();
+  problems.push(...(await sweep(page, 'fiche chambre')));
+
+  await open(page, '/accommodations/6');
+  await expect(page.locator('.package__line').first()).toBeVisible();
+  await page.locator('.package__input').nth(2).fill('900000');
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.locator('.save-bar__status')).toHaveText('Corrigez les champs signalés.');
+  problems.push(...(await sweep(page, 'fiche studio avec erreurs')));
   expect(problems, problems.join('\n')).toEqual([]);
 });

@@ -33,6 +33,11 @@ export const NAV_ITEMS: readonly NavItem[] = [
     permissions: ['availability.view', 'availability.edit'],
   },
   {
+    label: 'Hébergements',
+    path: '/accommodations',
+    permissions: ['accommodations.content', 'accommodations.pricing', 'accommodations.visibility'],
+  },
+  {
     label: 'Messages',
     path: '/messages',
     permissions: ['messages.read', 'messages.reply'],

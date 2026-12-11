@@ -1,0 +1,113 @@
+<ry-page-header label="Chambres, suites & appartements" heading="Hébergements">
+  <span class="intro">Textes, prix et photos des fiches du site, en français et en anglais.</span>
+</ry-page-header>
+
+@if (loadError(); as message) {
+  <div class="load-error" role="alert">
+    <p class="form-error">Les hébergements n'ont pas pu être chargés. {{ message }}</p>
+    <button type="button" class="btn btn-o btn-sm" (click)="load()">Réessayer</button>
+  </div>
+}
+
+@if (actionError(); as message) {
+  <p class="form-error" role="alert">{{ message }}</p>
+}
+
+@if (items()) {
+  <section class="rooms" aria-label="Liste des hébergements" [attr.aria-busy]="busy()">
+    @for (card of cards(); track card.id) {
+      <article class="card room" [class.is-hidden]="!card.isPublished">
+        <div class="room__media">
+          @if (card.image; as image) {
+            <img class="room__img" [src]="image" alt="" width="400" height="300" loading="lazy" />
+          } @else {
+            <span class="room__empty">Aucune photo</span>
+          }
+          @if (canOrder()) {
+            <div class="room__order">
+              <button
+                type="button"
+                class="room__arrow"
+                [disabled]="card.first || busy()"
+                [attr.aria-label]="'Avancer ' + card.name + ' dans la liste'"
+                title="Avancer dans la liste"
+                (click)="move(card, -1)"
+              >
+                <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                  <path d="M8 1.5 3.5 6 8 10.5"></path>
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="room__arrow"
+                [disabled]="card.last || busy()"
+                [attr.aria-label]="'Reculer ' + card.name + ' dans la liste'"
+                title="Reculer dans la liste"
+                (click)="move(card, 1)"
+              >
+                <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                  <path d="M4 1.5 8.5 6 4 10.5"></path>
+                </svg>
+              </button>
+            </div>
+          }
+        </div>
+        <div class="room__body">
+          <span class="lbl room__cat">{{ card.category }}</span>
+          <h2 class="serif room__name">{{ card.name }}</h2>
+          <span class="room__summary">{{ card.summary }}</span>
+          @if (card.price) {
+            <span class="room__price">{{ card.price }}</span>
+          }
+        </div>
+        <div class="room__foot">
+          @if (canPublish()) {
+            <label class="room__online">
+              <input
+                class="chk"
+                type="checkbox"
+                [checked]="card.isPublished"
+                [disabled]="busy()"
+                (change)="toggle(card, $event)"
+              />
+              {{ card.isPublished ? 'En ligne' : 'Masqué' }}
+            </label>
+          } @else {
+            <span class="room__online">{{ card.isPublished ? 'En ligne' : 'Masqué' }}</span>
+          }
+          <a
+            class="lnk room__edit"
+            [routerLink]="['/accommodations', card.id]"
+            [attr.aria-label]="'Modifier ' + card.name"
+            >Modifier</a
+          >
+        </div>
+      </article>
+    }
+  </section>
+} @else if (!loadError()) {
+  <section class="rooms" aria-label="Liste des hébergements" aria-busy="true">
+    @for (placeholder of [1, 2, 3, 4]; track placeholder) {
+      <div class="card room room--placeholder" aria-hidden="true"></div>
+    }
+  </section>
+}
+
+@if (toHide(); as item) {
+  <ry-confirm-dialog
+    [open]="true"
+    dialogId="hide-accommodation"
+    kicker="Mettre hors ligne"
+    [heading]="'Masquer ' + item.nameFr + ' ?'"
+    confirmLabel="Masquer"
+    [pending]="busy()"
+    [error]="hideError()"
+    (confirmed)="confirmHide()"
+    (dismissed)="closeHide()"
+  >
+    <p class="hide__text">
+      Il disparaît partout sur le site : liste, fiche, devis et réservation en ligne. Les
+      réservations déjà enregistrées ne changent pas.
+    </p>
+  </ry-confirm-dialog>
+}

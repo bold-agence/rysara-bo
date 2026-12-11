@@ -40,8 +40,9 @@
   cursor: pointer;
 }
 
+/* Lien du template : centré sur la hauteur des champs, sans hauteur minimale (styles.css). */
 .filters__clear {
-  min-height: 44px;
+  margin-bottom: 12px;
 }
 
 .filters__results {

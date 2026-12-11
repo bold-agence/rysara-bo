@@ -96,4 +96,12 @@ describe('routes', () => {
     await harness.fixture.whenStable();
     expect(harness.routeNativeElement?.textContent).toContain('Inviter une personne');
   });
+
+  it('opens the accommodations with any of their three permissions', async () => {
+    const harness = await start(true, testUser({ permissions: ['accommodations.visibility'] }));
+    expect(await urlAfter(harness, '/')).toBe('/accommodations');
+    TestBed.inject(HttpTestingController).expectOne('/admin/accommodations').flush([]);
+    await harness.fixture.whenStable();
+    expect(harness.routeNativeElement?.textContent).toContain('Hébergements');
+  });
 });

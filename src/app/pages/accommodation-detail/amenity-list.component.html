@@ -1,0 +1,138 @@
+<ul class="eq">
+  @for (row of rows(); track row.key) {
+    <li class="row eq__row">
+      <span class="eq__main">
+        @if (editable()) {
+          <button
+            type="button"
+            class="eq-ico"
+            [class.is-open]="openKey() === row.key"
+            [attr.aria-label]="'Choisir l\'icône de « ' + row.label + ' »'"
+            [attr.aria-expanded]="openKey() === row.key"
+            title="Changer l'icône"
+            (click)="togglePicker(row.key)"
+          >
+            <ng-container
+              *ngTemplateOutlet="icon; context: { $implicit: row.shapes }"
+            ></ng-container>
+          </button>
+        } @else {
+          <span class="eq-ico">
+            <ng-container
+              *ngTemplateOutlet="icon; context: { $implicit: row.shapes }"
+            ></ng-container>
+          </span>
+        }
+        <span>{{ row.label }}</span>
+      </span>
+      @if (editable()) {
+        <button
+          type="button"
+          class="eq__remove"
+          [attr.aria-label]="'Retirer : ' + row.label"
+          (click)="remove(row.key)"
+        >
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M1 1l10 10M11 1 1 11"></path>
+          </svg>
+        </button>
+      }
+    </li>
+    @if (row.error; as message) {
+      <li class="form-error eq__error">{{ message }}</li>
+    }
+    @if (openKey() === row.key) {
+      <li class="eq-pick" role="group" [attr.aria-label]="'Icône de « ' + row.label + ' »'">
+        @if (icons(); as choices) {
+          @for (choice of choices; track choice.code) {
+            <button
+              type="button"
+              class="eq-choice"
+              [class.is-on]="row.icon === choice.code"
+              [attr.aria-pressed]="row.icon === choice.code"
+              (click)="pick(row.key, choice.code)"
+            >
+              <ng-container
+                *ngTemplateOutlet="icon; context: { $implicit: choice.shapes }"
+              ></ng-container>
+              <span>{{ choice.label }}</span>
+            </button>
+          }
+        } @else if (iconsError(); as message) {
+          <p class="form-error eq-pick__error">
+            Les icônes n'ont pas pu être chargées. {{ message }}
+            <button type="button" class="lnk" (click)="retryIcons.emit()">Réessayer</button>
+          </p>
+        } @else {
+          <p class="eq-pick__wait">Chargement des icônes…</p>
+        }
+        @if (row.icon) {
+          <button type="button" class="lnk eq-pick__auto" (click)="pick(row.key, null)">
+            Revenir à l'icône générique
+          </button>
+        }
+      </li>
+    }
+  } @empty {
+    <li class="eq__none">Aucun équipement.</li>
+  }
+</ul>
+
+@if (listError(); as message) {
+  <p class="form-error" role="alert">{{ message }}</p>
+}
+
+@if (editable()) {
+  @if (full()) {
+    <p class="eq__note">{{ max }} équipements au plus : retirez-en un pour en ajouter un autre.</p>
+  } @else {
+    <div class="eq-add">
+      <label class="field eq-add__field">
+        <span class="lbl">Nouvel équipement (français)</span>
+        <input
+          class="in"
+          type="text"
+          placeholder="Ajouter un équipement"
+          [class.bad]="addErrors().labelFr"
+          [attr.aria-invalid]="!!addErrors().labelFr"
+          [value]="newFr()"
+          (input)="newFr.set(readInput($event))"
+          (keydown.enter)="onEnter($event)"
+        />
+        @if (addErrors().labelFr; as message) {
+          <span class="form-error">{{ message }}</span>
+        }
+      </label>
+      <label class="field eq-add__field">
+        <span class="lbl">New amenity (English)</span>
+        <input
+          class="in"
+          type="text"
+          placeholder="Add an amenity"
+          lang="en"
+          [class.bad]="addErrors().labelEn"
+          [attr.aria-invalid]="!!addErrors().labelEn"
+          [value]="newEn()"
+          (input)="newEn.set(readInput($event))"
+          (keydown.enter)="onEnter($event)"
+        />
+        @if (addErrors().labelEn; as message) {
+          <span class="form-error">{{ message }}</span>
+        }
+      </label>
+      <button type="button" class="btn btn-o btn-sm eq-add__button" (click)="add()">Ajouter</button>
+    </div>
+  }
+}
+
+<ng-template #icon let-shapes>
+  <svg class="eq__svg" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+    @for (shape of shapes; track $index) {
+      @if (shape.kind === 'path') {
+        <svg:path [attr.d]="shape.d" />
+      } @else {
+        <svg:circle [attr.cx]="shape.cx" [attr.cy]="shape.cy" [attr.r]="shape.r" />
+      }
+    }
+  </svg>
+</ng-template>
