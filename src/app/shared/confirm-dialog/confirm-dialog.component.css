@@ -10,6 +10,7 @@
   background: #fff;
   color: inherit;
   overflow-y: auto;
+  /* Le défilement de la fenêtre ne passe jamais à la page (voir aussi ScrollLockService). */
   overscroll-behavior: contain;
 }
 

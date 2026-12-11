@@ -75,6 +75,21 @@ describe('ConfirmDialogComponent', () => {
     expect(document.activeElement).toBe(opener);
   });
 
+  it('freezes the page behind while it is open, until it closes or disappears', async () => {
+    const root = document.documentElement;
+    const { open, host, fixture } = await render();
+    expect(root.classList).not.toContain('is-scroll-locked');
+    await open();
+    expect(root.classList).toContain('is-scroll-locked');
+    host.querySelector<HTMLButtonElement>('.panel__close')?.click();
+    await fixture.whenStable();
+    expect(root.classList).not.toContain('is-scroll-locked');
+    // Fenêtre retirée par le parent pendant qu'elle est ouverte : le blocage est levé aussi.
+    await open();
+    fixture.destroy();
+    expect(root.classList).not.toContain('is-scroll-locked');
+  });
+
   it('focuses the field marked for it first', async () => {
     const { open } = await render(true);
     await open();
