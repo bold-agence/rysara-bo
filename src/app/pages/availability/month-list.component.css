@@ -1,0 +1,72 @@
+/* Lignes de « Ce mois-ci » et « Tout le mois » (styles en ligne du template). */
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 24px;
+  padding: 12px 24px;
+  border: 0;
+  border-bottom: 1px solid #f0eeea;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+a.item,
+button.item {
+  cursor: pointer;
+}
+
+.item__source {
+  width: 110px;
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.item__who {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.item__muted {
+  flex: 1 1 140px;
+  min-width: 0;
+  color: #757575;
+}
+
+.item__period {
+  flex: 1 1 170px;
+  color: #757575;
+}
+
+.swatch {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  box-sizing: border-box;
+}
+
+.swatch--site {
+  background: #000;
+}
+
+.swatch--wait {
+  background: #fff;
+  border: 1px dashed #000;
+}
+
+.swatch--bloc {
+  background: repeating-linear-gradient(135deg, #757575 0 2px, #fff 2px 6px);
+  border: 1px solid #757575;
+}

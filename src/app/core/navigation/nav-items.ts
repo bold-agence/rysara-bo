@@ -28,6 +28,11 @@ export const NAV_ITEMS: readonly NavItem[] = [
     badge: 'pendingReservations',
   },
   {
+    label: 'Disponibilités',
+    path: '/availability',
+    permissions: ['availability.view', 'availability.edit'],
+  },
+  {
     label: 'Messages',
     path: '/messages',
     permissions: ['messages.read', 'messages.reply'],

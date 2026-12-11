@@ -1,10 +1,14 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { AvailabilityApi } from '../../core/availability/availability-api';
+import { BatchDetail } from '../../core/availability/availability.model';
 import { ApiError } from '../../core/http/api-error';
 import { ReservationsApi } from '../../core/reservations/reservations-api';
 import { ReservationDetail } from '../../core/reservations/reservations.model';
+import { fakeAvailabilityApi, testBatch } from '../../testing/availability-fakes';
 import { fakeReservationsApi, testDetail } from '../../testing/reservations-fakes';
 import { polyfillDialog } from '../../testing/users-fakes';
 import {
+  FormPreset,
   FormResult,
   QUOTE_DELAY_MS,
   ReservationFormDialogComponent,
@@ -12,26 +16,40 @@ import {
 
 describe('ReservationFormDialogComponent', () => {
   let api: ReturnType<typeof fakeReservationsApi>;
+  let availability: ReturnType<typeof fakeAvailabilityApi>;
 
   beforeAll(() => polyfillDialog());
 
   beforeEach(() => {
     api = fakeReservationsApi();
+    availability = fakeAvailabilityApi();
     api.quote.mockResolvedValue({ amount: 150000, onQuote: false });
   });
 
   async function render(
-    options: { reservation?: ReservationDetail | null; allowBlock?: boolean } = {},
+    options: {
+      reservation?: ReservationDetail | null;
+      allowBlock?: boolean;
+      allowReservation?: boolean;
+      preset?: FormPreset | null;
+      batch?: BatchDetail | null;
+    } = {},
   ) {
     TestBed.configureTestingModule({
       imports: [ReservationFormDialogComponent],
-      providers: [{ provide: ReservationsApi, useValue: api }],
+      providers: [
+        { provide: ReservationsApi, useValue: api },
+        { provide: AvailabilityApi, useValue: availability },
+      ],
     });
     const fixture: ComponentFixture<ReservationFormDialogComponent> = TestBed.createComponent(
       ReservationFormDialogComponent,
     );
     fixture.componentRef.setInput('reservation', options.reservation ?? null);
     fixture.componentRef.setInput('allowBlock', options.allowBlock ?? false);
+    fixture.componentRef.setInput('allowReservation', options.allowReservation ?? true);
+    fixture.componentRef.setInput('preset', options.preset ?? null);
+    fixture.componentRef.setInput('batch', options.batch ?? null);
     const results: FormResult[] = [];
     fixture.componentInstance.saved.subscribe((result) => results.push(result));
     await fixture.whenStable();
@@ -227,5 +245,74 @@ describe('ReservationFormDialogComponent', () => {
     await submit();
     expect(api.update).not.toHaveBeenCalled();
     expect(results).toEqual([{ kind: 'updated', reservation: null, emailRequested: false }]);
+  });
+
+  it('opens on the night chosen in the availability grid', async () => {
+    const { host, field } = await render({
+      allowBlock: true,
+      allowReservation: false,
+      preset: { kind: 'reservation', accommodationId: 2, from: '2026-12-20', to: '2026-12-21' },
+    });
+    // Sans reservations.manage : l'indisponibilité seule, sans onglets.
+    expect(host.querySelector('[role="tablist"]')).toBeNull();
+    expect(host.querySelector('h2')?.textContent).toBe('Rendre indisponible');
+    expect(
+      field<HTMLSelectElement>('accommodationId').selectedOptions[0]?.textContent?.trim(),
+    ).toBe('Suite Terrasse');
+    expect(field<HTMLInputElement>('checkIn').value).toBe('2026-12-20');
+    expect(field<HTMLInputElement>('checkOut').value).toBe('2026-12-21');
+  });
+
+  it('edits an upcoming unavailability with only the changed fields', async () => {
+    availability.updateBatch.mockResolvedValue(testBatch({ to: '2026-12-24' }));
+    const { host, field, type, choose, submit, results } = await render({ batch: testBatch() });
+    expect(host.querySelector('h2')?.textContent).toBe("Modifier l'indisponibilité");
+    expect(host.querySelector('[role="tablist"]')).toBeNull();
+    expect(field<HTMLTextAreaElement>('internalNote').value).toBe('Peinture');
+    await type('checkOut', '2026-12-24');
+    await choose('reason', 'Entretien');
+    await submit();
+    expect(availability.updateBatch).toHaveBeenCalledWith(testBatch().batchId, {
+      to: '2026-12-24',
+      reason: 'UPKEEP',
+    });
+    expect(results).toEqual([{ kind: 'batchUpdated', changed: true }]);
+  });
+
+  it('keeps the started part of an unavailability', async () => {
+    const batch = testBatch({
+      status: 'IN_PROGRESS',
+      from: '2026-12-01',
+      accommodations: [
+        { id: 1, slug: 'chambre-jardin', nameFr: 'Chambre Jardin' },
+        { id: 2, slug: 'suite-terrasse', nameFr: 'Suite Terrasse' },
+      ],
+    });
+    const { host, field, submit, results } = await render({ batch });
+    expect(host.querySelector('#form-accommodationId')).toBeNull();
+    expect(host.textContent).toContain('Chambre Jardin, Suite Terrasse');
+    expect(field<HTMLInputElement>('checkIn').disabled).toBe(true);
+    expect(field<HTMLSelectElement>('roomCount').disabled).toBe(true);
+    expect(host.textContent).toContain('seules la réouverture, le motif et la note se changent');
+    await submit();
+    expect(availability.updateBatch).not.toHaveBeenCalled();
+    expect(results).toEqual([{ kind: 'batchUpdated', changed: false }]);
+  });
+
+  it('lifts an unavailability after a confirmation in the same window', async () => {
+    const { host, fixture, submit, results } = await render({
+      batch: testBatch({ status: 'IN_PROGRESS', from: '2026-12-01' }),
+    });
+    const lift = [...host.querySelectorAll<HTMLButtonElement>('button.lnk')].find(
+      (button) => button.textContent?.trim() === "Lever l'indisponibilité",
+    );
+    lift?.click();
+    await fixture.whenStable();
+    expect(host.querySelector('h2')?.textContent).toBe("Lever l'indisponibilité");
+    expect(host.textContent).toContain("Les nuits à partir d'aujourd'hui redeviennent libres.");
+    expect(host.querySelector('button[type="submit"]')?.textContent?.trim()).toBe('Lever');
+    await submit();
+    expect(availability.removeBatch).toHaveBeenCalledWith(testBatch().batchId);
+    expect(results).toEqual([{ kind: 'batchLifted', started: true }]);
   });
 });

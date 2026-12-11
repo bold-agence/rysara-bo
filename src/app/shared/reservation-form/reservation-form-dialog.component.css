@@ -82,3 +82,19 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Modification d'une indisponibilité : « Lever » et sa confirmation. */
+.lift {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.lift__hint,
+.lift-text {
+  margin: 0;
+  color: #555;
+  font-size: 14px;
+  line-height: 21px;
+}

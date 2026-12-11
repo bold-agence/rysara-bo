@@ -25,6 +25,9 @@ import {
  * - Le contenu projeté est dans le formulaire : Entrée dans un champ confirme.
  * - Le parent peut ne créer la fenêtre qu'à l'ouverture (`@if`) : elle se ferme et rend le focus
  *   quand elle disparaît.
+ * - Sans pied (`footer` faux) : fenêtre de consultation (détail d'une nuit, liste du mois), dont
+ *   le contenu porte ses propres boutons ; le focus va alors à la croix. `plain` retire les marges
+ *   du contenu (lignes cliquables sur toute la largeur, comme dans le template).
  */
 @Component({
   selector: 'ry-confirm-dialog',
@@ -43,12 +46,19 @@ export class ConfirmDialogComponent {
   readonly dialogId = input.required<string>();
   /** Fenêtre large (720 px) : formulaires de saisie, e-mail à relire. */
   readonly wide = input(false);
+  /** Bouton de confirmation grisé (rien à enregistrer). */
+  readonly confirmDisabled = input(false);
+  /** Pied « Annuler / confirmer » ; faux : fenêtre de consultation. */
+  readonly footer = input(true);
+  /** Contenu sans marges ni séparateur. */
+  readonly plain = input(false);
 
   readonly confirmed = output<void>();
   readonly dismissed = output<void>();
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
-  private readonly cancelButton = viewChild.required<ElementRef<HTMLButtonElement>>('cancel');
+  private readonly cancelButton = viewChild<ElementRef<HTMLButtonElement>>('cancel');
+  private readonly closeButton = viewChild.required<ElementRef<HTMLButtonElement>>('close');
   private opener: HTMLElement | null = null;
 
   constructor() {
@@ -63,7 +73,7 @@ export class ConfirmDialogComponent {
           () =>
             (
               dialog.querySelector<HTMLElement>('[data-dialog-focus]') ??
-              this.cancelButton().nativeElement
+              (this.cancelButton() ?? this.closeButton()).nativeElement
             ).focus(),
           { injector },
         );
@@ -83,7 +93,7 @@ export class ConfirmDialogComponent {
 
   protected submit(event: Event): void {
     event.preventDefault();
-    if (!this.pending()) {
+    if (!this.pending() && !this.confirmDisabled() && this.footer()) {
       this.confirmed.emit();
     }
   }

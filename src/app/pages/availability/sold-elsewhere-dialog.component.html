@@ -1,0 +1,154 @@
+<ry-confirm-dialog
+  dialogId="sold-elsewhere"
+  kicker="Disponibilités"
+  heading="Chambres prises par type"
+  confirmLabel="Enregistrer"
+  [open]="true"
+  [wide]="true"
+  [plain]="true"
+  [pending]="pending()"
+  [confirmDisabled]="!anyChange() || loading()"
+  [error]="error()"
+  (confirmed)="save()"
+  (dismissed)="dismiss()"
+>
+  <div class="top">
+    <label class="field" for="taken-from">
+      <span class="lbl">Période · du</span>
+      <input
+        id="taken-from"
+        class="in"
+        type="date"
+        data-dialog-focus
+        [value]="period().from"
+        [attr.min]="today()"
+        (change)="setPeriod('from', $any($event.target).value)"
+      />
+    </label>
+    <label class="field" for="taken-to">
+      <span class="lbl">Au (fin)</span>
+      <input
+        id="taken-to"
+        class="in"
+        type="date"
+        [value]="period().to"
+        [attr.min]="minTo(period().from)"
+        (change)="setPeriod('to', $any($event.target).value)"
+      />
+    </label>
+    <label class="field top__full" for="taken-source">
+      <span class="lbl">Réservé sur</span>
+      <select id="taken-source" class="in" (change)="setSource($any($event.target).value)">
+        @for (option of sources(); track option.code) {
+          <option [value]="option.code" [selected]="option.code === source()">
+            {{ option.label }}
+          </option>
+        }
+      </select>
+    </label>
+    @if (source() === 'OTHER') {
+      <label class="field top__full" for="taken-other">
+        <span class="lbl">Préciser</span>
+        <input
+          id="taken-other"
+          class="in"
+          type="text"
+          autocomplete="off"
+          placeholder="Ex. : agence de voyage, Expedia…"
+          [attr.maxlength]="otherSourceMaxLength"
+          [value]="otherSource()"
+          (input)="otherSource.set($any($event.target).value)"
+        />
+      </label>
+    }
+    <p class="top__full help">
+      @if (nightsText(); as text) {
+        {{ text }} ·
+      }
+      ajoutez avec <b>+</b> les chambres prises pour chaque type. Chaque type peut avoir ses propres
+      dates : touchez-les pour les changer.
+    </p>
+  </div>
+
+  <div class="rows" [attr.aria-busy]="loading()">
+    @for (line of view(); track line.row.id) {
+      <div class="av-row" [class.is-changed]="line.changed">
+        <div class="av-row__main">
+          <span class="av-row__name">{{ line.row.name }}</span>
+          <span class="av-dates" [class.is-custom]="line.row.custom">
+            <input
+              type="date"
+              [value]="line.row.from"
+              [attr.min]="today()"
+              [attr.aria-label]="line.row.name + ' : première nuit'"
+              (change)="setRowDate(line.row, 'from', $any($event.target).value)"
+            />
+            <span aria-hidden="true">→</span>
+            <input
+              type="date"
+              [value]="line.row.to"
+              [attr.min]="line.minTo"
+              [attr.aria-label]="line.row.name + ' : départ'"
+              (change)="setRowDate(line.row, 'to', $any($event.target).value)"
+            />
+            <em>{{ line.nights }}</em>
+          </span>
+          <span class="av-row__state">
+            <span class="squares" aria-hidden="true">
+              @for (square of line.squares; track $index) {
+                <span [class]="'square square--' + square"></span>
+              }
+            </span>
+            <span class="av-row__text">{{ line.state }}</span>
+            @if (line.note; as note) {
+              <span class="av-row__note">· {{ note }}</span>
+            }
+          </span>
+        </div>
+        <div class="av-step">
+          <button
+            type="button"
+            [disabled]="line.row.taken <= line.row.minimum"
+            [attr.aria-label]="'Une chambre prise de moins : ' + line.row.name"
+            (click)="step(line.row, -1)"
+          >
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 12 12"
+              stroke="currentColor"
+              stroke-width="1.4"
+              aria-hidden="true"
+            >
+              <path d="M2 6h8"></path>
+            </svg>
+          </button>
+          <span class="av-val" aria-live="polite">
+            <b>{{ line.row.taken }}</b><small>sur {{ line.row.stock }}</small>
+          </span>
+          <button
+            type="button"
+            [disabled]="line.row.taken >= line.row.maximum"
+            [attr.aria-label]="'Une chambre prise de plus : ' + line.row.name"
+            (click)="step(line.row, 1)"
+          >
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 12 12"
+              stroke="currentColor"
+              stroke-width="1.4"
+              aria-hidden="true"
+            >
+              <path d="M2 6h8M6 2v8"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    } @empty {
+      @if (loading()) {
+        <p class="empty">Chargement…</p>
+      }
+    }
+  </div>
+</ry-confirm-dialog>

@@ -14,6 +14,7 @@ import { Page, expect, test } from '@playwright/test';
 import { LANDSCAPES, overflowingElements, settle, sweep } from '../support/layout';
 import { MockUser, mockApi } from '../support/mock-api';
 import { ALL_PERMISSIONS, demoTeam, mockTeam, summary } from '../support/mock-team';
+import { busyAvailability, mockAvailability } from '../support/mock-availability';
 import { longMessages, mockMessages } from '../support/mock-messages';
 import { demoReservations, mockReservations } from '../support/mock-reservations';
 
@@ -290,6 +291,45 @@ test('messages screens, from 320 to 2560 px', async ({ page }) => {
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.waitForTimeout(300);
   problems.push(...(await sweep(page, 'suppression')));
+  expect(problems, problems.join('\n')).toEqual([]);
+});
+
+test('availability screens, from 320 to 2560 px', async ({ page }) => {
+  await mockApi(page, LONG_USER);
+  await mockReservations(page);
+  await mockAvailability(page, busyAvailability(), LONG_USER);
+  const problems: string[] = [];
+
+  // La grille défile dans sa carte : seule la page ne doit jamais déborder.
+  await open(page, '/availability');
+  await expect(page.locator('.bk-room').first()).toBeVisible();
+  problems.push(...(await sweep(page, 'disponibilités')));
+
+  await page.locator('.bk-pill').first().click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.waitForTimeout(300);
+  problems.push(...(await sweep(page, 'détail d’une nuit')));
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: /^Voir les \d+ du mois$/ }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.waitForTimeout(300);
+  problems.push(...(await sweep(page, 'tout le mois')));
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Chambres prises par type' }).click();
+  await expect(page.getByRole('dialog').locator('.av-row').first()).toBeVisible();
+  await page.waitForTimeout(300);
+  problems.push(...(await sweep(page, 'chambres prises par type')));
+  await page.keyboard.press('Escape');
+
+  await page
+    .locator('section.month')
+    .getByRole('button', { name: /Travaux/ })
+    .click();
+  await expect(page.getByRole('dialog', { name: "Modifier l'indisponibilité" })).toBeVisible();
+  await page.waitForTimeout(300);
+  problems.push(...(await sweep(page, 'modifier une indisponibilité')));
   expect(problems, problems.join('\n')).toEqual([]);
 });
 

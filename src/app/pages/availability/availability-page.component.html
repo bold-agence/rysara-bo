@@ -1,0 +1,290 @@
+<ry-page-header label="Calendrier des hébergements" heading="Disponibilités">
+  <div class="bk-nav">
+    <button
+      type="button"
+      class="btn btn-o bk-arrow"
+      aria-label="30 nuits précédentes"
+      (click)="shift(-1)"
+    >
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 14 14"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.2"
+        aria-hidden="true"
+      >
+        <path d="M9 1 3 7l6 6"></path>
+      </svg>
+    </button>
+    <span class="bk-range" aria-live="polite">{{ rangeLabel() }}</span>
+    <button
+      type="button"
+      class="btn btn-o bk-arrow"
+      aria-label="30 nuits suivantes"
+      (click)="shift(1)"
+    >
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 14 14"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.2"
+        aria-hidden="true"
+      >
+        <path d="m5 1 6 6-6 6"></path>
+      </svg>
+    </button>
+    <button type="button" class="lnk bk-today" [class.is-hidden]="isToday()" (click)="goToday()">
+      Aujourd'hui
+    </button>
+  </div>
+</ry-page-header>
+
+@if (rights().edit) {
+  <p class="bk-help">
+    Une chambre vendue ailleurs (Booking.com, WhatsApp, téléphone…) : <b>cliquez sur le chiffre</b>,
+    il baisse d'une chambre et le site suit. Le <b>+</b> la remet en vente.
+    <b>Réservable / Fermé</b> : un clic ferme ou rouvre la nuit.
+  </p>
+} @else {
+  <p class="bk-help">
+    Consultation seulement : modifier les disponibilités demande la permission « Modifier les
+    disponibilités ».
+  </p>
+}
+
+@if (actionError(); as message) {
+  <p class="form-error" role="alert">{{ message }}</p>
+}
+
+@if (gridError(); as message) {
+  <div class="load-error" role="alert">
+    <p class="form-error">Les disponibilités n'ont pas pu être chargées. {{ message }}</p>
+    <button type="button" class="btn btn-o btn-sm" (click)="retry()">Réessayer</button>
+  </div>
+}
+
+<section class="card bk" aria-label="Disponibilités par hébergement" [attr.aria-busy]="loading()">
+  <div class="bk-in" [style.--bk-n]="days().length">
+    <div class="bk-row bk-days">
+      <span class="bk-lab"></span>
+      @for (day of days(); track $index) {
+        <span
+          class="bk-d"
+          [class.is-today]="day.isToday"
+          [class.is-we]="day.isWeekend"
+          [class.is-past]="day.isPast"
+        >
+          <small>{{ day.month }}</small><small>{{ day.weekday }}</small
+          ><b>{{ day.day }}</b>
+        </span>
+      }
+    </div>
+
+    @for (row of rows(); track row.id) {
+      <div class="bk-room">
+        <div class="bk-tt">
+          <span class="bk-tt__name"
+            >{{ row.name }}<small>{{ row.sub }}</small></span
+          >
+          @if (rights().edit) {
+            <button type="button" class="lnk" (click)="openTaken()">Modifications multiples</button>
+          }
+        </div>
+
+        <div class="bk-row">
+          <span class="bk-lab">Statut</span>
+          @for (cell of row.cells; track $index) {
+            <button
+              type="button"
+              class="bk-st"
+              [class.is-closed]="cell.closed"
+              [class.is-past]="cell.isPast"
+              [class.is-start]="cell.statusStart"
+              [title]="cell.statusTitle"
+              [attr.aria-label]="cell.statusTitle"
+              [disabled]="!cell.canToggle"
+              (click)="toggle(row, cell)"
+            >
+              <span>{{ cell.statusText }}</span>
+            </button>
+          }
+        </div>
+
+        <div class="bk-row">
+          <span class="bk-lab">À vendre</span>
+          @for (cell of row.cells; track $index) {
+            <span class="bk-cc" [class.has-undo]="cell.canUndo">
+              <button
+                type="button"
+                class="bk-nb"
+                [class.is-zero]="cell.free === 0"
+                [class.is-past]="cell.isPast"
+                [title]="cell.freeTitle"
+                [attr.aria-label]="cell.freeTitle"
+                [disabled]="!cell.canSell"
+                (click)="sell(row, cell)"
+              >
+                {{ cell.free }}
+              </button>
+              @if (cell.canUndo) {
+                <button
+                  type="button"
+                  class="bk-plus"
+                  [title]="cell.undoTitle"
+                  [attr.aria-label]="cell.undoTitle"
+                  (click)="undo(row, cell)"
+                >
+                  +
+                </button>
+              }
+            </span>
+          }
+        </div>
+
+        <div class="bk-row">
+          <span class="bk-lab">Réservations</span>
+          @for (cell of row.cells; track $index) {
+            <span class="bk-cc">
+              @if (cell.pill; as pill) {
+                <button
+                  type="button"
+                  class="bk-pill"
+                  [class.is-wait]="pill.kind === 'wait'"
+                  [class.is-block]="pill.kind === 'block'"
+                  [title]="pill.title"
+                  [attr.aria-label]="pill.label"
+                  (click)="openNight(row, cell)"
+                >
+                  {{ pill.text }}
+                </button>
+              }
+            </span>
+          }
+        </div>
+
+        @if (row.priceLabel; as priceLabel) {
+          <div class="bk-row bk-row--price">
+            <span class="bk-lab">{{ priceLabel }}</span>
+            @for (cell of row.cells; track $index) {
+              <span class="bk-cc bk-price">{{ cell.price }}</span>
+            }
+          </div>
+        }
+      </div>
+    } @empty {
+      @if (loading()) {
+        <p class="bk-empty">Chargement…</p>
+      } @else if (!gridError()) {
+        <p class="bk-empty">Aucun hébergement en ligne.</p>
+      }
+    }
+  </div>
+</section>
+
+<div class="below">
+  <section class="card month" aria-labelledby="month-title">
+    <div class="month__head">
+      <h2 class="h2" id="month-title">Ce mois-ci · {{ month().label }}</h2>
+      <span class="month__count">{{ monthCount() }}</span>
+    </div>
+    @if (monthError(); as message) {
+      <p class="form-error month__error" role="alert">{{ message }}</p>
+    }
+    <ry-month-list [items]="monthTop()" (opened)="openEntry($event)" />
+    @if (monthList().length > monthTop().length) {
+      <div class="month__more">
+        <button type="button" class="lnk" (click)="monthAll.set(true)">
+          Voir les {{ monthList().length }} du mois
+        </button>
+      </div>
+    }
+    @if (monthGrid() && !monthList().length) {
+      <p class="month__empty">Rien ce mois-ci.</p>
+    }
+  </section>
+
+  @if (hasAddPanel()) {
+    <section class="on-dark add" aria-labelledby="add-title">
+      <h2 class="h2" id="add-title">Ajouter au calendrier</h2>
+      <p class="add__text">
+        Le site n'est pas relié à Booking.com : chaque réservation prise ailleurs (Booking.com,
+        Airbnb, WhatsApp, téléphone, sur place) s'enregistre ici. Ses dates sont aussitôt
+        indisponibles sur le site.
+      </p>
+      @if (rights().createReservation) {
+        <button type="button" class="btn btn-w add__btn" (click)="openForm()">
+          + Nouvelle réservation
+        </button>
+      }
+      @if (rights().edit) {
+        <p class="add__lead">
+          Plusieurs chambres prises d'un coup (ex. les 4 standard sur Booking.com) :
+        </p>
+        <button type="button" class="btn btn-w add__btn" (click)="openTaken(today())">
+          Chambres prises par type
+        </button>
+        <p class="add__text add__text--gap">Chambre fermée pour travaux ou entretien :</p>
+        <button type="button" class="btn btn-ow" (click)="blockNew()">Rendre indisponible</button>
+      }
+    </section>
+  }
+</div>
+
+@if (nightView(); as detail) {
+  <ry-night-dialog
+    [detail]="detail"
+    (dismissed)="night.set(null)"
+    (opened)="openEntry($event)"
+    (tune)="openTaken(detail.night)"
+    (block)="blockFromNight()"
+    (create)="createFromNight()"
+  />
+}
+
+@if (monthAll()) {
+  <ry-confirm-dialog
+    dialogId="month-all"
+    confirmLabel="Fermer"
+    [open]="true"
+    [wide]="true"
+    [footer]="false"
+    [plain]="true"
+    [kicker]="monthCount()"
+    [heading]="'Tout le mois · ' + month().label"
+    (dismissed)="monthAll.set(false)"
+  >
+    <ry-month-list [items]="monthList()" (opened)="openEntry($event)" />
+  </ry-confirm-dialog>
+}
+
+@if (soldElsewhere(); as range) {
+  <ry-sold-elsewhere-dialog
+    [from]="range.from"
+    [to]="range.to"
+    [today]="today()"
+    (saved)="takenSaved($event)"
+    (dismissed)="soldElsewhere.set(null)"
+  />
+}
+
+@if (form(); as state) {
+  @if (state.kind === 'batch') {
+    <ry-reservation-form-dialog
+      [batch]="state.batch"
+      (saved)="formSaved($event)"
+      (dismissed)="form.set(null)"
+    />
+  } @else {
+    <ry-reservation-form-dialog
+      [preset]="state.preset"
+      [allowBlock]="rights().edit"
+      [allowReservation]="rights().createReservation"
+      (saved)="formSaved($event)"
+      (dismissed)="form.set(null)"
+    />
+  }
+}
