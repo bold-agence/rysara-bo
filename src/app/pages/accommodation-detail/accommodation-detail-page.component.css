@@ -1,0 +1,223 @@
+/* Fiche « Modifier » du template : carte des textes (3/5), colonne Tarifs + Caractéristiques (2/5),
+   photos, barre noire collée en bas de l'écran. */
+
+.head-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+}
+
+.load-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.load-error .form-error {
+  margin: 0;
+}
+
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+  align-items: flex-start;
+}
+
+.texts {
+  flex: 3 1 520px;
+  min-width: 0;
+}
+
+.texts__tabs {
+  display: flex;
+  gap: 28px;
+  padding: 0 24px;
+  border-bottom: 1px solid #dcdcdc;
+}
+
+.texts__tab {
+  min-height: 52px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.texts__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #a3392f;
+}
+
+.texts__panel {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.texts__name {
+  font-size: 20px;
+  text-transform: uppercase;
+}
+
+.texts__intro {
+  font-size: 16px;
+  line-height: 26px;
+}
+
+.side {
+  flex: 2 1 340px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.side__card {
+  padding: 22px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.side__title {
+  font-size: 20px;
+  margin: 0;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 419.98px) {
+  .grid2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Valeur fixée par l'API (location, séjour minimum, stock d'un studio). */
+.static {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid #dcdcdc;
+  color: #555;
+}
+
+.packages {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.packages__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+}
+
+.package {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.package__line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid #161616;
+  min-height: 44px;
+}
+
+.package__line.bad {
+  border-bottom-color: #a3392f;
+}
+
+.package__label {
+  color: #757575;
+  white-space: nowrap;
+}
+
+.package__input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: right;
+  outline-offset: 2px;
+}
+
+.package__input:disabled {
+  color: #757575;
+}
+
+.photos {
+  padding: 22px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.photos__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.photos__count {
+  color: #757575;
+  font-size: 14px;
+  font-family: inherit;
+  font-weight: 400;
+}
+
+.photos__help {
+  color: #555;
+  font-size: 14px;
+  max-width: 640px;
+}
+
+.save-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  background: #000;
+  color: #fff;
+  padding: 14px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.save-bar__status {
+  color: #a8a8a8;
+  font-size: 13px;
+}
+
+.save-bar__status.is-dirty {
+  color: #fff;
+}
+
+.save-bar__actions {
+  display: flex;
+  gap: 10px;
+}
+
+.leave__text {
+  margin: 0;
+  color: #555;
+}

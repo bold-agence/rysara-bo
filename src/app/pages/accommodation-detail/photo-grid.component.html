@@ -1,0 +1,141 @@
+@if (main(); as photo) {
+  <div class="ph-grid">
+    <figure class="ph ph--main">
+      <img [src]="photo.src" [alt]="photo.alt" />
+      <figcaption class="ph__main">Principale</figcaption>
+      @if (editable()) {
+        <div class="ph__bar">
+          <button
+            type="button"
+            class="ph__b"
+            [disabled]="tiles().length < 2"
+            aria-label="Déplacer la photo principale en 2e position"
+            title="Déplacer à droite"
+            (click)="move(0, 1)"
+          >
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M4 1.5 8.5 6 4 10.5"></path>
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="ph__b"
+            [disabled]="tiles().length < 2"
+            aria-label="Retirer la photo principale"
+            title="Retirer"
+            (click)="remove(0)"
+          >
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M2 2l8 8M10 2l-8 8"></path>
+            </svg>
+          </button>
+        </div>
+      }
+    </figure>
+    @for (tile of gallery(); track tile.id) {
+      <figure class="ph">
+        <img [src]="tile.src" [alt]="tile.alt" loading="lazy" />
+        <span class="ph__n">{{ tile.number }}</span>
+        @if (editable()) {
+          <div class="ph__bar">
+            <button
+              type="button"
+              class="ph__b"
+              [attr.aria-label]="'Mettre la photo ' + tile.number + ' en photo principale'"
+              title="Mettre en photo principale"
+              (click)="makeMain(tile.index)"
+            >
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                <path
+                  d="M6 1.2l1.5 3.1 3.3.4-2.4 2.3.6 3.3L6 8.7 3 10.3l.6-3.3-2.4-2.3 3.3-.4z"
+                ></path>
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="ph__b"
+              [disabled]="tile.index === 1"
+              [attr.aria-label]="'Déplacer la photo ' + tile.number + ' à gauche'"
+              title="Déplacer à gauche"
+              (click)="move(tile.index, -1)"
+            >
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                <path d="M8 1.5 3.5 6 8 10.5"></path>
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="ph__b"
+              [disabled]="tile.index === tiles().length - 1"
+              [attr.aria-label]="'Déplacer la photo ' + tile.number + ' à droite'"
+              title="Déplacer à droite"
+              (click)="move(tile.index, 1)"
+            >
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                <path d="M4 1.5 8.5 6 4 10.5"></path>
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="ph__b"
+              [attr.aria-label]="'Retirer la photo ' + tile.number"
+              title="Retirer"
+              (click)="remove(tile.index)"
+            >
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                <path d="M2 2l8 8M10 2l-8 8"></path>
+              </svg>
+            </button>
+          </div>
+        }
+      </figure>
+    }
+  </div>
+
+  <details class="alts" [open]="hasAltErrors()">
+    <summary class="lnk alts__summary">Textes alternatifs (lecteurs d'écran)</summary>
+    <ol class="alts__list">
+      @for (tile of tiles(); track tile.id) {
+        <li class="row alts__row">
+          <img class="alts__thumb" [src]="tile.src" alt="" width="64" height="48" loading="lazy" />
+          <span class="alts__num">{{ tile.number === 1 ? 'Principale' : tile.number }}</span>
+          <label class="field alts__field">
+            <span class="lbl">Français</span>
+            <input
+              class="in"
+              type="text"
+              [maxLength]="altMax"
+              [disabled]="!editable()"
+              [class.bad]="tile.altFrError"
+              [attr.aria-invalid]="!!tile.altFrError"
+              [value]="tile.altFr"
+              (input)="setAlt(tile.id, 'Fr', $event)"
+            />
+            @if (tile.altFrError; as message) {
+              <span class="form-error">{{ message }}</span>
+            }
+          </label>
+          <label class="field alts__field">
+            <span class="lbl">English</span>
+            <input
+              class="in"
+              type="text"
+              lang="en"
+              [maxLength]="altMax"
+              [disabled]="!editable()"
+              [class.bad]="tile.altEnError"
+              [attr.aria-invalid]="!!tile.altEnError"
+              [value]="tile.altEn"
+              (input)="setAlt(tile.id, 'En', $event)"
+            />
+            @if (tile.altEnError; as message) {
+              <span class="form-error">{{ message }}</span>
+            }
+          </label>
+        </li>
+      }
+    </ol>
+  </details>
+} @else {
+  <p class="ph-none">Aucune photo : l'hébergement ne peut pas être mis en ligne.</p>
+}

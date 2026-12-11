@@ -26,6 +26,25 @@ body {
   border: 0;
 }
 
+/*
+ * Lien du template (.lnk, admin.css) : trait à 3 px sous le texte, comme le template. La zone de
+ * toucher de 44 px vient d'un calque invisible, sans agrandir le lien : ne jamais lui donner de
+ * hauteur minimale, le trait descendrait au bas de la boîte.
+ */
+.lnk {
+  position: relative;
+}
+
+.lnk::after {
+  content: '';
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  top: 50%;
+  height: 44px;
+  transform: translateY(-50%);
+}
+
 /* Message affiché si l'application ne peut pas démarrer (src/app/core/config/startup-error.ts). */
 .startup-error {
   max-width: 40rem;

@@ -45,13 +45,13 @@ const TYPES = {
 };
 
 /** En-têtes du README (« En-têtes à poser par le serveur »), sans HSTS (HTTP local). */
-function securityHeaders(apiOrigin) {
+function securityHeaders(apiOrigin, siteOrigin) {
   const csp = [
     "default-src 'none'",
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
-    `img-src 'self' ${apiOrigin}`,
+    `img-src 'self' ${apiOrigin} ${siteOrigin}`,
     `connect-src 'self' ${apiOrigin}`,
     "manifest-src 'self'",
     "base-uri 'self'",
@@ -81,7 +81,7 @@ if (mode === 'back-office') {
   }
   backOffice = {
     config: JSON.stringify({ apiUrl, siteUrl }),
-    headers: securityHeaders(new URL(apiUrl).origin),
+    headers: securityHeaders(new URL(apiUrl).origin, new URL(siteUrl).origin),
   };
 }
 

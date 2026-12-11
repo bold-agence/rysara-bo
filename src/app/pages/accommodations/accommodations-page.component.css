@@ -1,0 +1,182 @@
+/* Écran « Hébergements » du template : grille de cartes (1, 2 ou 4 colonnes selon la largeur). */
+
+.intro {
+  color: #757575;
+  max-width: 380px;
+}
+
+.load-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.load-error .form-error {
+  margin: 0;
+}
+
+.rooms {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+@media (max-width: 1249.98px) {
+  .rooms {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 899.98px) {
+  .rooms {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.room {
+  display: flex;
+  flex-direction: column;
+  transition: opacity 0.3s;
+}
+
+.room.is-hidden {
+  opacity: 0.55;
+}
+
+.room--placeholder {
+  aspect-ratio: 4 / 5;
+  background: #f6f4f0;
+}
+
+.room__media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: #ebe8e2;
+}
+
+.room__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.room__empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #757575;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Flèches d'ordre : boutons noirs des photos du template (.ph__b), toujours visibles. */
+.room__order {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  gap: 4px;
+}
+
+.room__arrow {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  padding: 0;
+  background: rgba(0, 0, 0, 0.78);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.room__arrow:hover {
+  background: #000;
+}
+
+.room__arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+  background: rgba(0, 0, 0, 0.78);
+}
+
+.room__arrow svg {
+  stroke: #fff;
+  fill: none;
+  stroke-width: 1.4;
+}
+
+.room__arrow:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+
+.room__body {
+  padding: 16px 18px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.room__cat {
+  font-size: 11.5px;
+}
+
+.room__name {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.room__summary {
+  color: #555;
+  font-size: 14px;
+}
+
+.room__price {
+  font-weight: 500;
+}
+
+.room__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 18px 12px;
+  border-top: 1px solid #f0eeea;
+  margin-top: 10px;
+}
+
+.room__online {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 13px;
+}
+
+label.room__online {
+  cursor: pointer;
+}
+
+.hide__text {
+  margin: 0;
+  color: #555;
+  line-height: 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room {
+    transition: none;
+  }
+}

@@ -1,0 +1,202 @@
+/* Photos de la fiche, comme le template (.ph, .ph__bar, .ph__b de admin.css) : 6 colonnes, 2 sur téléphone. */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ph-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 899.98px) {
+  .ph-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ph {
+  margin: 0;
+  position: relative;
+  overflow: hidden;
+  background: #ebe8e2;
+  aspect-ratio: 4 / 3;
+}
+
+.ph--main {
+  grid-column: span 2;
+  grid-row: span 2;
+  aspect-ratio: auto;
+  min-height: 200px;
+}
+
+.ph img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ph__main {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  background: #000;
+  color: #fff;
+  padding: 4px 10px;
+  font-weight: 500;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.ph__n {
+  position: absolute;
+  left: 0;
+  top: 0;
+  background: #fff;
+  color: #161616;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  padding: 3px 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ph__bar {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.ph:hover .ph__bar,
+.ph:focus-within .ph__bar {
+  opacity: 1;
+  transform: none;
+}
+
+.ph__b {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  padding: 0;
+  background: rgba(0, 0, 0, 0.78);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.ph__b:hover {
+  background: #000;
+}
+
+.ph__b:disabled {
+  opacity: 0.3;
+  cursor: default;
+  background: rgba(0, 0, 0, 0.78);
+}
+
+.ph__b svg {
+  width: 12px;
+  height: 12px;
+  stroke: #fff;
+  fill: none;
+  stroke-width: 1.4;
+}
+
+.ph__b:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+
+/* Écran tactile : barre toujours visible, boutons à la taille du doigt. */
+@media (hover: none) {
+  .ph__bar {
+    opacity: 1;
+    transform: none;
+  }
+
+  .ph__b {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+.ph-none {
+  margin: 0;
+  color: #757575;
+}
+
+/* Lien du template : pas de hauteur minimale (zone de toucher : styles.css). */
+.alts__summary {
+  display: inline-block;
+  margin: 12px 0;
+  list-style: none;
+}
+
+.alts__summary::-webkit-details-marker {
+  display: none;
+}
+
+.alts__list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  border-top: 1px solid #f0eeea;
+}
+
+.alts__row {
+  display: grid;
+  grid-template-columns: 64px 80px minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 12px 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid #f0eeea;
+}
+
+.alts__thumb {
+  width: 64px;
+  height: 48px;
+  object-fit: cover;
+  display: block;
+  background: #ebe8e2;
+}
+
+.alts__num {
+  color: #757575;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  align-self: center;
+}
+
+@media (max-width: 699.98px) {
+  .alts__row {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+
+  .alts__field {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ph__bar {
+    transition: none;
+  }
+}

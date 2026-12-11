@@ -1,0 +1,381 @@
+@if (draft(); as form) {
+  <div><a class="lnk" routerLink="/accommodations">← Tous les hébergements</a></div>
+
+  <ry-page-header [label]="'Modifier · ' + category()" [heading]="title()">
+    <div class="head-side">
+      <span class="badge" [class.badge--cancelled]="!source()?.isPublished">
+        {{ source()?.isPublished ? 'En ligne' : 'Masqué' }}
+      </span>
+      @if (pageUrl(); as url) {
+        <a class="lnk" [href]="url" target="_blank" rel="noopener">Voir la fiche sur le site</a>
+      }
+    </div>
+  </ry-page-header>
+
+  @if (!canEdit()) {
+    <p class="muted">Lecture seule : vos permissions ne permettent pas de modifier cette fiche.</p>
+  }
+
+  <div class="layout">
+    <section class="card texts" aria-label="Textes de la fiche">
+      <div role="tablist" aria-label="Langue des textes" class="texts__tabs">
+        <button
+          type="button"
+          role="tab"
+          id="tab-fr"
+          class="tab texts__tab"
+          [class.is-on]="lang() === 'Fr'"
+          [attr.aria-selected]="lang() === 'Fr'"
+          aria-controls="texts-panel"
+          (click)="lang.set('Fr')"
+        >
+          Français
+          @if (langErrors().Fr) {
+            <span class="texts__dot" aria-label="(à corriger)"></span>
+          }
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="tab-en"
+          class="tab texts__tab"
+          [class.is-on]="lang() === 'En'"
+          [attr.aria-selected]="lang() === 'En'"
+          aria-controls="texts-panel"
+          (click)="lang.set('En')"
+        >
+          English
+          @if (langErrors().En) {
+            <span class="texts__dot" aria-label="(à corriger)"></span>
+          }
+        </button>
+      </div>
+      <div
+        class="texts__panel"
+        id="texts-panel"
+        role="tabpanel"
+        [attr.aria-labelledby]="lang() === 'Fr' ? 'tab-fr' : 'tab-en'"
+        [attr.lang]="lang() === 'En' ? 'en' : null"
+      >
+        @if (partErrors().content; as message) {
+          <p class="form-error" role="alert">{{ message }}</p>
+        }
+        @if (partErrors().amenities; as message) {
+          <p class="form-error" role="alert">{{ message }}</p>
+        }
+        @for (item of mainTexts(); track item.key) {
+          @if (item.rows) {
+            <label class="field">
+              <span class="lbl">{{ item.label }}</span>
+              <textarea
+                class="in"
+                [class.texts__intro]="item.key === 'intro'"
+                [rows]="item.rows"
+                [maxLength]="item.max"
+                [disabled]="!contentEditable()"
+                [class.bad]="error(item.field)"
+                [attr.aria-invalid]="!!error(item.field)"
+                [value]="item.value"
+                (input)="setContent(item.field, $event)"
+              ></textarea>
+              @if (error(item.field); as message) {
+                <span class="form-error">{{ message }}</span>
+              }
+            </label>
+          } @else {
+            <label class="field">
+              <span class="lbl">{{ item.label }}</span>
+              <input
+                class="in serif texts__name"
+                type="text"
+                [maxLength]="item.max"
+                [disabled]="!contentEditable()"
+                [class.bad]="error(item.field)"
+                [attr.aria-invalid]="!!error(item.field)"
+                [value]="item.value"
+                (input)="setContent(item.field, $event)"
+              />
+              @if (error(item.field); as message) {
+                <span class="form-error">{{ message }}</span>
+              }
+            </label>
+          }
+        }
+        <div class="field">
+          <span class="lbl">{{
+            lang() === 'Fr' ? 'Équipements & services' : 'Amenities (English)'
+          }}</span>
+          <ry-amenity-list
+            [amenities]="form.amenities"
+            [lang]="lang()"
+            [icons]="icons()"
+            [iconsError]="iconsError()"
+            [editable]="contentEditable()"
+            [errors]="errors()"
+            (amenitiesChange)="setAmenities($event)"
+            (retryIcons)="loadIcons()"
+          />
+        </div>
+      </div>
+    </section>
+
+    <div class="side">
+      <section class="card side__card" aria-labelledby="rates-title">
+        <h2 class="h2 side__title" id="rates-title">Tarifs</h2>
+        @if (partErrors().pricing; as message) {
+          <p class="form-error" role="alert">{{ message }}</p>
+        }
+        <div class="grid2">
+          <div class="field">
+            <span class="lbl">Location</span>
+            <span class="static">{{ rental() }}</span>
+          </div>
+          @if (isStudio()) {
+            <div class="field">
+              <span class="lbl">Séjour minimum</span>
+              <span class="static">{{ source()?.minimumNights }} nuits</span>
+            </div>
+          } @else {
+            <label class="field">
+              <span class="lbl">Prix par nuit (FCFA)</span>
+              <input
+                class="in"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [disabled]="!pricingEditable()"
+                [class.bad]="error('nightlyRate')"
+                [attr.aria-invalid]="!!error('nightlyRate')"
+                [value]="form.pricing.nightlyRate"
+                (input)="setPricing('nightlyRate', $event)"
+              />
+              @if (error('nightlyRate'); as message) {
+                <span class="form-error">{{ message }}</span>
+              }
+            </label>
+          }
+        </div>
+        @if (isStudio()) {
+          <div class="packages">
+            <span class="lbl">Forfaits (FCFA)</span>
+            <div class="packages__grid">
+              @for (field of packageFields; track field) {
+                <div class="package">
+                  <label class="package__line" [class.bad]="error(field)">
+                    <span class="package__label">{{ packageLabels[field] }}</span>
+                    <input
+                      class="package__input"
+                      type="text"
+                      inputmode="numeric"
+                      autocomplete="off"
+                      [disabled]="!pricingEditable()"
+                      [attr.aria-invalid]="!!error(field)"
+                      [value]="form.pricing[field]"
+                      (input)="setPricing(field, $event)"
+                    />
+                  </label>
+                  @if (error(field); as message) {
+                    <span class="form-error">{{ message }}</span>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </section>
+
+      <section class="card side__card" aria-labelledby="facts-title">
+        <h2 class="h2 side__title" id="facts-title">Caractéristiques</h2>
+        <div class="grid2">
+          <label class="field">
+            <span class="lbl">Surface (m²)</span>
+            <input
+              class="in"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              [disabled]="!contentEditable()"
+              [class.bad]="error('surfaceArea')"
+              [attr.aria-invalid]="!!error('surfaceArea')"
+              [value]="form.content.surfaceArea"
+              (input)="setContent('surfaceArea', $event)"
+            />
+            @if (error('surfaceArea'); as message) {
+              <span class="form-error">{{ message }}</span>
+            }
+          </label>
+          <label class="field">
+            <span class="lbl">{{ labels().bed }}</span>
+            <input
+              class="in"
+              type="text"
+              [attr.lang]="lang() === 'En' ? 'en' : null"
+              [maxLength]="textLimits.bed"
+              [disabled]="!contentEditable()"
+              [class.bad]="error(textField('bed'))"
+              [attr.aria-invalid]="!!error(textField('bed'))"
+              [value]="text('bed')"
+              (input)="setContent(textField('bed'), $event)"
+            />
+            @if (error(textField('bed')); as message) {
+              <span class="form-error">{{ message }}</span>
+            }
+          </label>
+          <label class="field">
+            <span class="lbl">Adultes max.</span>
+            <select
+              class="in"
+              [disabled]="!pricingEditable()"
+              [class.bad]="error('maxAdults')"
+              (change)="setPricing('maxAdults', $event)"
+            >
+              @for (count of adultChoices; track count) {
+                <option [value]="count" [selected]="form.pricing.maxAdults === '' + count">
+                  {{ count }}
+                </option>
+              }
+            </select>
+            @if (error('maxAdults'); as message) {
+              <span class="form-error">{{ message }}</span>
+            }
+          </label>
+          <label class="field">
+            <span class="lbl">Enfants max.</span>
+            <select
+              class="in"
+              [disabled]="!pricingEditable()"
+              [class.bad]="error('maxChildren')"
+              (change)="setPricing('maxChildren', $event)"
+            >
+              @for (count of childChoices; track count) {
+                <option [value]="count" [selected]="form.pricing.maxChildren === '' + count">
+                  {{ count }}
+                </option>
+              }
+            </select>
+            @if (error('maxChildren'); as message) {
+              <span class="form-error">{{ message }}</span>
+            }
+          </label>
+          @if (isStudio()) {
+            <div class="field">
+              <span class="lbl">Nombre de chambres</span>
+              <span class="static">1 (un studio se loue entier)</span>
+            </div>
+          } @else {
+            <label class="field">
+              <span class="lbl">Nombre de chambres</span>
+              <select
+                class="in"
+                [disabled]="!pricingEditable()"
+                [class.bad]="error('stock')"
+                (change)="setPricing('stock', $event)"
+              >
+                @for (count of stockChoices; track count) {
+                  <option [value]="count" [selected]="form.pricing.stock === '' + count">
+                    {{ count }}
+                  </option>
+                }
+              </select>
+              @if (error('stock'); as message) {
+                <span class="form-error">{{ message }}</span>
+              }
+            </label>
+          }
+          <label class="field">
+            <span class="lbl">{{ labels().view }}</span>
+            <input
+              class="in"
+              type="text"
+              [attr.lang]="lang() === 'En' ? 'en' : null"
+              [maxLength]="textLimits.view"
+              [disabled]="!contentEditable()"
+              [class.bad]="error(textField('view'))"
+              [attr.aria-invalid]="!!error(textField('view'))"
+              [value]="text('view')"
+              (input)="setContent(textField('view'), $event)"
+            />
+            @if (error(textField('view')); as message) {
+              <span class="form-error">{{ message }}</span>
+            }
+          </label>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <section class="card photos" aria-labelledby="photos-title">
+    <div class="photos__head">
+      <h2 class="h2 side__title" id="photos-title">
+        Photos <span class="photos__count">· {{ form.photos.length }}</span>
+      </h2>
+      <span class="photos__help">
+        La 1re photo sert aux cartes et au panneau « Réserver », les suivantes forment la galerie de
+        la fiche. L'ajout de nouvelles photos viendra plus tard.
+      </span>
+    </div>
+    @if (partErrors().photos; as message) {
+      <p class="form-error" role="alert">{{ message }}</p>
+    }
+    <ry-photo-grid
+      [photos]="form.photos"
+      [siteUrl]="siteUrl"
+      [name]="title()"
+      [editable]="contentEditable()"
+      [errors]="errors()"
+      (photosChange)="setPhotos($event)"
+    />
+  </section>
+
+  @if (canEdit()) {
+    <div class="on-dark save-bar">
+      <span class="save-bar__status" [class.is-dirty]="!clean()" role="status">{{ status() }}</span>
+      <div class="save-bar__actions">
+        <button
+          type="button"
+          class="btn btn-ow"
+          [disabled]="clean() || saving()"
+          (click)="cancel()"
+        >
+          Annuler
+        </button>
+        <button
+          type="button"
+          class="btn btn-w"
+          [disabled]="clean() || saving()"
+          [attr.aria-busy]="saving()"
+          (click)="save()"
+        >
+          Enregistrer
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (leaving()) {
+    <ry-confirm-dialog
+      [open]="true"
+      dialogId="leave-accommodation"
+      kicker="Modifications non enregistrées"
+      heading="Quitter sans enregistrer ?"
+      confirmLabel="Quitter"
+      (confirmed)="answerLeave(true)"
+      (dismissed)="answerLeave(false)"
+    >
+      <p class="leave__text">Les modifications de cette fiche seront perdues.</p>
+    </ry-confirm-dialog>
+  }
+} @else if (notFound()) {
+  <ry-page-header label="Hébergements" heading="Hébergement introuvable">
+    <a class="lnk" routerLink="/accommodations">Tous les hébergements</a>
+  </ry-page-header>
+  <p class="muted">Cet hébergement n'existe pas.</p>
+} @else if (loadError(); as message) {
+  <ry-page-header label="Hébergements" heading="Hébergement">
+    <a class="lnk" routerLink="/accommodations">Tous les hébergements</a>
+  </ry-page-header>
+  <div class="load-error" role="alert">
+    <p class="form-error">La fiche n'a pas pu être chargée. {{ message }}</p>
+    <button type="button" class="btn btn-o btn-sm" (click)="load(id())">Réessayer</button>
+  </div>
+}

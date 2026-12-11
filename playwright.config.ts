@@ -81,6 +81,11 @@ export default defineConfig({
       testMatch: 'availability/**/*.spec.ts',
       use: { baseURL: E2E.boUrl, viewport: VIEWPORTS.desktop },
     },
+    {
+      name: 'accommodations',
+      testMatch: 'accommodations/**/*.spec.ts',
+      use: { baseURL: E2E.boUrl, viewport: VIEWPORTS.desktop },
+    },
     ...SOURCES.flatMap((source) =>
       VIEWPORT_NAMES.map((viewport) => ({
         name: `${source}-${viewport}`,
