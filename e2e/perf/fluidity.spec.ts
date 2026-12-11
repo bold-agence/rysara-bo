@@ -25,6 +25,7 @@ import {
 } from '../support/mock-accommodations';
 import { DEMO_USER, mockApi } from '../support/mock-api';
 import { EXTRAS_MANAGER, mockExtras } from '../support/mock-extras';
+import { SETTINGS_MANAGER, mockSettings } from '../support/mock-settings';
 import { MESSAGES_MANAGER, manyMessages, mockMessages } from '../support/mock-messages';
 import {
   AVAILABILITY_EDITOR,
@@ -493,4 +494,43 @@ test('extras: order, online box, tabs, dialog typing, save, delete refused', asy
   await expect(page.getByRole('dialog')).toBeHidden();
 
   check(await results(page, 'extras'));
+});
+
+test('settings: typing, tabs, variables, live preview, recap and save', async ({ page }) => {
+  await page.addInitScript(installObservers);
+  await mockApi(page, SETTINGS_MANAGER);
+  await mockSettings(page);
+  await throttle(page);
+  await page.goto('/settings', { waitUntil: 'load' });
+  await expect(page.locator('.save-bar')).toBeVisible();
+  await startInteractions(page);
+
+  // Coordonnées et horaires.
+  await page.locator('input[type="tel"]').nth(1).fill('');
+  await page
+    .locator('input[type="tel"]')
+    .nth(1)
+    .pressSequentially('+221 70 000 00 01', { delay: 40 });
+  await page.locator('input[type="time"]').first().fill('14:00');
+
+  // E-mail de confirmation : saisie dans une longue lettre, aperçu en direct, variables, langue.
+  await page.getByRole('tab', { name: 'E-mail de confirmation' }).click();
+  const letter = page.locator('textarea');
+  await letter.click();
+  await letter.press('Control+End');
+  await letter.pressSequentially('\nÀ très bientôt,', { delay: 40 });
+  await page.getByRole('button', { name: 'Insérer « Nom du client » dans la lettre' }).click();
+  await page.getByRole('tab', { name: 'English' }).click();
+  await page.getByRole('tab', { name: 'Français' }).click();
+  await page.mouse.wheel(0, 1500);
+  await page.waitForTimeout(300);
+  await page.mouse.wheel(0, -1500);
+
+  // Récapitulatif, enregistrement.
+  await page.locator('.save-bar').getByRole('button', { name: 'Enregistrer' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.locator('.save-bar__status')).toHaveText('Aucune modification');
+
+  check(await results(page, 'settings'));
 });

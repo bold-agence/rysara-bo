@@ -121,4 +121,36 @@ describe('routes', () => {
       .flush({ pendingReservations: 0 });
     expect(harness.routeNativeElement?.textContent).toContain('Accès refusé');
   });
+
+  it('opens the settings screen with settings.manage', async () => {
+    const harness = await start(true, testUser({ permissions: ['settings.manage'] }));
+    expect(await urlAfter(harness, '/')).toBe('/settings');
+    TestBed.inject(HttpTestingController).expectOne('/admin/settings').flush({
+      name: 'Hôtel de test',
+      address: 'Dakar',
+      phone: '+221 30 000 00 00',
+      whatsapp: null,
+      email: 'reception@example.com',
+      checkInTime: '15:00',
+      checkOutTime: '12:00',
+      confirmationSubjectFr: 'Confirmé',
+      confirmationSubjectEn: 'Confirmed',
+      confirmationLetterFr: 'Bonjour',
+      confirmationLetterEn: 'Hello',
+      updatedAt: '2026-01-05T10:00:00.000Z',
+      variables: [],
+    });
+    await harness.fixture.whenStable();
+    expect(harness.routeNativeElement?.textContent).toContain('Paramètres');
+    expect(harness.routeNativeElement?.textContent).toContain("E-mail de l'hôtel");
+  });
+
+  it('refuses the settings screen without settings.manage', async () => {
+    const harness = await start(true, testUser({ permissions: ['reservations.view'] }));
+    await harness.navigateByUrl('/settings');
+    TestBed.inject(HttpTestingController)
+      .expectOne('/admin/badges')
+      .flush({ pendingReservations: 0 });
+    expect(harness.routeNativeElement?.textContent).toContain('Accès refusé');
+  });
 });

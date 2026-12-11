@@ -22,6 +22,7 @@ import {
 import { busyAvailability, mockAvailability } from '../support/mock-availability';
 import { longMessages, mockMessages } from '../support/mock-messages';
 import { longExtras, mockExtras } from '../support/mock-extras';
+import { longSettings, mockSettings } from '../support/mock-settings';
 import { demoReservations, mockReservations } from '../support/mock-reservations';
 
 /** Personne aux noms très longs (inventée). */
@@ -529,5 +530,37 @@ test('extras screen and its site preview, from 320 to 2560 px, names never over 
   await page.getByRole('dialog').getByRole('button', { name: 'Supprimer' }).click();
   await expect(page.getByRole('dialog')).toContainText('Masquer à la place');
   problems.push(...(await sweep(page, 'suppression refusée')));
+  expect(problems, problems.join('\n')).toEqual([]);
+});
+
+test('settings screen, both tabs, from 320 to 2560 px', async ({ page }) => {
+  await mockApi(page, LONG_USER);
+  await mockSettings(page, longSettings());
+  const problems: string[] = [];
+  const save = page.locator('.save-bar').getByRole('button', { name: 'Enregistrer' });
+
+  await open(page, '/settings');
+  await expect(page.locator('.save-bar')).toBeVisible();
+  problems.push(...(await sweep(page, 'paramètres, hôtel')));
+
+  // Erreurs sous les champs.
+  await page.locator('input[type="tel"]').first().fill('abc');
+  await save.click();
+  await expect(page.locator('.field .form-error').first()).toBeVisible();
+  problems.push(...(await sweep(page, 'paramètres, erreurs')));
+  await page.locator('.save-bar').getByRole('button', { name: 'Annuler' }).click();
+
+  // Récapitulatif avec une très longue adresse à retaper.
+  await page.locator('input[type="email"]').fill(`nouvelle.${LONG_EMAIL}`);
+  await save.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.waitForTimeout(300);
+  problems.push(...(await sweep(page, 'paramètres, récapitulatif')));
+  await page.keyboard.press('Escape');
+  await page.locator('.save-bar').getByRole('button', { name: 'Annuler' }).click();
+
+  await open(page, '/settings?vue=email');
+  await expect(page.locator('.mail__text')).toBeVisible();
+  problems.push(...(await sweep(page, 'paramètres, e-mail de confirmation')));
   expect(problems, problems.join('\n')).toEqual([]);
 });
