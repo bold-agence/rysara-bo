@@ -1,0 +1,371 @@
+<ry-page-header label="Hôtel, horaires et e-mails" heading="Paramètres">
+  <span class="intro"
+    >Coordonnées et textes repris dans les e-mails aux clients et à l'équipe.</span
+  >
+</ry-page-header>
+
+@if (loadError(); as message) {
+  <div class="load-error" role="alert">
+    <p class="form-error">Les paramètres n'ont pas pu être chargés. {{ message }}</p>
+    <button type="button" class="btn btn-o btn-sm" (click)="load()">Réessayer</button>
+  </div>
+} @else if (form(); as form) {
+  <div role="tablist" aria-label="Parties des paramètres" class="tabs-scroll view-tabs">
+    <button
+      type="button"
+      role="tab"
+      id="settings-tab-hotel"
+      class="tab view-tabs__tab"
+      aria-controls="settings-panel"
+      [class.is-on]="view() === 'hotel'"
+      [attr.aria-selected]="view() === 'hotel'"
+      (click)="show('hotel')"
+    >
+      Hôtel
+      @if (viewErrors().hotel) {
+        <span class="dot" aria-label="(à corriger)"></span>
+      }
+    </button>
+    <button
+      type="button"
+      role="tab"
+      id="settings-tab-email"
+      class="tab view-tabs__tab"
+      aria-controls="settings-panel"
+      [class.is-on]="view() === 'email'"
+      [attr.aria-selected]="view() === 'email'"
+      (click)="show('email')"
+    >
+      E-mail de confirmation
+      @if (viewErrors().email) {
+        <span class="dot" aria-label="(à corriger)"></span>
+      }
+    </button>
+  </div>
+
+  <div
+    id="settings-panel"
+    role="tabpanel"
+    class="panel"
+    [attr.aria-labelledby]="view() === 'email' ? 'settings-tab-email' : 'settings-tab-hotel'"
+  >
+    @if (view() === 'hotel') {
+      <div class="layout">
+        <section class="card block block--main" aria-labelledby="contact-title">
+          <h2 class="h2" id="contact-title">Coordonnées</h2>
+          @for (item of contactFields; track item.field) {
+            <label class="field">
+              <span class="lbl">{{ labels[item.field] }}</span>
+              <input
+                class="in"
+                [type]="item.type"
+                [attr.autocomplete]="item.autocomplete"
+                [maxLength]="item.max"
+                [disabled]="saving()"
+                [class.bad]="fieldError(item.field)"
+                [attr.aria-invalid]="!!fieldError(item.field)"
+                [value]="form[item.field]"
+                (input)="set(item.field, $event)"
+              />
+              @if (fieldError(item.field); as message) {
+                <span class="form-error">{{ message }}</span>
+              } @else if (item.hint) {
+                <span class="hint">{{ item.hint }}</span>
+              }
+            </label>
+          }
+          <label class="field field--key">
+            <span class="lbl">{{ labels.email }}</span>
+            <input
+              class="in"
+              type="email"
+              autocomplete="email"
+              [maxLength]="limits.email"
+              [disabled]="saving()"
+              [class.bad]="fieldError('email')"
+              [attr.aria-invalid]="!!fieldError('email')"
+              [value]="form.email"
+              (input)="set('email', $event)"
+            />
+            @if (fieldError('email'); as message) {
+              <span class="form-error">{{ message }}</span>
+            }
+            <span class="hint">
+              Reçoit les e-mails « Nouvelle demande » et « Nouveau message ». Quand un client répond
+              à un e-mail de l'hôtel, sa réponse arrive à cette adresse.
+            </span>
+          </label>
+        </section>
+
+        <section class="card block block--side" aria-labelledby="hours-title">
+          <h2 class="h2" id="hours-title">Horaires</h2>
+          <label class="field">
+            <span class="lbl">{{ labels.checkInTime }}</span>
+            <input
+              class="in"
+              type="time"
+              [disabled]="saving()"
+              [class.bad]="fieldError('checkInTime')"
+              [attr.aria-invalid]="!!fieldError('checkInTime')"
+              [value]="form.checkInTime"
+              (input)="set('checkInTime', $event)"
+            />
+            @if (fieldError('checkInTime'); as message) {
+              <span class="form-error">{{ message }}</span>
+            }
+          </label>
+          <label class="field">
+            <span class="lbl">{{ labels.checkOutTime }}</span>
+            <input
+              class="in"
+              type="time"
+              [disabled]="saving()"
+              [class.bad]="fieldError('checkOutTime')"
+              [attr.aria-invalid]="!!fieldError('checkOutTime')"
+              [value]="form.checkOutTime"
+              (input)="set('checkOutTime', $event)"
+            />
+            @if (fieldError('checkOutTime'); as message) {
+              <span class="form-error">{{ message }}</span>
+            }
+          </label>
+          <p class="hint">
+            Repris dans la lettre de confirmation par les variables « Heure d'arrivée » et « Heure
+            de départ ».
+          </p>
+        </section>
+      </div>
+    } @else {
+      <section class="card letter" aria-label="E-mail de confirmation d'une réservation">
+        <div role="tablist" aria-label="Langue de l'e-mail" class="lang-tabs">
+          <button
+            type="button"
+            role="tab"
+            id="settings-lang-fr"
+            class="tab lang-tabs__tab"
+            aria-controls="settings-lang-panel"
+            [class.is-on]="lang() === 'Fr'"
+            [attr.aria-selected]="lang() === 'Fr'"
+            (click)="lang.set('Fr')"
+          >
+            Français
+            @if (langErrors().Fr) {
+              <span class="dot" aria-label="(à corriger)"></span>
+            }
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="settings-lang-en"
+            class="tab lang-tabs__tab"
+            aria-controls="settings-lang-panel"
+            [class.is-on]="lang() === 'En'"
+            [attr.aria-selected]="lang() === 'En'"
+            (click)="lang.set('En')"
+          >
+            English
+            @if (langErrors().En) {
+              <span class="dot" aria-label="(à corriger)"></span>
+            }
+          </button>
+        </div>
+
+        <div
+          id="settings-lang-panel"
+          role="tabpanel"
+          class="letter__body"
+          [attr.aria-labelledby]="lang() === 'Fr' ? 'settings-lang-fr' : 'settings-lang-en'"
+        >
+          <div class="letter__edit" [attr.lang]="lang() === 'En' ? 'en' : null">
+            <p class="hint">
+              Envoyé au client quand une réservation est confirmée, dans sa langue. Les variables
+              entre accolades sont remplacées à l'envoi.
+            </p>
+            <label class="field">
+              <span class="lbl">{{ labels[subjectField()] }}</span>
+              <input
+                class="in"
+                type="text"
+                [maxLength]="limits.subject"
+                [disabled]="saving()"
+                [class.bad]="fieldError(subjectField())"
+                [attr.aria-invalid]="!!fieldError(subjectField())"
+                [value]="form[subjectField()]"
+                (input)="set(subjectField(), $event)"
+                (focus)="focusTarget('subject')"
+                #subjectInput
+              />
+              @if (fieldError(subjectField()); as message) {
+                <span class="form-error">{{ message }}</span>
+              }
+            </label>
+            <label class="field">
+              <span class="lbl">{{ labels[letterField()] }}</span>
+              <textarea
+                class="in letter__text"
+                rows="16"
+                [maxLength]="limits.letter"
+                [disabled]="saving()"
+                [class.bad]="fieldError(letterField())"
+                [attr.aria-invalid]="!!fieldError(letterField())"
+                [value]="form[letterField()]"
+                (input)="set(letterField(), $event)"
+                (focus)="focusTarget('letter')"
+                #letterInput
+              ></textarea>
+              @if (fieldError(letterField()); as message) {
+                <span class="form-error">{{ message }}</span>
+              }
+            </label>
+            <div class="vars" role="group" aria-labelledby="vars-title">
+              <span class="lbl" id="vars-title">Insérer une variable {{ targetLabel() }}</span>
+              <div class="vars__list">
+                @for (variable of variables(); track variable.name) {
+                  <button
+                    type="button"
+                    class="var"
+                    [disabled]="variable.disabled || saving()"
+                    [attr.title]="variable.disabled ? 'Pas dans l’objet' : variable.code"
+                    [attr.aria-label]="'Insérer « ' + variable.label + ' » ' + targetLabel()"
+                    (click)="insertVariable(variable.name)"
+                  >
+                    {{ variable.label }}
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+
+          @if (preview(); as preview) {
+            <section class="letter__preview" aria-labelledby="preview-title">
+              <span class="lbl" id="preview-title">Aperçu · variables en clair</span>
+              <dl class="mail" [attr.lang]="lang() === 'En' ? 'en' : null">
+                <div class="mail__row">
+                  <dt class="lbl">Objet</dt>
+                  <dd>
+                    @for (part of preview.subject; track $index) {
+                      @if (part.kind === 'variable') {
+                        <span class="mail__var">[{{ part.label }}]</span>
+                      } @else {
+                        <span>{{ part.text }}</span>
+                      }
+                    }
+                  </dd>
+                </div>
+                <div class="mail__row">
+                  <dt class="lbl">Message</dt>
+                  <dd class="mail__text">
+                    @for (part of preview.letter; track $index) {
+                      @if (part.kind === 'variable') {
+                        <span class="mail__var">[{{ part.label }}]</span>
+                      } @else {
+                        <span>{{ part.text }}</span>
+                      }
+                    }
+                  </dd>
+                </div>
+              </dl>
+            </section>
+          }
+        </div>
+      </section>
+    }
+  </div>
+
+  <div class="on-dark save-bar">
+    <span class="save-bar__status" [class.is-dirty]="!clean()" role="status">{{ status() }}</span>
+    <div class="save-bar__actions">
+      <button type="button" class="btn btn-ow" [disabled]="clean() || saving()" (click)="cancel()">
+        Annuler
+      </button>
+      <button
+        type="button"
+        class="btn btn-w"
+        [disabled]="clean() || saving()"
+        [attr.aria-busy]="saving()"
+        (click)="review()"
+      >
+        Enregistrer
+      </button>
+    </div>
+  </div>
+
+  @if (reviewing()) {
+    <ry-confirm-dialog
+      [open]="true"
+      dialogId="settings-review"
+      kicker="Vérifiez avant d'enregistrer"
+      [heading]="
+        changes().length > 1
+          ? 'Enregistrer ' + changes().length + ' modifications ?'
+          : 'Enregistrer cette modification ?'
+      "
+      confirmLabel="Enregistrer"
+      [wide]="true"
+      [pending]="saving()"
+      [confirmDisabled]="!emailConfirmed()"
+      [error]="reviewError()"
+      (confirmed)="confirmSave()"
+      (dismissed)="closeReview()"
+    >
+      <ul class="changes">
+        @for (change of changes(); track change.field) {
+          <li class="change">
+            <span class="lbl">{{ change.label }}</span>
+            @if (change.after) {
+              <span class="change__values">
+                <span class="change__before">{{ change.before }}</span>
+                <span aria-hidden="true"> → </span>
+                <span class="sr-only"> devient </span>
+                <span class="change__after">{{ change.after }}</span>
+              </span>
+            } @else {
+              <span class="change__values">Texte modifié : voir l'aperçu.</span>
+            }
+          </li>
+        }
+      </ul>
+      @if (newEmail(); as email) {
+        <div class="key-change">
+          <p class="key-change__text">
+            À partir de maintenant, <b>{{ email }}</b> reçoit les e-mails « Nouvelle demande » et «
+            Nouveau message », et les réponses des clients arrivent à cette adresse. Une adresse
+            erronée fait perdre ces e-mails sans aucun message d'erreur.
+          </p>
+          <label class="field">
+            <span class="lbl">Retapez la nouvelle adresse</span>
+            <input
+              class="in"
+              type="email"
+              autocomplete="off"
+              data-dialog-focus
+              [value]="typedEmail()"
+              (input)="typedEmail.set($any($event.target).value)"
+              (paste)="$event.preventDefault()"
+            />
+            @if (typedEmail() && !emailConfirmed()) {
+              <span class="form-error">Les deux adresses ne sont pas les mêmes.</span>
+            }
+          </label>
+        </div>
+      }
+      <p class="review__note">Les prochains e-mails partent avec ces valeurs.</p>
+    </ry-confirm-dialog>
+  }
+
+  @if (leaving()) {
+    <ry-confirm-dialog
+      [open]="true"
+      dialogId="leave-settings"
+      kicker="Modifications non enregistrées"
+      heading="Quitter sans enregistrer ?"
+      confirmLabel="Quitter"
+      (confirmed)="answerLeave(true)"
+      (dismissed)="answerLeave(false)"
+    >
+      <p class="review__note">Les modifications des paramètres seront perdues.</p>
+    </ry-confirm-dialog>
+  }
+} @else {
+  <p class="muted" aria-live="polite">Chargement des paramètres…</p>
+}

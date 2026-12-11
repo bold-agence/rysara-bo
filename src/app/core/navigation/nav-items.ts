@@ -45,6 +45,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     badge: 'unreadMessages',
   },
   { label: 'Utilisateurs', path: '/users', permissions: ['users.manage'] },
+  { label: 'Paramètres', path: '/settings', permissions: ['settings.manage'] },
 ];
 
 /** Entrées que la personne peut voir. */

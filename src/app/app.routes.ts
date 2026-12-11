@@ -159,6 +159,15 @@ export const routes: Routes = [
           import('./pages/extras/extras-page.component').then((m) => m.ExtrasPageComponent),
       },
       {
+        path: 'settings',
+        title: 'Paramètres',
+        canActivate: [permissionGuard],
+        canDeactivate: [unsavedChangesGuard],
+        data: { permissions: ['settings.manage'] } satisfies PermissionRouteData,
+        loadComponent: () =>
+          import('./pages/settings/settings-page.component').then((m) => m.SettingsPageComponent),
+      },
+      {
         path: 'messages',
         canActivate: [permissionGuard],
         data: { permissions: ['messages.read', 'messages.reply'] } satisfies PermissionRouteData,
