@@ -24,6 +24,7 @@ import {
   serveSitePhotos,
 } from '../support/mock-accommodations';
 import { DEMO_USER, mockApi } from '../support/mock-api';
+import { EXTRAS_MANAGER, mockExtras } from '../support/mock-extras';
 import { MESSAGES_MANAGER, manyMessages, mockMessages } from '../support/mock-messages';
 import {
   AVAILABILITY_EDITOR,
@@ -449,4 +450,47 @@ test('accommodations: list, order, sheet typing, photos, save', async ({ page })
   await expect(page.locator('.room__img').first()).toBeVisible();
 
   check(await results(page, 'accommodations'));
+});
+
+test('extras: order, online box, tabs, dialog typing, save, delete refused', async ({ page }) => {
+  await page.addInitScript(installObservers);
+  await mockApi(page, EXTRAS_MANAGER);
+  await mockExtras(page);
+  await throttle(page);
+  await page.goto('/extras', { waitUntil: 'load' });
+  await expect(page.locator('.extra').first()).toBeVisible();
+  await startInteractions(page);
+
+  // Ordre en un clic, visibilité immédiate.
+  await page
+    .getByRole('button', { name: 'Descendre Transfert aéroport → hôtel dans la liste' })
+    .click();
+  await page
+    .getByRole('button', { name: 'Monter Transfert aéroport → hôtel dans la liste' })
+    .click();
+  await page.locator('.extra').last().getByRole('checkbox').click();
+  await expect(page.locator('.extra').last().getByRole('checkbox')).toBeChecked();
+
+  // Onglets : aperçu puis liste.
+  await page.getByRole('tab', { name: 'Aperçu sur le site' }).click();
+  await expect(page.locator('.svc').first()).toBeVisible();
+  await page.getByRole('tab', { name: 'Services' }).click();
+  await expect(page.locator('.extra').first()).toBeVisible();
+
+  // Fenêtre : saisie, « sur demande », enregistrement.
+  await page.getByRole('button', { name: 'Modifier Pressing' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.locator('input.in').nth(2).pressSequentially(', sous 24 h', { delay: 40 });
+  await dialog.getByText('Sur demande (sans prix affiché)').click();
+  await dialog.locator('input.in').nth(4).pressSequentially('8000', { delay: 40 });
+  await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+
+  // Suppression refusée (service réservé) → masquer à la place.
+  await page.getByRole('button', { name: 'Supprimer Voiture avec chauffeur' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Supprimer' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Masquer à la place' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+
+  check(await results(page, 'extras'));
 });

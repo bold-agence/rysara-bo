@@ -1,0 +1,186 @@
+<ry-page-header label="Options de la réservation (étape 1 sur le site)" heading="Services">
+  <button
+    type="button"
+    class="btn"
+    [disabled]="!items() || full()"
+    [attr.title]="full() ? 'Limite de ' + maxExtras + ' services atteinte' : null"
+    (click)="openNew()"
+  >
+    + Ajouter un service
+  </button>
+</ry-page-header>
+
+<div role="tablist" aria-label="Vues de l'écran Services" class="tabs-scroll view-tabs">
+  <button
+    type="button"
+    role="tab"
+    id="extras-tab-list"
+    class="tab"
+    aria-controls="extras-panel"
+    [class.is-on]="view() === 'list'"
+    [attr.aria-selected]="view() === 'list'"
+    (click)="show('list')"
+  >
+    Services
+  </button>
+  <button
+    type="button"
+    role="tab"
+    id="extras-tab-preview"
+    class="tab"
+    aria-controls="extras-panel"
+    [class.is-on]="view() === 'preview'"
+    [attr.aria-selected]="view() === 'preview'"
+    (click)="show('preview')"
+  >
+    Aperçu sur le site
+  </button>
+</div>
+
+<div
+  id="extras-panel"
+  role="tabpanel"
+  class="panel"
+  [attr.aria-labelledby]="view() === 'preview' ? 'extras-tab-preview' : 'extras-tab-list'"
+>
+  @if (loadError(); as message) {
+    <div class="load-error" role="alert">
+      <p class="form-error">Les services n'ont pas pu être chargés. {{ message }}</p>
+      <button type="button" class="btn btn-o btn-sm" (click)="load()">Réessayer</button>
+    </div>
+  } @else if (!items()) {
+    <section class="card extras" aria-label="Services proposés" aria-busy="true">
+      <p class="extras__empty">Chargement des services…</p>
+    </section>
+  } @else if (view() === 'preview') {
+    <ry-extras-preview [extras]="items() ?? []" />
+  } @else {
+    @if (actionError(); as message) {
+      <p class="form-error" role="alert">{{ message }}</p>
+    }
+    <section class="card extras" aria-label="Services proposés" [attr.aria-busy]="busy()">
+      @if (rows().length) {
+        <ul class="extras__list">
+          @for (row of rows(); track row.extra.id) {
+            <li class="row extra" [class.is-hidden]="!row.extra.isPublished">
+              <span class="extra__order">
+                <button
+                  type="button"
+                  class="extra__arrow"
+                  [disabled]="row.first || busy()"
+                  [attr.aria-label]="'Monter ' + row.extra.nameFr + ' dans la liste'"
+                  title="Monter dans la liste"
+                  (click)="move(row.extra, -1)"
+                >
+                  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                    <path d="M1.5 8 6 3.5 10.5 8"></path>
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  class="extra__arrow"
+                  [disabled]="row.last || busy()"
+                  [attr.aria-label]="'Descendre ' + row.extra.nameFr + ' dans la liste'"
+                  title="Descendre dans la liste"
+                  (click)="move(row.extra, 1)"
+                >
+                  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                    <path d="M1.5 4 6 8.5 10.5 4"></path>
+                  </svg>
+                </button>
+              </span>
+              <span class="extra__names">
+                <span class="extra__fr">{{ row.extra.nameFr }}</span>
+                <span class="extra__en"
+                  >{{ row.extra.nameEn }} · {{ row.extra.descriptionFr }}</span
+                >
+              </span>
+              <span class="extra__price">{{ row.price }}</span>
+              <label class="extra__online">
+                <input
+                  class="chk"
+                  type="checkbox"
+                  [checked]="row.extra.isPublished"
+                  [disabled]="busy()"
+                  (change)="toggle(row.extra, $event)"
+                />
+                {{ row.extra.isPublished ? 'En ligne' : 'Masqué' }}
+              </label>
+              <span class="extra__actions">
+                <button
+                  type="button"
+                  class="lnk"
+                  [attr.aria-label]="'Modifier ' + row.extra.nameFr"
+                  (click)="openEdit(row.extra)"
+                >
+                  Modifier
+                </button>
+                <button
+                  type="button"
+                  class="lnk extra__remove"
+                  [disabled]="busy()"
+                  [attr.aria-label]="'Supprimer ' + row.extra.nameFr"
+                  (click)="askRemove(row.extra)"
+                >
+                  Supprimer
+                </button>
+              </span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="extras__empty">Aucun service. Cliquez sur « + Ajouter un service ».</p>
+      }
+    </section>
+    @if (rows().length) {
+      <p class="extras__count" aria-live="polite">
+        {{ onlineCount() }} en ligne sur {{ rows().length }} : seuls les services en ligne
+        apparaissent à l'étape 1 de la réservation.
+      </p>
+    }
+  }
+</div>
+
+@if (editing() !== undefined) {
+  <ry-extra-form-dialog
+    [extra]="editing() ?? null"
+    (saved)="onSaved($event)"
+    (closed)="closeForm()"
+  />
+}
+
+@if (removal(); as state) {
+  <ry-confirm-dialog
+    [open]="true"
+    dialogId="remove-extra"
+    [kicker]="state.inUse ? 'Suppression impossible' : 'Services de la réservation'"
+    [heading]="
+      state.inUse
+        ? 'Masquer ' + state.extra.nameFr + ' ?'
+        : 'Supprimer ' + state.extra.nameFr + ' ?'
+    "
+    [confirmLabel]="state.inUse ? 'Masquer à la place' : 'Supprimer'"
+    [confirmDisabled]="state.inUse && !state.extra.isPublished"
+    [pending]="busy()"
+    [error]="removalError()"
+    (confirmed)="confirmRemoval()"
+    (dismissed)="closeRemoval()"
+  >
+    @if (!state.inUse) {
+      <p class="removal__text">
+        Le service disparaît de l'étape 1 de la réservation et de cet écran. Cette action est
+        définitive.
+      </p>
+    } @else if (state.extra.isPublished) {
+      <p class="removal__text" role="status">
+        Ce service figure dans des réservations (même annulées) : il ne peut pas être supprimé. Vous
+        pouvez le masquer : il disparaît du site, les réservations ne changent pas.
+      </p>
+    } @else {
+      <p class="removal__text" role="status">
+        Ce service figure dans des réservations (même annulées) : il ne peut pas être supprimé. Il
+        est déjà masqué : il n'apparaît plus sur le site.
+      </p>
+    }
+  </ry-confirm-dialog>
+}

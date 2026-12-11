@@ -104,4 +104,21 @@ describe('routes', () => {
     await harness.fixture.whenStable();
     expect(harness.routeNativeElement?.textContent).toContain('Hébergements');
   });
+
+  it('opens the services screen with extras.manage', async () => {
+    const harness = await start(true, testUser({ permissions: ['extras.manage'] }));
+    expect(await urlAfter(harness, '/')).toBe('/extras');
+    TestBed.inject(HttpTestingController).expectOne('/admin/extras').flush([]);
+    await harness.fixture.whenStable();
+    expect(harness.routeNativeElement?.textContent).toContain('+ Ajouter un service');
+  });
+
+  it('refuses the services screen without extras.manage', async () => {
+    const harness = await start(true, testUser({ permissions: ['reservations.view'] }));
+    await harness.navigateByUrl('/extras');
+    TestBed.inject(HttpTestingController)
+      .expectOne('/admin/badges')
+      .flush({ pendingReservations: 0 });
+    expect(harness.routeNativeElement?.textContent).toContain('Accès refusé');
+  });
 });

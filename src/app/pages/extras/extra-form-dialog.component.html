@@ -1,0 +1,127 @@
+<ry-confirm-dialog
+  [open]="true"
+  dialogId="extra-form"
+  kicker="Services de la réservation"
+  [heading]="editing() ? 'Modifier le service' : 'Ajouter un service'"
+  [confirmLabel]="editing() ? 'Enregistrer' : 'Ajouter le service'"
+  [wide]="true"
+  [pending]="pending()"
+  [error]="error()"
+  (confirmed)="submit()"
+  (dismissed)="close()"
+>
+  <div class="grid">
+    <label class="field">
+      <span class="lbl">Nom (français)</span>
+      <input
+        class="in"
+        type="text"
+        data-dialog-focus
+        placeholder="Ex. : Transfert hôtel → aéroport"
+        [maxLength]="limits.name"
+        [class.bad]="fieldError('nameFr')"
+        [attr.aria-invalid]="!!fieldError('nameFr')"
+        [value]="form().nameFr"
+        (input)="setText('nameFr', $event)"
+      />
+      @if (fieldError('nameFr'); as message) {
+        <span class="form-error">{{ message }}</span>
+      }
+    </label>
+    <label class="field">
+      <span class="lbl">Nom (anglais)</span>
+      <input
+        class="in"
+        type="text"
+        lang="en"
+        placeholder="Ex. : Hotel → airport transfer"
+        [maxLength]="limits.name"
+        [class.bad]="fieldError('nameEn')"
+        [attr.aria-invalid]="!!fieldError('nameEn')"
+        [value]="form().nameEn"
+        (input)="setText('nameEn', $event)"
+      />
+      @if (fieldError('nameEn'); as message) {
+        <span class="form-error">{{ message }}</span>
+      }
+    </label>
+    <label class="field">
+      <span class="lbl">Précision (français)</span>
+      <input
+        class="in"
+        type="text"
+        placeholder="Une ligne sous le nom"
+        [maxLength]="limits.description"
+        [class.bad]="fieldError('descriptionFr')"
+        [attr.aria-invalid]="!!fieldError('descriptionFr')"
+        [value]="form().descriptionFr"
+        (input)="setText('descriptionFr', $event)"
+      />
+      @if (fieldError('descriptionFr'); as message) {
+        <span class="form-error">{{ message }}</span>
+      }
+    </label>
+    <label class="field">
+      <span class="lbl">Précision (anglais)</span>
+      <input
+        class="in"
+        type="text"
+        lang="en"
+        placeholder="One line under the name"
+        [maxLength]="limits.description"
+        [class.bad]="fieldError('descriptionEn')"
+        [attr.aria-invalid]="!!fieldError('descriptionEn')"
+        [value]="form().descriptionEn"
+        (input)="setText('descriptionEn', $event)"
+      />
+      @if (fieldError('descriptionEn'); as message) {
+        <span class="form-error">{{ message }}</span>
+      }
+    </label>
+    <label class="field">
+      <span class="lbl">Prix (FCFA)</span>
+      <input
+        class="in"
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        placeholder="Ex. : 35 000"
+        [disabled]="form().onRequest"
+        [class.bad]="fieldError('price')"
+        [attr.aria-invalid]="!!fieldError('price')"
+        [value]="form().price"
+        (input)="setPrice($event)"
+      />
+      @if (fieldError('price'); as message) {
+        <span class="form-error">{{ message }}</span>
+      }
+    </label>
+    <label class="field">
+      <span class="lbl">Facturation</span>
+      <select
+        class="in"
+        [disabled]="form().onRequest"
+        [class.bad]="fieldError('billing')"
+        (change)="setBilling($event)"
+      >
+        @for (option of billingOptions; track option.value) {
+          <option [value]="option.value" [selected]="form().billing === option.value">
+            {{ option.label }}
+          </option>
+        }
+      </select>
+      @if (fieldError('billing'); as message) {
+        <span class="form-error">{{ message }}</span>
+      }
+    </label>
+    <label class="on-request">
+      <input
+        class="chk"
+        type="checkbox"
+        [checked]="form().onRequest"
+        (change)="setOnRequest($event)"
+      />
+      Sur demande (sans prix affiché)
+    </label>
+  </div>
+</ry-confirm-dialog>
