@@ -23,6 +23,7 @@ import { busyAvailability, mockAvailability } from '../support/mock-availability
 import { longMessages, mockMessages } from '../support/mock-messages';
 import { longExtras, mockExtras } from '../support/mock-extras';
 import { longSettings, mockSettings } from '../support/mock-settings';
+import { longDashboard, mockDashboard } from '../support/mock-dashboard';
 import { demoReservations, mockReservations } from '../support/mock-reservations';
 
 /** Personne aux noms très longs (inventée). */
@@ -562,5 +563,26 @@ test('settings screen, both tabs, from 320 to 2560 px', async ({ page }) => {
   await open(page, '/settings?vue=email');
   await expect(page.locator('.mail__text')).toBeVisible();
   problems.push(...(await sweep(page, 'paramètres, e-mail de confirmation')));
+  expect(problems, problems.join('\n')).toEqual([]);
+});
+
+test('dashboard, every block and long texts, from 320 to 2560 px', async ({ page }) => {
+  await mockApi(page, LONG_USER);
+  await mockDashboard(page, longDashboard(), LONG_USER);
+  const problems: string[] = [];
+
+  await open(page, '/dashboard');
+  await expect(page.locator('a.arrival').first()).toBeVisible();
+  await expect(page.locator('.cell').first()).toBeVisible();
+  problems.push(...(await sweep(page, 'tableau de bord')));
+
+  // Nombre impair d'indicateurs (sans messages) : le dernier prend toute la largeur.
+  const noMessages = { ...LONG_USER, permissions: ['dashboard.view', 'reservations.manage'] };
+  await page.unrouteAll();
+  await mockApi(page, noMessages);
+  await mockDashboard(page, longDashboard(), noMessages);
+  await open(page, '/dashboard');
+  await expect(page.locator('.kpi')).toHaveCount(3);
+  problems.push(...(await sweep(page, 'tableau de bord, 3 indicateurs')));
   expect(problems, problems.join('\n')).toEqual([]);
 });

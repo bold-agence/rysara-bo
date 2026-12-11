@@ -259,10 +259,17 @@ nouvelle configuration est prise tout de suite) ; les fichiers dont le nom conti
     reçue à cette adresse (Mailpit), variable insérée et aperçu en clair, erreur de variable,
     objet anglais repris par l'aperçu réel d'une réservation, règle WhatsApp, confirmation avant de
     quitter, accès refusé sans le droit « Gérer les paramètres de l'hôtel ».
+    Tableau de bord (projet `dashboard`) : accueil et première entrée du menu avec le droit « Voir
+    le tableau de bord » (les autres gardent leur premier écran permis, accès refusé), chiffres
+    de l'API tels quels, « Ouvrir » et « Confirmer » (fiche ouverte avec la fenêtre de
+    confirmation, la demande quitte la liste), arrivée du jour en tête, message non lu envoyé par
+    le formulaire public, grille de la semaine vers Disponibilités, blocs masqués sans leur droit,
+    relecture au retour sur l'onglet.
   - `npm run visual:reference` puis `npm run visual` : captures comparées au template en
     3 tailles d'écran (connexion, erreur de connexion, parties communes de la coquille, en-tête et
     styles des listes des utilisateurs, des réservations et des messages, message ouvert, grille
-    des disponibilités, liste et fiche des hébergements, liste des services et leur fenêtre). Les
+    des disponibilités, liste et fiche des hébergements, liste des services et leur fenêtre,
+    tableau de bord : en-tête, indicateurs, « À traiter », arrivées, messages, grille). Les
     écrans sans équivalent dans le template (dont tout l'écran Paramètres) sont photographiés dans
     `e2e/visual/__screenshots__/screens/`.
   - `npm run flex` : aucune sortie d'écran de 320 à 1920 px (tous les 40 px) et à 2560 px, en
@@ -272,8 +279,8 @@ nouvelle configuration est prise tout de suite) ; les fichiers dont le nom conti
     ralenti 2 fois, réseau ralenti, cache désactivé :
     CLS < 0,05, chaque interaction < 200 ms, aucune tâche > 100 ms ni image > 100 ms pendant les
     interactions ; LCP et tâches du chargement relevés et affichés.
-  - **Lighthouse mobile** (Performance ≥ 90, mesurée sur la connexion et, tant que le tableau de
-    bord n'existe pas, sur « Mon compte ») : Lighthouse n'est pas une dépendance du projet, il se
+  - **Lighthouse mobile** (Performance ≥ 90, mesurée sur la connexion et sur le tableau de
+    bord) : Lighthouse n'est pas une dépendance du projet, il se
     lance à part (`npx lighthouse@13 <adresse> --only-categories=performance`), sur le
     back-office des tests ; pour une page connectée, avec le cookie de session en en-tête
     (`--extra-headers`).

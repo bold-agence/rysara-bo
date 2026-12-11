@@ -129,6 +129,35 @@ describe('ReservationDetailPageComponent', () => {
     expect(host().querySelector('#note')).toBeNull();
   });
 
+  it('opens the confirmation window from « ?action=confirm », then drops it from the address', async () => {
+    const { dialog, harness, settle } = await render(
+      testDetail(),
+      '/reservations/RY-0001?action=confirm',
+    );
+    await settle();
+    expect(dialog()).not.toBeNull();
+    expect(api.confirmationPreview).toHaveBeenCalledWith('RY-0001');
+    expect(TestBed.inject(Router).url).toBe('/reservations/RY-0001');
+    expect(harness.routeNativeElement?.textContent).toContain('Aminata Diop');
+  });
+
+  it('ignores « ?action=confirm » for a handled request or without reservations.manage', async () => {
+    const handled = await render(
+      testDetail({ status: 'CONFIRMED' }),
+      '/reservations/RY-0001?action=confirm',
+    );
+    await handled.settle();
+    expect(handled.dialog()).toBeNull();
+    expect(TestBed.inject(Router).url).toBe('/reservations/RY-0001');
+    TestBed.resetTestingModule();
+    const readOnly = await render(testDetail(), '/reservations/RY-0001?action=confirm', [
+      'reservations.view',
+    ]);
+    await readOnly.settle();
+    expect(readOnly.dialog()).toBeNull();
+    expect(api.confirmationPreview).not.toHaveBeenCalled();
+  });
+
   it('confirms with the e-mail read and edited before sending', async () => {
     const { button, dialog, submit, host, settle, toast } = await render();
     button('Confirmer le séjour').click();

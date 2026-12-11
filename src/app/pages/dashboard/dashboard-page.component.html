@@ -1,0 +1,249 @@
+<ry-page-header [label]="label()" heading="Bonjour">
+  @if (canSeeReservations()) {
+    <div class="dash__actions">
+      <a class="btn btn-o" routerLink="/reservations">Voir les réservations</a>
+      @if (canManage()) {
+        <button type="button" class="btn" (click)="openForm()">+ Nouvelle réservation</button>
+      }
+    </div>
+  }
+</ry-page-header>
+
+@if (refreshError()) {
+  <p class="dash__stale" role="status">
+    Actualisation impossible : chiffres de {{ refreshedAt() }}.
+    <button type="button" class="lnk" [disabled]="loading()" (click)="load()">Réessayer</button>
+  </p>
+}
+
+@if (dashboard()) {
+  @if (empty()) {
+    <p class="card dash__message muted">
+      Aucun bloc du tableau de bord ne correspond à vos droits. Vos écrans sont dans le menu.
+    </p>
+  }
+
+  @if (kpis().length) {
+    <section
+      class="kpis"
+      aria-label="En bref"
+      [class.kpis--odd]="kpis().length % 2 === 1"
+      [style.--kpis]="kpis().length"
+    >
+      @for (kpi of kpis(); track kpi.key) {
+        @if (kpi.link; as link) {
+          <a
+            class="row kpi"
+            [routerLink]="link.path"
+            [queryParams]="link.query"
+            [attr.data-kpi]="kpi.key"
+          >
+            <span class="lbl">{{ kpi.label }}</span>&ngsp;
+            <span class="serif kpi__value">{{ kpi.value }}</span>&ngsp;
+            <span class="kpi__note">{{ kpi.note }}</span>
+          </a>
+        } @else {
+          <div class="kpi" [attr.data-kpi]="kpi.key">
+            <span class="lbl">{{ kpi.label }}</span>&ngsp;
+            <span class="serif kpi__value">{{ kpi.value }}</span>&ngsp;
+            <span class="kpi__note">{{ kpi.note }}</span>
+          </div>
+        }
+      }
+    </section>
+  }
+
+  @if (toProcess() || hasSide()) {
+    <div class="dash__cols">
+      @if (toProcess(); as block) {
+        <section class="card dash__main" aria-labelledby="dash-todo">
+          <div class="card__head">
+            <h2 class="h2" id="dash-todo">À traiter</h2>
+            <a class="lnk" routerLink="/reservations" [queryParams]="{ status: 'PENDING' }">
+              Toutes les demandes
+            </a>
+          </div>
+          @if (block.rows.length) {
+            <ul class="list">
+              @for (row of block.rows; track row.reference) {
+                <li class="row todo">
+                  @if (row.image; as image) {
+                    <img
+                      class="todo__img"
+                      [src]="image"
+                      alt=""
+                      width="72"
+                      height="54"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  } @else {
+                    <span class="todo__img todo__img--none" aria-hidden="true"></span>
+                  }
+                  <div class="todo__main">
+                    <span class="todo__client">
+                      {{ row.client }} <span class="todo__ref">· {{ row.reference }}</span>
+                    </span>
+                    &ngsp;<span class="todo__details">{{ row.details }}</span>
+                    @if (row.alert) {
+                      &ngsp;<span class="todo__alert">{{ row.alert }}</span>
+                    }
+                  </div>
+                  <div class="todo__side">
+                    <span class="todo__amount">{{ row.amount }}</span>&ngsp;
+                    <span class="todo__received">{{ row.received }}</span>
+                  </div>
+                  <div class="todo__actions">
+                    <a class="btn btn-o btn-sm" [routerLink]="row.link.path">
+                      Ouvrir<span class="sr-only"> la demande {{ row.reference }}</span>
+                    </a>
+                    @if (canManage()) {
+                      <a
+                        class="btn btn-sm"
+                        [routerLink]="row.confirmLink.path"
+                        [queryParams]="row.confirmLink.query"
+                      >
+                        Confirmer<span class="sr-only"> la demande {{ row.reference }}</span>
+                      </a>
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="todo__empty">
+              Tout est traité. Les nouvelles demandes du site apparaîtront ici.
+            </p>
+          }
+        </section>
+      }
+
+      @if (hasSide()) {
+        <div class="dash__side">
+          @if (arrivals(); as rows) {
+            <section class="card" aria-labelledby="dash-arrivals">
+              <div class="card__head">
+                <h2 class="h2" id="dash-arrivals">Arrivées de la semaine</h2>
+              </div>
+              @if (rows.length) {
+                <ul class="list">
+                  @for (row of rows; track row.reference) {
+                    <li>
+                      <a
+                        class="row arrival"
+                        [class.is-past]="row.isPast"
+                        [class.is-today]="row.isToday"
+                        [routerLink]="row.link.path"
+                      >
+                        <span class="arrival__date">
+                          <span class="arrival__dow">{{ row.weekday }}</span>&ngsp;
+                          <span class="serif arrival__day">{{ row.day }}</span> </span
+                        >&ngsp;
+                        <span class="arrival__text">
+                          <span class="arrival__client">
+                            {{ row.client }}
+                            @if (row.isToday) {
+                              <span class="arrival__tag">Aujourd'hui</span>
+                            } @else if (row.isPast) {
+                              <span class="sr-only"> (arrivée passée)</span>
+                            }</span
+                          >&ngsp; <span class="arrival__details">{{ row.details }}</span>&ngsp;
+                          <span class="arrival__extra">{{ row.extra }}</span>
+                        </span>
+                      </a>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="side__empty">Aucune arrivée prévue cette semaine.</p>
+              }
+            </section>
+          }
+
+          @if (messages(); as block) {
+            <section class="card" aria-labelledby="dash-messages">
+              <div class="card__head">
+                <h2 class="h2" id="dash-messages">Messages</h2>
+                &ngsp;
+                <span class="lbl">{{ block.label }}</span>
+              </div>
+              @if (block.rows.length) {
+                <ul class="list">
+                  @for (row of block.rows; track row.id) {
+                    <li>
+                      <a class="row message" [routerLink]="row.link.path">
+                        <span class="message__top">
+                          <span class="message__name">{{ row.name }}</span>&ngsp;
+                          <span class="message__when">{{ row.when }}</span> </span
+                        >&ngsp; <span class="lbl">{{ row.subject }}</span>&ngsp;
+                        <span class="message__excerpt">{{ row.excerpt }}</span>
+                      </a>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="side__empty">Aucun message non lu.</p>
+              }
+            </section>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  @if (week(); as week) {
+    <section class="card" aria-labelledby="dash-week">
+      <div class="card__head card__head--wrap">
+        <h2 class="h2" id="dash-week">{{ week.title }}</h2>
+        <a class="lnk" routerLink="/availability" [queryParams]="{ from: week.from }">
+          Voir le calendrier
+        </a>
+      </div>
+      <div class="week">
+        <div class="week__inner">
+          <div class="week__line week__line--head">
+            <span class="lbl cal-name">Hébergement</span>
+            @for (day of week.days; track day.night) {
+              <span class="lbl week__day" [class.is-today]="day.isToday">{{ day.label }}</span>
+            }
+          </div>
+          @for (row of week.rows; track row.id) {
+            <div class="week__line">
+              <span class="cal-name"
+                ><span class="week__name">{{ row.name }}</span></span
+              >
+              @for (cell of row.cells; track cell.night) {
+                <a
+                  class="cell cell--{{ cell.kind }}"
+                  [class.is-past]="cell.isPast"
+                  [routerLink]="cell.link.path"
+                  [queryParams]="cell.link.query"
+                  [attr.title]="cell.title"
+                  [attr.aria-label]="cell.title"
+                  >{{ cell.text }}</a
+                >
+              }
+            </div>
+          } @empty {
+            <p class="side__empty">Aucun hébergement.</p>
+          }
+        </div>
+      </div>
+    </section>
+  }
+} @else if (loadError(); as message) {
+  <div class="card dash__message">
+    <p class="form-error dash__error" role="alert">{{ message }}</p>
+    <button type="button" class="lnk" [disabled]="loading()" (click)="load()">Réessayer</button>
+  </div>
+} @else {
+  <p class="card dash__message muted" aria-live="polite">Chargement du tableau de bord…</p>
+}
+
+@if (formOpen()) {
+  <ry-reservation-form-dialog
+    [allowBlock]="canBlock()"
+    (saved)="saved($event)"
+    (dismissed)="formOpen.set(false)"
+  />
+}

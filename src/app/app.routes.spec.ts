@@ -8,6 +8,7 @@ import { RuntimeConfigService } from './core/config/runtime-config.service';
 import { AuthApi } from './core/auth/auth-api';
 import { SessionService } from './core/auth/session.service';
 import { fakeAuthApi, sessionRefused, testSession, testUser } from './testing/auth-fakes';
+import { testDashboard } from './testing/dashboard-fakes';
 
 describe('routes', () => {
   let api: ReturnType<typeof fakeAuthApi>;
@@ -55,6 +56,34 @@ describe('routes', () => {
     const harness = await start(true);
     expect(await urlAfter(harness, '/')).toBe('/account');
     expect(await urlAfter(harness, '/login')).toBe('/account');
+  });
+
+  it('opens the dashboard first with dashboard.view, at the top of the menu', async () => {
+    const harness = await start(
+      true,
+      testUser({ permissions: ['reservations.view', 'dashboard.view'] }),
+    );
+    expect(await urlAfter(harness, '/')).toBe('/dashboard');
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/admin/badges').flush({ pendingReservations: 3, unreadMessages: null });
+    http.expectOne('/admin/dashboard').flush(testDashboard());
+    await harness.fixture.whenStable();
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Bonjour');
+    const menu = [...harness.fixture.nativeElement.querySelectorAll('nav a')].map((link) =>
+      (link as HTMLElement).getAttribute('href'),
+    );
+    expect(menu.slice(0, 2)).toEqual(['/dashboard', '/reservations']);
+  });
+
+  it('keeps the first permitted screen as home without dashboard.view', async () => {
+    const harness = await start(true, testUser({ permissions: ['reservations.view'] }));
+    await harness.navigateByUrl('/dashboard');
+    TestBed.inject(HttpTestingController)
+      .expectOne('/admin/badges')
+      .flush({ pendingReservations: 0 });
+    expect(harness.routeNativeElement?.textContent).toContain('Accès refusé');
+    expect(await urlAfter(harness, '/')).toBe('/reservations');
+    TestBed.inject(HttpTestingController).match(() => true);
   });
 
   it('keeps the requested address for after the login', async () => {

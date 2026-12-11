@@ -24,6 +24,7 @@ import {
   serveSitePhotos,
 } from '../support/mock-accommodations';
 import { DEMO_USER, mockApi } from '../support/mock-api';
+import { DASHBOARD_USER, mockDashboard } from '../support/mock-dashboard';
 import { EXTRAS_MANAGER, mockExtras } from '../support/mock-extras';
 import { SETTINGS_MANAGER, mockSettings } from '../support/mock-settings';
 import { MESSAGES_MANAGER, manyMessages, mockMessages } from '../support/mock-messages';
@@ -533,4 +534,49 @@ test('settings: typing, tabs, variables, live preview, recap and save', async ({
   await expect(page.locator('.save-bar__status')).toHaveText('Aucune modification');
 
   check(await results(page, 'settings'));
+});
+
+test('dashboard: load, indicators, lists, week grid, return to the tab', async ({ page }) => {
+  await page.addInitScript(installObservers);
+  await mockApi(page, DASHBOARD_USER);
+  const dashboard = await mockDashboard(page);
+  await throttle(page);
+  await page.goto('/dashboard', { waitUntil: 'load' });
+  await expect(page.locator('.cell').first()).toBeVisible();
+  await startInteractions(page);
+
+  // Défilement de la page et de la grille de la semaine.
+  await page.mouse.wheel(0, 1200);
+  await page.waitForTimeout(300);
+  await page.locator('.week').evaluate((element) => element.scrollBy({ left: 300 }));
+  await page.waitForTimeout(300);
+  await page.mouse.wheel(0, -1200);
+  // Survol des cases et des lignes.
+  await page.locator('.cell').nth(3).hover();
+  await page.locator('a.arrival').first().hover();
+  // Une fiche, puis retour au tableau de bord (relu).
+  await page.locator('a.arrival').first().click();
+  await expect(page).toHaveURL(/\/reservations\//);
+  await page.goBack();
+  await expect(page.locator('.cell').first()).toBeVisible();
+  // Retour sur l'onglet : relu sans saut de mise en page.
+  const before = dashboard.reads();
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  // Deux minutes plus tard (plus d'une minute depuis la dernière lecture).
+  await page.evaluate(() => {
+    const now = Date.now.bind(Date);
+    Date.now = () => now() + 120_000;
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => 'visible',
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect.poll(() => dashboard.reads()).toBeGreaterThan(before);
+  await expect(page.locator('.cell').first()).toBeVisible();
+
+  check(await results(page, 'dashboard'));
 });

@@ -9,7 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SessionService } from '../../core/auth/session.service';
 import { ApiError, toApiError } from '../../core/http/api-error';
 import { BadgesService } from '../../core/navigation/badges.service';
@@ -103,9 +103,15 @@ export class ReservationDetailPageComponent {
   private readonly badges = inject(BadgesService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   /** Référence de l'adresse (`/reservations/:reference`). */
   readonly reference = input.required<string>();
+  /**
+   * `?action=confirm` (bouton « Confirmer » du tableau de bord) : la fenêtre de confirmation
+   * s'ouvre dès la fiche chargée, si la demande est en attente et la personne peut la gérer.
+   */
+  readonly action = input<string>();
 
   protected readonly ready = signal(false);
   protected readonly reservation = signal<ReservationDetail | null>(null);
@@ -197,6 +203,23 @@ export class ReservationDetailPageComponent {
       this.showLoadError(toApiError(error));
     }
     this.ready.set(true);
+    this.applyAction();
+  }
+
+  /** Action demandée par l'adresse, retirée de l'adresse ensuite (pas de réouverture au retour). */
+  private applyAction(): void {
+    if (untracked(this.action) !== 'confirm') {
+      return;
+    }
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { action: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+    if (this.reservation()?.status === 'PENDING' && this.canManage()) {
+      this.open('confirm');
+    }
   }
 
   private async reload(): Promise<void> {

@@ -1,0 +1,485 @@
+/* Tableau de bord du template (index.html, « TABLEAU DE BORD ») : styles en ligne repris ici. */
+
+:host.dash {
+  gap: 32px;
+}
+
+.dash__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.dash__stale {
+  margin: -16px 0 0;
+  color: #555;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.dash__stale .lnk {
+  margin-left: 6px;
+}
+
+.dash__message {
+  margin: 0;
+  padding: 28px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.dash__error {
+  margin: 0;
+}
+
+/* ── Indicateurs : cases blanches séparées d'un filet gris (fond #dcdcdc, gap 1px). */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(var(--kpis, 4), minmax(0, 1fr));
+  gap: 1px;
+  background: #dcdcdc;
+  border: 1px solid #dcdcdc;
+}
+
+.kpi {
+  background: #fff;
+  padding: 22px 22px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+a.kpi:hover {
+  background: #faf9f7;
+}
+
+.kpi__value {
+  font-size: 52px;
+  line-height: 1;
+  font-variant-numeric: lining-nums;
+}
+
+.kpi__note {
+  color: #555;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* ── Colonnes : « À traiter » à gauche, arrivées et messages à droite. */
+.dash__cols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+  align-items: flex-start;
+}
+
+.dash__main {
+  flex: 3 1 520px;
+  min-width: 0;
+}
+
+.dash__side {
+  flex: 2 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 24px;
+  border-bottom: 1px solid #dcdcdc;
+}
+
+.card__head--wrap {
+  flex-wrap: wrap;
+}
+
+.card__head .lnk {
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ── À traiter */
+.todo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 22px;
+  padding: 18px 24px;
+  border-bottom: 1px solid #f0eeea;
+}
+
+.todo__img {
+  width: 72px;
+  height: 54px;
+  object-fit: cover;
+  display: block;
+  flex: none;
+}
+
+.todo__img--none {
+  background: #f0eeea;
+}
+
+.todo__main {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.todo__client {
+  font-weight: 500;
+}
+
+.todo__ref {
+  color: #757575;
+  font-weight: 300;
+  margin-left: 6px;
+  white-space: nowrap;
+}
+
+.todo__details {
+  color: #757575;
+}
+
+.todo__alert {
+  margin-top: 4px;
+  color: #a3392f;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.todo__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 130px;
+  text-align: right;
+}
+
+.todo__amount {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.todo__received {
+  color: #555;
+  font-size: 14px;
+}
+
+.todo__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.todo__actions .btn {
+  text-decoration: none;
+}
+
+.todo__empty {
+  margin: 0;
+  padding: 36px 24px;
+  color: #757575;
+  text-align: center;
+}
+
+.side__empty {
+  margin: 0;
+  padding: 28px 24px;
+  color: #757575;
+}
+
+/* ── Arrivées de la semaine */
+.arrival {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding: 16px 24px;
+  border-bottom: 1px solid #f0eeea;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Arrivées déjà passées de la semaine : en bas, grisées (choix validé). */
+.arrival.is-past {
+  opacity: 0.55;
+}
+
+.arrival__date {
+  width: 56px;
+  flex: none;
+  text-align: center;
+  border: 1px solid #000;
+  padding: 6px 0 4px;
+  display: flex;
+  flex-direction: column;
+}
+
+.arrival.is-today .arrival__date {
+  background: #000;
+  color: #fff;
+}
+
+.arrival__dow {
+  font-weight: 500;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.arrival__day {
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+.arrival__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.arrival__client {
+  font-weight: 500;
+}
+
+.arrival__tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border: 1px solid #000;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  vertical-align: 2px;
+  white-space: nowrap;
+}
+
+.arrival__details {
+  color: #757575;
+}
+
+.arrival__extra {
+  color: #555;
+  font-size: 14px;
+}
+
+/* ── Messages */
+.message {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px 24px;
+  border-bottom: 1px solid #f0eeea;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.message__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.message__name {
+  font-weight: 500;
+  min-width: 0;
+}
+
+.message__when {
+  color: #555;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.message__excerpt {
+  color: #757575;
+}
+
+/* ── Cette semaine : grille en lecture (choix validé), nom fixé à gauche au défilement. */
+.week {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 8px 0 20px;
+}
+
+.week__inner {
+  min-width: 640px;
+  font-size: 13px;
+  padding: 0 24px;
+}
+
+.week__line {
+  display: grid;
+  grid-template-columns: 170px repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid #f0eeea;
+}
+
+.week__line--head {
+  padding: 8px 0;
+  border-bottom-color: #dcdcdc;
+}
+
+.week__day {
+  text-align: center;
+}
+
+.week__day.is-today {
+  color: #000;
+}
+
+.cal-name {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: #fff;
+  margin-left: -24px;
+  padding-left: 24px;
+  padding-right: 8px;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  box-shadow: 1px 0 0 #f0eeea;
+}
+
+.week__name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 30px;
+  box-sizing: border-box;
+  color: #161616;
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: transform 0.15s;
+}
+
+.cell:hover {
+  transform: scaleY(1.12);
+}
+
+.cell--site {
+  background: #000;
+  border: 1px solid #000;
+}
+
+.cell--wait {
+  background: #fff;
+  border: 1px dashed #000;
+}
+
+.cell--bloc {
+  background: repeating-linear-gradient(135deg, #757575 0 2px, #fff 2px 6px);
+  border: 1px solid #757575;
+}
+
+.cell--free {
+  background: #fff;
+  border: 1px solid #dcdcdc;
+}
+
+.cell--part {
+  background: #e9e6e0;
+  border: 1px solid #c9c4ba;
+}
+
+.cell.is-past {
+  opacity: 0.45;
+}
+
+@media (max-width: 899.98px) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Nombre impair d'indicateurs : le dernier prend toute la largeur (pas de case vide). */
+  .kpis--odd .kpi:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .week__inner {
+    min-width: 470px;
+  }
+
+  .week__line {
+    grid-template-columns: 136px repeat(7, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 419.98px) {
+  .kpi {
+    padding: 18px 16px 16px;
+  }
+
+  .kpi__value {
+    font-size: 40px;
+  }
+
+  .card__head,
+  .todo,
+  .arrival,
+  .message {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .week__inner {
+    padding: 0 16px;
+  }
+
+  .cal-name {
+    margin-left: -16px;
+    padding-left: 16px;
+  }
+
+  .todo__side {
+    align-items: flex-start;
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cell {
+    transition: none;
+  }
+
+  .cell:hover {
+    transform: none;
+  }
+}

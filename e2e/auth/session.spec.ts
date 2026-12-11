@@ -26,10 +26,10 @@ test('two tabs share the session: sign-in, simultaneous reloads, sign-out', asyn
   await other.goto('/login');
   await page.goto('/login');
   await submitLogin(page, SUPERADMIN.email, superadminPassword());
-  await expect(page).toHaveURL(/\/reservations$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
   // L'autre onglet, resté sur la connexion, entre aussi (BroadcastChannel).
-  await expect(other).toHaveURL(/\/reservations$/);
-  await expect(other.getByRole('heading', { name: 'Réservations' })).toBeVisible();
+  await expect(other).toHaveURL(/\/dashboard$/);
+  await expect(other.getByRole('heading', { name: 'Bonjour' })).toBeVisible();
 
   // Deux rechargements en même temps : les rafraîchissements passent l'un après l'autre
   // (navigator.locks), chacun avec le cookie que l'autre vient de renouveler.
