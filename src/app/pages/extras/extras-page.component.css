@@ -1,0 +1,168 @@
+/*
+ * Écran « Services » du template, en deux onglets (Services / Aperçu sur le site) au lieu de la
+ * disposition côte à côte : chaque vue a toute la largeur. Lignes de la liste reprises du template
+ * (nom, « EN · précision », prix sur 120 px, case « En ligne », Modifier / Supprimer) ; ajout dans
+ * le même style : les flèches d'ordre à gauche.
+ */
+.view-tabs {
+  display: flex;
+  gap: 26px;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.load-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.load-error .form-error {
+  margin: 0;
+}
+
+.extras__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.extras__empty {
+  margin: 0;
+  padding: 28px 20px;
+  color: #757575;
+}
+
+.extras__count {
+  margin: 0;
+  color: #757575;
+  font-size: 13px;
+}
+
+.extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #f0eeea;
+  transition:
+    opacity 0.3s,
+    background 0.2s;
+}
+
+.extra:last-child {
+  border-bottom: 0;
+}
+
+.extra.is-hidden {
+  opacity: 0.55;
+}
+
+.extra__order {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+
+/* Flèches d'ordre : boutons carrés 44 px au trait fin, comme les boutons d'outil du template. */
+.extra__arrow {
+  width: 44px;
+  height: 44px;
+  border: 1px solid #dcdcdc;
+  padding: 0;
+  background: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.extra__arrow:hover {
+  border-color: #000;
+}
+
+.extra__arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+  border-color: #dcdcdc;
+}
+
+.extra__arrow svg {
+  stroke: #000;
+  fill: none;
+  stroke-width: 1.4;
+}
+
+.extra__names {
+  flex: 1 1 240px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.extra__fr {
+  font-weight: 500;
+}
+
+.extra__en {
+  color: #555;
+  font-size: 14px;
+}
+
+/* 120 px comme le template, mais la boîte s'élargit pour un long prix au lieu d'en déborder. */
+.extra__price {
+  min-width: 120px;
+  white-space: nowrap;
+}
+
+.extra__online {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.extra__actions {
+  display: flex;
+  gap: 18px;
+  margin-left: auto;
+}
+
+.extra__remove {
+  color: #a3392f;
+}
+
+.removal__text {
+  margin: 0;
+  color: #555;
+  line-height: 24px;
+}
+
+/* Petit écran : le prix passe sous les noms et prend la largeur dont il a besoin. */
+@media (max-width: 479.98px) {
+  .extra {
+    padding: 14px 16px;
+  }
+
+  .extra__price {
+    min-width: 0;
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .extra {
+    transition: none;
+  }
+}

@@ -1,0 +1,29 @@
+<section class="card preview" aria-labelledby="preview-title">
+  <span class="lbl">Aperçu sur le site · Réservation, étape 1</span>
+  <div class="site">
+    <h2 class="site__title" id="preview-title">Services &amp; options</h2>
+    @if (items().length) {
+      <p class="site__hint">
+        Cochez les services souhaités : leur prix s'ajoute à l'estimation de votre séjour.
+      </p>
+      <ul class="svc-list">
+        @for (item of items(); track item.id) {
+          <li class="svc">
+            <span class="svc__box" aria-hidden="true"></span>
+            <span class="svc__txt">
+              <b>{{ item.name }}</b>
+              <small>{{ item.description }}</small>
+            </span>
+            <span class="svc__price">{{ item.price }}</span>
+          </li>
+        }
+      </ul>
+      <p class="site__note">
+        Le transfert est facturé par trajet et par chambre, la voiture avec chauffeur selon les
+        jours utilisés. Les services sur demande sont confirmés par l'hôtel.
+      </p>
+    } @else {
+      <p class="site__empty">Aucun service en ligne : la rubrique n'apparaît pas sur le site.</p>
+    }
+  </div>
+</section>

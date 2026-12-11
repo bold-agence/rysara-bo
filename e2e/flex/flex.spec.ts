@@ -11,7 +11,7 @@
  * L'API est simulée (e2e/support/mock-api.ts). Lancement : `npm run flex`.
  */
 import { Page, expect, test } from '@playwright/test';
-import { LANDSCAPES, overflowingElements, settle, sweep } from '../support/layout';
+import { LANDSCAPES, WIDTHS, overflowingElements, settle, sweep } from '../support/layout';
 import { MockUser, mockApi } from '../support/mock-api';
 import { ALL_PERMISSIONS, demoTeam, mockTeam, summary } from '../support/mock-team';
 import {
@@ -21,6 +21,7 @@ import {
 } from '../support/mock-accommodations';
 import { busyAvailability, mockAvailability } from '../support/mock-availability';
 import { longMessages, mockMessages } from '../support/mock-messages';
+import { longExtras, mockExtras } from '../support/mock-extras';
 import { demoReservations, mockReservations } from '../support/mock-reservations';
 
 /** Personne aux noms très longs (inventée). */
@@ -420,5 +421,113 @@ test('accommodations screens, from 320 to 2560 px', async ({ page }) => {
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.locator('.save-bar__status')).toHaveText('Corrigez les champs signalés.');
   problems.push(...(await sweep(page, 'fiche studio avec erreurs')));
+  expect(problems, problems.join('\n')).toEqual([]);
+});
+
+/**
+ * Lignes où le nom chevauche le prix, à la largeur actuelle. Compare les boîtes des lignes de
+ * texte réelles (getClientRects) des deux côtés : un prix qui déborde de sa boîte compte aussi.
+ */
+function overlappingPrices(
+  page: Page,
+  row: string,
+  name: string,
+  price: string,
+): Promise<string[]> {
+  return page.evaluate(
+    ({ row, name, price }) => {
+      const hits: string[] = [];
+      for (const line of document.querySelectorAll(row)) {
+        const label = line.querySelector(name);
+        const amount = line.querySelector(price);
+        if (!label || !amount) {
+          continue;
+        }
+        const lines = (element: Element) => {
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          return [...range.getClientRects()].filter((box) => box.width > 0);
+        };
+        const prices = lines(amount);
+        const crosses = lines(label).some((box) =>
+          prices.some(
+            (target) =>
+              box.left < target.right - 0.5 &&
+              target.left < box.right - 0.5 &&
+              box.top < target.bottom - 0.5 &&
+              target.top < box.bottom - 0.5,
+          ),
+        );
+        if (crosses) {
+          hits.push(`« ${label.textContent?.trim()} » chevauche « ${amount.textContent?.trim()} »`);
+        }
+      }
+      return hits;
+    },
+    { row, name, price },
+  );
+}
+
+/** Balayage 320 → 2560 px : débordements de l'écran et noms qui chevauchent le prix. */
+async function sweepPrices(
+  page: Page,
+  label: string,
+  selectors: { row: string; name: string; price: string },
+): Promise<string[]> {
+  const problems = await sweep(page, label);
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    await settle(page);
+    for (const hit of await overlappingPrices(
+      page,
+      selectors.row,
+      selectors.name,
+      selectors.price,
+    )) {
+      problems.push(`${label}, ${width} px : ${hit}`);
+    }
+  }
+  return problems;
+}
+
+test('extras screen and its site preview, from 320 to 2560 px, names never over prices', async ({
+  page,
+}) => {
+  await mockApi(page, LONG_USER);
+  await mockExtras(page, longExtras());
+  const problems: string[] = [];
+
+  await open(page, '/extras');
+  await expect(page.locator('.extra').first()).toBeVisible();
+  problems.push(
+    ...(await sweepPrices(page, 'services', {
+      row: '.extra',
+      name: '.extra__names',
+      price: '.extra__price',
+    })),
+  );
+
+  // Aperçu : le cas signalé (« VOITURE AVEC CHAUFFEUR » sur « 25 000 FCFA / jour »).
+  await open(page, '/extras?vue=apercu');
+  await expect(page.locator('.svc').first()).toBeVisible();
+  problems.push(
+    ...(await sweepPrices(page, 'aperçu', {
+      row: '.svc',
+      name: '.svc__txt',
+      price: '.svc__price',
+    })),
+  );
+
+  await open(page, '/extras');
+  await page.getByRole('button', { name: '+ Ajouter un service' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Ajouter le service' }).click();
+  await expect(page.getByRole('dialog').locator('.form-error').first()).toBeVisible();
+  problems.push(...(await sweep(page, 'fenêtre avec erreurs')));
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: /^Supprimer Voiture avec chauffeur/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Supprimer' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Masquer à la place');
+  problems.push(...(await sweep(page, 'suppression refusée')));
   expect(problems, problems.join('\n')).toEqual([]);
 });

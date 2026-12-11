@@ -37,6 +37,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: '/accommodations',
     permissions: ['accommodations.content', 'accommodations.pricing', 'accommodations.visibility'],
   },
+  { label: 'Services', path: '/extras', permissions: ['extras.manage'] },
   {
     label: 'Messages',
     path: '/messages',
