@@ -92,9 +92,9 @@ test('a protected page leads to the login, then back to it (session cookie)', as
     'nothing stored by the back-office',
   ).toEqual([0, 0]);
 
-  // Déjà connecté : la connexion renvoie vers l'accueil (première page du menu, ici l'équipe).
+  // Déjà connecté : la connexion renvoie vers l'accueil (première page du menu, ici les réservations).
   await page.goto('/login');
-  await expect(page).toHaveURL(/\/users$/);
+  await expect(page).toHaveURL(/\/reservations$/);
 
   // Déconnexion depuis la barre latérale.
   await page.getByRole('button', { name: 'Déconnexion' }).click();
@@ -125,7 +125,7 @@ test('« Rester connecté » keeps a 7-day cookie; 404 and 403 pages', async ({ 
   await expect(page.getByRole('heading', { name: 'Page introuvable' })).toBeVisible();
   await expect(page).toHaveTitle('Page introuvable · Back-office Rysara');
   await page.getByRole('link', { name: "Retour à l'accueil" }).click();
-  await expect(page).toHaveURL(/\/users$/);
+  await expect(page).toHaveURL(/\/reservations$/);
 
   await page.goto('/forbidden');
   await expect(page.getByRole('heading', { name: 'Accès refusé' })).toBeVisible();

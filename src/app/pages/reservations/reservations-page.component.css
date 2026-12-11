@@ -1,0 +1,272 @@
+/*
+ * Écran « Réservations » du template : filtres dans l'en-tête, onglets par statut, liste en grille
+ * de 7 colonnes sur grand écran, en cartes sur petit écran (la photo des cartes du template n'est
+ * pas reprise : la liste de l'API n'en donne pas). Ajouts dans le même style : hébergement et
+ * période, pagination numérotée.
+ */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px 20px;
+}
+
+.filters__search {
+  width: 240px;
+  max-width: 100%;
+}
+
+.filters__source {
+  width: 170px;
+  max-width: 100%;
+}
+
+.filters__new {
+  min-height: 44px;
+}
+
+.more-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px 20px;
+  margin-top: -8px;
+}
+
+.more-filters__accommodation {
+  width: 240px;
+  max-width: 100%;
+}
+
+.more-filters__date {
+  width: 170px;
+  max-width: 100%;
+}
+
+.more-filters__clear {
+  min-height: 44px;
+}
+
+.more-filters__error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.status-tabs {
+  display: flex;
+  gap: 26px;
+}
+
+.status-tabs__count {
+  font-weight: 400;
+  letter-spacing: 0;
+  margin-left: 6px;
+}
+
+.bookings {
+  min-width: 0;
+  container-type: inline-size;
+  container-name: bookings;
+}
+
+.bookings[aria-busy='true'] .bookings__list {
+  opacity: 0.6;
+  transition: opacity 0.2s;
+}
+
+.bookings__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bookings__message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 20px;
+}
+
+.bookings__error {
+  margin: 0;
+}
+
+.bookings__empty {
+  margin: 0;
+  padding: 40px 24px;
+  color: #757575;
+  text-align: center;
+}
+
+/* Ligne : grille du template (78px · client · 112px · hébergement · dates · 124px · 104px). */
+.booking {
+  display: grid;
+  grid-template-columns:
+    78px minmax(0, 1.3fr) 112px minmax(0, 1.1fr) minmax(0, 1fr)
+    124px 104px;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 20px;
+  border-bottom: 1px solid #f0eeea;
+  color: inherit;
+  text-decoration: none;
+}
+
+.booking--head {
+  padding-block: 14px;
+  border-bottom-color: #dcdcdc;
+  /* Gris des libellés (.lbl), que `color: inherit` de .booking écraserait. */
+  color: #555;
+}
+
+.bookings__list li:last-child .booking {
+  border-bottom: 0;
+}
+
+.booking__ref {
+  color: #757575;
+}
+
+.booking__client,
+.booking__dates {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.booking__name {
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.booking__small {
+  color: #555;
+  font-size: 14px;
+}
+
+.booking__source {
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.booking__accommodation {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.booking__amount {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Petit écran : cartes du template (référence · provenance et statut, nom, séjour, montant). */
+@container bookings (max-width: 760px) {
+  .booking--head {
+    display: none;
+  }
+
+  .booking {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'ref status'
+      'client client'
+      'acc acc'
+      'dates amount';
+    gap: 2px 8px;
+    padding: 14px;
+  }
+
+  .booking__ref {
+    grid-area: ref;
+    font-weight: 500;
+    font-size: 11.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #161616;
+  }
+
+  .booking__status {
+    grid-area: status;
+  }
+
+  .booking__client {
+    grid-area: client;
+  }
+
+  .booking__name {
+    font-family: 'Bodoni Moda', Didot, Georgia, serif;
+    font-weight: 400;
+    font-size: 18px;
+    line-height: 1.25;
+    text-transform: uppercase;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .booking__source,
+  .booking__client .booking__small {
+    display: none;
+  }
+
+  .booking__accommodation {
+    grid-area: acc;
+    color: #555;
+    font-size: 14px;
+    white-space: normal;
+  }
+
+  .booking__dates {
+    grid-area: dates;
+    flex-direction: row;
+    gap: 6px;
+    color: #555;
+    font-size: 14px;
+  }
+
+  .booking__dates .booking__small {
+    display: none;
+  }
+
+  .booking__amount {
+    grid-area: amount;
+    text-align: right;
+    font-weight: 500;
+    font-size: 13px;
+  }
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 16px 20px;
+  border-top: 1px solid #dcdcdc;
+}
+
+.pager__range {
+  color: #555;
+  font-size: 14px;
+}
+
+.pager__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pager__gap {
+  min-width: 24px;
+  text-align: center;
+  color: #757575;
+}

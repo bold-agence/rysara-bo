@@ -140,8 +140,7 @@ test('without users.manage: no menu entry, screens refused', async () => {
 
 test('superadmin: every box can be granted, actions on every other person', async () => {
   const page = pages.superadmin;
-  await page.goto('/');
-  await expect(page).toHaveURL(/\/users$/);
+  await page.goto('/users');
   await expect(page.getByRole('heading', { level: 1, name: 'Utilisateurs' })).toBeVisible();
   for (const account of Object.values(accounts)) {
     await expect(row(page, account.email)).toBeVisible();

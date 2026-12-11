@@ -14,6 +14,7 @@ import { Page, expect, test } from '@playwright/test';
 import { LANDSCAPES, overflowingElements, settle, sweep } from '../support/layout';
 import { MockUser, mockApi } from '../support/mock-api';
 import { ALL_PERMISSIONS, demoTeam, mockTeam, summary } from '../support/mock-team';
+import { demoReservations, mockReservations } from '../support/mock-reservations';
 
 /** Personne aux noms très longs (inventée). */
 const LONG_USER: MockUser = {
@@ -183,6 +184,73 @@ test('users screens, from 320 to 2560 px', async ({ page }) => {
     await expect(page.getByRole('dialog')).toBeVisible();
     problems.push(...(await sweep(page, `${path} (fenêtre « ${button} »)`)));
   }
+  expect(problems, problems.join('\n')).toEqual([]);
+});
+
+/** Réservations aux noms, adresses et provenances très longs (inventés). */
+function longReservations() {
+  const [first, ...rest] = demoReservations();
+  return [
+    {
+      ...first!,
+      guest: {
+        ...first!.guest,
+        firstName: 'Anne-Sophie-Ndèye-Coumba',
+        lastName: 'Diop-Sall-Mbaye-Thiam-Kane',
+        email: 'anne-sophie.ndeye-coumba.diop-sall-mbaye@tres-long-sous-domaine.example.com',
+        phone: '+221 00 000 00 00 00 00 00',
+      },
+      accommodation: {
+        ...first!.accommodation,
+        nameFr: 'Suite Terrasse Panoramique Océan Atlantique',
+      },
+      amount: 12_345_000,
+      message: 'x'.repeat(300),
+    },
+    ...rest,
+  ];
+}
+
+test('reservations screens, from 320 to 2560 px', async ({ page }) => {
+  await mockApi(page, LONG_USER);
+  await mockReservations(page, longReservations());
+  const problems: string[] = [];
+
+  await open(page, '/reservations?status=PENDING');
+  await expect(page.locator('a.booking').first()).toBeVisible();
+  await page.getByLabel('Rechercher').fill(LONG_EMAIL);
+  await page.getByLabel('Séjours du').fill('2026-12-20');
+  await page.getByLabel('Au', { exact: true }).fill('2026-12-01');
+  await expect(page.locator('#filter-period-error')).toBeVisible();
+  problems.push(...(await sweep(page, 'réservations (filtres, erreur)')));
+  await open(page, '/reservations');
+  await expect(page.locator('a.booking').first()).toBeVisible();
+  problems.push(...(await sweep(page, 'réservations')));
+
+  for (const path of ['/reservations/RY-1000', '/reservations/RY-1003', '/reservations/RY-9999']) {
+    await open(page, path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    problems.push(...(await sweep(page, path)));
+  }
+
+  for (const [path, button] of [
+    ['/reservations/RY-1000', 'Confirmer le séjour'],
+    ['/reservations/RY-1000', 'Refuser'],
+    ['/reservations/RY-1000', 'Modifier les services'],
+    ['/reservations/RY-1000', 'Modifier la réservation'],
+    ['/reservations/RY-1003', 'Annuler le séjour'],
+    ['/reservations', '+ Nouvelle réservation'],
+  ] as const) {
+    await open(page, path);
+    await page.getByRole('button', { name: button, exact: true }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.waitForTimeout(300);
+    problems.push(...(await sweep(page, `${path} (fenêtre « ${button} »)`)));
+  }
+  await open(page, '/reservations');
+  await page.getByRole('button', { name: '+ Nouvelle réservation', exact: true }).click();
+  await page.getByRole('tab', { name: 'Indisponibilité' }).click();
+  problems.push(...(await sweep(page, 'indisponibilité')));
   expect(problems, problems.join('\n')).toEqual([]);
 });
 

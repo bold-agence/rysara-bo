@@ -14,9 +14,11 @@
  * Projets :
  * - auth : connexion, session, mots de passe, invitation, pages d'erreur (`npm run e2e`) ;
  * - users : écran Utilisateurs, matrice des permissions avec de vrais comptes (`npm run e2e`) ;
+ * - reservations : liste, fiche, e-mails au client et actions sur de vraies réservations
+ *   (`npm run e2e`) ;
  * - template-* / bo-* : captures comparées (`npm run visual:reference` puis `npm run visual`) ;
  * - flex : largeurs de 320 à 2560 px, paysage, zoom 200 % (`npm run flex`) ;
- * - perf : fluidité mesurée, processeur ralenti 4 fois (`npm run perf`).
+ * - perf : fluidité mesurée sur tablette, processeur ralenti 2 fois (`npm run perf`).
  */
 // En premier : lecture du .env (une variable du terminal l'emporte).
 import { E2E, TEST_SITE_URL } from './e2e/support/env';
@@ -64,6 +66,11 @@ export default defineConfig({
       testMatch: 'users/**/*.spec.ts',
       use: { baseURL: E2E.boUrl, viewport: VIEWPORTS.desktop },
     },
+    {
+      name: 'reservations',
+      testMatch: 'reservations/**/*.spec.ts',
+      use: { baseURL: E2E.boUrl, viewport: VIEWPORTS.desktop },
+    },
     ...SOURCES.flatMap((source) =>
       VIEWPORT_NAMES.map((viewport) => ({
         name: `${source}-${viewport}`,
@@ -85,7 +92,7 @@ export default defineConfig({
       name: 'perf',
       testMatch: 'perf/**/*.spec.ts',
       // Sans trace : ses captures d'écran en continu retarderaient les images mesurées.
-      use: { baseURL: E2E.boUrl, viewport: VIEWPORTS.mobile, trace: 'off' },
+      use: { baseURL: E2E.boUrl, viewport: VIEWPORTS.tablet, trace: 'off' },
     },
   ],
   webServer: [

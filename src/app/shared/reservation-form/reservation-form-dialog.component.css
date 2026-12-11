@@ -1,0 +1,84 @@
+/*
+ * Fenêtre « Nouvelle réservation » du template : onglets sous le titre, grille de deux colonnes
+ * (une seule sur un écran étroit), aide grise sous le montant.
+ */
+.tabs {
+  display: flex;
+  gap: 28px;
+  margin: -20px -24px 0;
+  padding: 0 24px;
+  border-bottom: 1px solid #dcdcdc;
+}
+
+.tabs .tab {
+  min-height: 50px;
+}
+
+.lookup-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.lookup-error__text {
+  margin: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 22px;
+}
+
+.grid__full,
+.guests {
+  grid-column: 1 / -1;
+}
+
+.guests {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 16px;
+}
+
+.guests__error {
+  grid-column: 1 / -1;
+}
+
+.static {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: #555;
+}
+
+.field__hint {
+  color: #757575;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.field__error {
+  color: #a3392f;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.check .chk {
+  flex: none;
+  margin-top: 5px;
+}
+
+@media (max-width: 560px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

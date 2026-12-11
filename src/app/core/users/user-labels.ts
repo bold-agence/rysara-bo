@@ -1,3 +1,4 @@
+import { SHORT_MONTHS } from '../format/months';
 import { moduleTitle } from './permission-catalog';
 import { SUPERADMIN_ONLY_PERMISSION } from './permission-rules';
 import { CatalogPermission, UserStatus, UserSummary } from './users.model';
@@ -55,21 +56,7 @@ export function accessSummary(
   return modules.slice(0, shown).join(', ') + (rest > 0 ? ` +${rest}` : '');
 }
 
-/** Mois abrégés, comme Intl en français (sans charger Intl : coûteux au premier affichage). */
-const MONTHS = [
-  'janv.',
-  'févr.',
-  'mars',
-  'avr.',
-  'mai',
-  'juin',
-  'juil.',
-  'août',
-  'sept.',
-  'oct.',
-  'nov.',
-  'déc.',
-] as const;
+const MONTHS = SHORT_MONTHS;
 
 /** Jour, mois, année, heures, minutes : à l'heure du navigateur, ou en UTC (`timeZone` 'UTC'). */
 function parts(date: Date, timeZone?: 'UTC') {

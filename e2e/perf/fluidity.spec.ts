@@ -1,7 +1,9 @@
 /**
- * Fluidité mesurée (exigence permanente), sur téléphone (375 × 812), processeur ralenti 4 fois,
- * réseau ralenti (150 ms d'aller-retour, 9 Mbit/s) et cache désactivé, comme un enregistrement
- * Performance de Chrome. Fichiers servis compressés, comme en production.
+ * Fluidité mesurée (exigence permanente), sur tablette (768 × 1024) : le back-office sert à
+ * l'équipe sur ordinateur ou tablette. Processeur ralenti 2 fois, réseau ralenti (150 ms
+ * d'aller-retour, 9 Mbit/s) et cache désactivé, comme un enregistrement Performance de Chrome.
+ * Fichiers servis compressés, comme en production. Le téléphone n'a pas d'exigence de fluidité :
+ * son affichage est vérifié par le balayage des largeurs (`npm run flex`).
  *
  * Vérifié à chaque passage :
  * - chargement : CLS < 0,05 ;
@@ -18,6 +20,11 @@
 import { CDPSession, Page, expect, test } from '@playwright/test';
 import { DEMO_USER, mockApi } from '../support/mock-api';
 import { TEAM_SUPERADMIN, largeTeam, mockTeam } from '../support/mock-team';
+import {
+  RESERVATIONS_MANAGER,
+  manyReservations,
+  mockReservations,
+} from '../support/mock-reservations';
 
 interface Measures {
   lcp: number;
@@ -87,9 +94,12 @@ function installObservers(): void {
   requestAnimationFrame(frame);
 }
 
+/** Ralentissement du processeur (règle du back-office : ordinateur ou tablette). */
+const CPU_SLOWDOWN = 2;
+
 async function throttle(page: Page): Promise<CDPSession> {
   const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOWDOWN });
   await cdp.send('Network.enable');
   await cdp.send('Network.emulateNetworkConditions', {
     offline: false,
@@ -257,4 +267,46 @@ test('users: list of 55 people, boxes, user page, confirmation window', async ({
   await expect(page.getByRole('dialog')).toBeHidden();
 
   check(await results(page, 'users'));
+});
+
+test('reservations: list of 300, tabs, search, fiche, e-mail and entry windows', async ({
+  page,
+}) => {
+  await page.addInitScript(installObservers);
+  await mockApi(page, RESERVATIONS_MANAGER);
+  await mockReservations(page, manyReservations(300));
+  await throttle(page);
+  await page.goto('/reservations', { waitUntil: 'load' });
+  await expect(page.locator('a.booking').first()).toBeVisible();
+  await startInteractions(page);
+
+  await page.getByRole('tab', { name: /À traiter/ }).click();
+  await expect(page).toHaveURL(/status=PENDING/);
+  await page.getByLabel('Rechercher').pressSequentially('Diop', { delay: 40 });
+  await expect(page).toHaveURL(/q=Diop/);
+  await page.getByLabel('Rechercher').fill('');
+  await page.getByRole('button', { name: 'Page 2' }).click();
+  await expect(page).toHaveURL(/page=2/);
+  await page.mouse.wheel(0, 1500);
+  await page.waitForTimeout(300);
+  await page.mouse.wheel(0, -1500);
+  await page.locator('a.booking').first().click();
+  await expect(page.locator('.detail__meta')).toBeVisible();
+  await page.getByRole('button', { name: 'Confirmer le séjour' }).click();
+  await expect(page.locator('#mail-body')).toBeVisible();
+  await page.locator('#mail-body').pressSequentially(' Merci.', { delay: 40 });
+  await page.getByRole('button', { name: 'Annuler', exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.getByRole('link', { name: '← Toutes les réservations' }).click();
+  await expect(page.locator('a.booking').first()).toBeVisible();
+  await page.getByRole('button', { name: /Nouvelle réservation/ }).click();
+  const entry = page.getByRole('dialog');
+  await entry.getByLabel('Hébergement').selectOption({ label: 'Chambre Jardin' });
+  await entry.getByLabel('Nom du client').pressSequentially('Faye', { delay: 40 });
+  await expect(page.locator('#form-amount-hint')).toHaveText(/Estimation :/);
+  await page.getByRole('tab', { name: 'Indisponibilité' }).click();
+  await page.getByRole('button', { name: 'Annuler', exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+
+  check(await results(page, 'reservations'));
 });

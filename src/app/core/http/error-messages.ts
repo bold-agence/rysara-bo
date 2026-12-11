@@ -78,7 +78,7 @@ export const API_ERROR_MESSAGES = {
   INVALID_RESERVATION_STATUS:
     "Cette action n'est pas possible dans l'état actuel de la réservation.",
   STAY_OVER: 'Ce séjour est terminé : il ne peut plus être modifié.',
-  WEBSITE_RESERVATION: 'Une demande venue du site ne peut pas être modifiée ainsi.',
+  WEBSITE_RESERVATION: 'Une demande du site ne se supprime pas : refusez-la ou annulez-la.',
   GUEST_EMAIL_TAKEN: 'Cette adresse e-mail est déjà celle d’un autre client.',
 
   // Messages

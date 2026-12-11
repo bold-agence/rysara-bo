@@ -151,3 +151,44 @@ body {
   font-size: 13px;
   line-height: 20px;
 }
+
+/*
+ * Pastilles de statut des réservations (BADGE du template) : nouvelle (noire), en attente
+ * (pointillés), confirmée, refusée (rouge), annulée (grise). Liste et fiche.
+ */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  font-weight: 500;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.badge--pending {
+  background: #000;
+  color: #fff;
+}
+
+.badge--waiting,
+.badge--confirmed {
+  border: 1px solid #000;
+  color: #000;
+}
+
+.badge--waiting {
+  border-style: dashed;
+}
+
+.badge--declined {
+  border: 1px solid #a3392f;
+  color: #a3392f;
+}
+
+.badge--cancelled {
+  border: 1px solid #dcdcdc;
+  color: #757575;
+}

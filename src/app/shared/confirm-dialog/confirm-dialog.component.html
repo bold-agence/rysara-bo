@@ -1,5 +1,6 @@
 <dialog
   class="dialog"
+  [class.dialog--wide]="wide()"
   [attr.aria-labelledby]="dialogId() + '-title'"
   (cancel)="onCancel($event)"
   #dialog

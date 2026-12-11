@@ -1,0 +1,568 @@
+@if (ready()) {
+  @if (view(); as d) {
+    <div class="topbar">
+      <a class="lnk" routerLink="/reservations" [queryParams]="listParams()"
+        >← Toutes les réservations</a
+      >
+      @if (position(); as position) {
+        <div class="topbar__nav">
+          <span class="topbar__position">{{ position.label }}</span>
+          @if (position.previous; as previous) {
+            <a
+              class="btn btn-o btn-sm topbar__step"
+              aria-label="Réservation précédente"
+              [routerLink]="['/reservations', previous]"
+            >
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 14 14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.3"
+                aria-hidden="true"
+              >
+                <path d="M9 1 3 7l6 6"></path>
+              </svg>
+            </a>
+          } @else {
+            <span class="btn btn-o btn-sm topbar__step is-off" aria-hidden="true">
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 14 14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.3"
+              >
+                <path d="M9 1 3 7l6 6"></path>
+              </svg>
+            </span>
+          }
+          @if (position.next; as next) {
+            <a
+              class="btn btn-o btn-sm topbar__step"
+              aria-label="Réservation suivante"
+              [routerLink]="['/reservations', next]"
+            >
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 14 14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.3"
+                aria-hidden="true"
+              >
+                <path d="m5 1 6 6-6 6"></path>
+              </svg>
+            </a>
+          } @else {
+            <span class="btn btn-o btn-sm topbar__step is-off" aria-hidden="true">
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 14 14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.3"
+              >
+                <path d="m5 1 6 6-6 6"></path>
+              </svg>
+            </span>
+          }
+        </div>
+      }
+    </div>
+
+    @if (panelError(); as message) {
+      <p class="form-error banner" role="alert">{{ message }}</p>
+    }
+    @if (notice(); as message) {
+      <p class="banner banner--notice" role="status">{{ message }}</p>
+    }
+
+    <div class="columns">
+      <section class="card main-column detail" aria-labelledby="detail-title">
+        <div class="detail__head">
+          <div class="detail__meta">
+            <span class="lbl">{{ d.reference }} · {{ d.received }}</span>
+            <span [class]="d.statusClass">{{ d.status }}</span>
+          </div>
+          <h1 class="serif detail__client" id="detail-title">{{ d.client }}</h1>
+          <div class="detail__contact">
+            @if (d.email; as email) {
+              <a class="detail__link" [href]="'mailto:' + email">{{ email }}</a>
+            }
+            @if (d.phoneLink; as link) {
+              <a class="detail__link" [href]="link">{{ d.phone }}</a>
+            }
+            <span class="detail__origin">{{ d.origin }}</span>
+          </div>
+        </div>
+
+        @if (d.conflict; as conflict) {
+          <div class="detail__conflict" role="alert">{{ conflict }}</div>
+        }
+
+        <dl class="detail__stay">
+          <div class="detail__fact">
+            <dt class="lbl">Hébergement</dt>
+            <dd>{{ d.accommodation }}</dd>
+          </div>
+          <div class="detail__fact">
+            <dt class="lbl">Séjour</dt>
+            <dd>{{ d.nights }}</dd>
+          </div>
+          <div class="detail__fact">
+            <dt class="lbl">Arrivée</dt>
+            <dd>{{ d.checkIn }}</dd>
+          </div>
+          <div class="detail__fact">
+            <dt class="lbl">Départ</dt>
+            <dd>{{ d.checkOut }}</dd>
+          </div>
+          <div class="detail__fact">
+            <dt class="lbl">Invités</dt>
+            <dd>{{ d.guests }}</dd>
+          </div>
+          <div class="detail__fact">
+            <dt class="lbl">Heure d'arrivée</dt>
+            <dd>{{ d.arrivalTime }}</dd>
+          </div>
+          <div class="detail__fact">
+            <dt class="lbl">Langue des e-mails</dt>
+            <dd>{{ d.language }}</dd>
+          </div>
+        </dl>
+
+        <div class="detail__money">
+          <div class="detail__extras">
+            <div class="detail__extras-head">
+              <h2 class="lbl detail__subtitle">Services</h2>
+              @if (canManage() && d.canUpdate && !extrasLocked()) {
+                <button type="button" class="lnk" (click)="open('extras')">
+                  Modifier les services
+                </button>
+              }
+            </div>
+            @if (canManage() && d.canUpdate && extrasLocked()) {
+              <p class="muted detail__small">
+                Un service de cette réservation n'existe plus : ses services ne se modifient pas
+                ici.
+              </p>
+            }
+            @if (d.extras.length) {
+              <ul class="lines">
+                @for (line of d.extras; track $index) {
+                  <li class="line">
+                    <span class="line__name">
+                      {{ line.name }}
+                      <span class="line__detail">{{ line.detail }}</span>
+                    </span>
+                    <span class="line__amount">{{ line.amount }}</span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="muted">Aucun</p>
+            }
+          </div>
+          <div class="detail__total">
+            <span class="lbl">Montant</span>
+            <span class="serif detail__amount">{{ d.amount }}</span>
+            @if (d.amountNote; as note) {
+              <span class="detail__amount-note">{{ note }}</span>
+            }
+            @if (d.calculated; as calculated) {
+              <span class="detail__amount-note">{{ calculated }}</span>
+            }
+          </div>
+        </div>
+
+        <div class="detail__message">
+          <h2 class="lbl detail__subtitle">Demandes particulières</h2>
+          <p class="detail__text">{{ d.message ?? '—' }}</p>
+        </div>
+      </section>
+
+      <div class="side">
+        <section class="card decision" aria-labelledby="decision-title">
+          <h2 class="h2" id="decision-title">{{ d.actionTitle }}</h2>
+          @if (!canManage()) {
+            <p class="decision__text">
+              {{ d.mode === 'done' ? d.doneText : 'En attente de réponse.' }}
+            </p>
+            <p class="muted decision__small">
+              Lecture seule : il faut la permission « Gérer les réservations » pour agir.
+            </p>
+          } @else {
+            @switch (d.mode) {
+              @case ('site-new') {
+                <div class="decision__buttons">
+                  <button type="button" class="btn" (click)="open('confirm')">
+                    Confirmer le séjour
+                  </button>
+                  <button type="button" class="btn btn-o" (click)="open('decline')">Refuser</button>
+                </div>
+                <p class="muted decision__small">
+                  Vous relisez l'e-mail avant l'envoi (en {{ d.languageName }}). Confirmer bloque
+                  ces dates dans les disponibilités.
+                </p>
+              }
+              @case ('manual-new') {
+                <p class="decision__text">
+                  Réservation en attente : confirmez quand le client a validé. Confirmer bloque ces
+                  dates dans les disponibilités.
+                </p>
+                <div class="decision__buttons">
+                  <button type="button" class="btn" (click)="open('confirm')">Confirmer</button>
+                  <button type="button" class="btn btn-o" (click)="open('cancel')">Annuler</button>
+                </div>
+              }
+              @default {
+                <p class="decision__text">{{ d.doneText }}</p>
+                <div class="decision__buttons decision__buttons--small">
+                  @if (d.canCancel) {
+                    <button type="button" class="btn btn-o btn-sm" (click)="open('cancel')">
+                      Annuler le séjour
+                    </button>
+                  }
+                  @if (d.canReset) {
+                    <button type="button" class="btn btn-o btn-sm" (click)="open('reset')">
+                      {{ d.resetLabel }}
+                    </button>
+                  }
+                  @if (d.email; as email) {
+                    <a class="btn btn-o btn-sm" [href]="'mailto:' + email">Écrire au client</a>
+                  }
+                </div>
+              }
+            }
+            @if (d.unavailable; as reason) {
+              <p class="muted decision__small decision__why">{{ reason }}</p>
+            }
+            @if (d.canUpdate || d.canRemove) {
+              <div class="decision__links">
+                @if (d.canUpdate) {
+                  <button type="button" class="lnk" (click)="open('edit')">
+                    Modifier la réservation
+                  </button>
+                }
+                @if (d.canRemove) {
+                  <button type="button" class="lnk decision__remove" (click)="open('remove')">
+                    Supprimer
+                  </button>
+                }
+              </div>
+            }
+          }
+        </section>
+
+        <section class="card note" aria-labelledby="note-title">
+          <h2 class="lbl note__title" id="note-title">
+            Note interne (visible seulement par l'équipe)
+          </h2>
+          @if (canManage()) {
+            <textarea
+              id="note"
+              class="in"
+              rows="3"
+              aria-labelledby="note-title"
+              placeholder="Ex. : rappelée le 10/11, attend la confirmation de son vol"
+              maxlength="2000"
+              [value]="noteDraft()"
+              [attr.aria-invalid]="!!noteError()"
+              [attr.aria-describedby]="noteError() ? 'note-error' : null"
+              (input)="noteDraft.set($any($event.target).value)"
+            ></textarea>
+            @if (noteError(); as message) {
+              <p class="form-error note__error" id="note-error" role="alert">{{ message }}</p>
+            }
+            <button
+              type="button"
+              class="btn btn-o btn-sm note__save"
+              [disabled]="!noteDirty() || noteSaving()"
+              [attr.aria-busy]="noteSaving()"
+              (click)="saveNote()"
+            >
+              Enregistrer la note
+            </button>
+          } @else {
+            <p class="detail__text">{{ reservation()?.internalNote || 'Aucune note.' }}</p>
+          }
+        </section>
+      </div>
+    </div>
+
+    @switch (dialog()) {
+      @case ('confirm') {
+        <ry-confirm-dialog
+          dialogId="confirm-dialog"
+          [open]="true"
+          [wide]="true"
+          [kicker]="'E-mail au client · ' + d.languageName"
+          [heading]="'Confirmer le séjour de ' + d.client"
+          [confirmLabel]="confirmLabel('confirm')"
+          [pending]="dialogPending() || previewPending() || !preview()"
+          [error]="dialogError() ?? previewError()"
+          (confirmed)="run()"
+          (dismissed)="close()"
+        >
+          <ng-container *ngTemplateOutlet="mail" />
+        </ry-confirm-dialog>
+      }
+      @case ('decline') {
+        <ry-confirm-dialog
+          dialogId="decline-dialog"
+          [open]="true"
+          [wide]="true"
+          [kicker]="'E-mail au client · ' + d.languageName"
+          [heading]="'Refuser la demande de ' + d.client"
+          [confirmLabel]="confirmLabel('decline')"
+          [pending]="dialogPending() || previewPending() || !preview()"
+          [error]="dialogError() ?? previewError()"
+          (confirmed)="run()"
+          (dismissed)="close()"
+        >
+          <label class="field" for="decline-reason">
+            <span class="lbl">Motif</span>
+            <select
+              id="decline-reason"
+              class="in"
+              data-dialog-focus
+              [disabled]="previewPending() || dialogPending()"
+              (change)="changeReason($any($event.target).value)"
+            >
+              @for (reason of declineReasons; track reason.value) {
+                <option [value]="reason.value" [selected]="reason.value === declineReason()">
+                  {{ reason.label }}
+                </option>
+              }
+            </select>
+          </label>
+          <ng-container *ngTemplateOutlet="mail" />
+        </ry-confirm-dialog>
+      }
+      @case ('cancel') {
+        <ry-confirm-dialog
+          dialogId="cancel-dialog"
+          kicker="Réservation"
+          confirmLabel="Annuler le séjour"
+          [open]="true"
+          [heading]="'Annuler le séjour de ' + d.client + ' ?'"
+          [pending]="dialogPending()"
+          [error]="dialogError()"
+          (confirmed)="run()"
+          (dismissed)="close()"
+        >
+          <p class="dialog__text">
+            Les dates redeviennent libres dans les disponibilités. Le client n'est pas prévenu par
+            e-mail.
+          </p>
+        </ry-confirm-dialog>
+      }
+      @case ('reset') {
+        <ry-confirm-dialog
+          dialogId="reset-dialog"
+          kicker="Réservation"
+          [confirmLabel]="d.resetLabel"
+          [open]="true"
+          [heading]="d.resetLabel + ' ?'"
+          [pending]="dialogPending()"
+          [error]="dialogError()"
+          (confirmed)="run()"
+          (dismissed)="close()"
+        >
+          <p class="dialog__text">
+            La réservation repasse « à traiter » : elle ne bloque plus de chambre tant qu'elle n'est
+            pas de nouveau confirmée. Aucun e-mail n'est envoyé.
+          </p>
+        </ry-confirm-dialog>
+      }
+      @case ('remove') {
+        <ry-confirm-dialog
+          dialogId="remove-dialog"
+          kicker="Réservation"
+          confirmLabel="Supprimer définitivement"
+          [open]="true"
+          [heading]="'Supprimer la réservation ' + d.reference + ' ?'"
+          [pending]="dialogPending()"
+          [error]="dialogError()"
+          (confirmed)="run()"
+          (dismissed)="close()"
+        >
+          <p class="dialog__text">
+            La réservation est supprimée définitivement et ses dates sont libérées. Cette action ne
+            peut pas être annulée.
+          </p>
+        </ry-confirm-dialog>
+      }
+      @case ('extras') {
+        <ry-confirm-dialog
+          dialogId="extras-dialog"
+          kicker="Réservation"
+          heading="Services"
+          confirmLabel="Enregistrer les services"
+          [open]="true"
+          [wide]="true"
+          [pending]="dialogPending() || previewPending() || !extraChoices()"
+          [error]="dialogError()"
+          (confirmed)="run()"
+          (dismissed)="close()"
+        >
+          @if (extraChoices(); as choices) {
+            @if (choices.length) {
+              <fieldset class="extras">
+                <legend class="sr-only">Services de la réservation</legend>
+                @for (option of choices; track option.code) {
+                  <div class="extra">
+                    <label class="extra__label" [for]="'extra-' + option.code">
+                      <input
+                        class="chk"
+                        type="checkbox"
+                        [id]="'extra-' + option.code"
+                        [checked]="extrasDraft().selected.has(option.code)"
+                        [attr.data-dialog-focus]="$first ? '' : null"
+                        (change)="toggleExtra(option, $any($event.target).checked)"
+                      />
+                      <span class="extra__text">
+                        <span>{{ option.name }}{{ option.offline ? ' (hors ligne)' : '' }}</span>
+                        <span class="extra__price">{{ option.price }}</span>
+                      </span>
+                    </label>
+                    @if (option.billing === 'PER_DAY' && extrasDraft().selected.has(option.code)) {
+                      <label class="extra__days" [for]="'extra-days-' + option.code">
+                        <span class="lbl">Jours</span>
+                        <input
+                          class="in"
+                          type="text"
+                          inputmode="numeric"
+                          placeholder="Inconnu"
+                          [id]="'extra-days-' + option.code"
+                          [value]="extrasDraft().days[option.code] ?? ''"
+                          [attr.aria-invalid]="!!extraErrors()[option.code]"
+                          [attr.aria-describedby]="
+                            extraErrors()[option.code] ? 'extra-error-' + option.code : null
+                          "
+                          (input)="setDays(option.code, $any($event.target).value)"
+                        />
+                      </label>
+                    }
+                    @if (extraErrors()[option.code]; as message) {
+                      <span class="field__error extra__error" [id]="'extra-error-' + option.code">{{
+                        message
+                      }}</span>
+                    }
+                  </div>
+                }
+              </fieldset>
+            } @else {
+              <p class="dialog__text">Aucun service en ligne.</p>
+            }
+            <p class="muted dialog__small">
+              Le montant de chaque service est calculé par l'API à l'enregistrement.
+            </p>
+            @if (reservation()?.status === 'CONFIRMED' && d.email) {
+              <label class="check" for="extras-send-email">
+                <input
+                  id="extras-send-email"
+                  class="chk"
+                  type="checkbox"
+                  [checked]="extrasSendEmail()"
+                  (change)="extrasSendEmail.set($any($event.target).checked)"
+                />
+                <span>Envoyer la confirmation mise à jour au client</span>
+              </label>
+            }
+          } @else if (!dialogError()) {
+            <p class="dialog__text" aria-live="polite">Chargement des services…</p>
+          }
+        </ry-confirm-dialog>
+      }
+      @case ('edit') {
+        <ry-reservation-form-dialog
+          [reservation]="reservation()"
+          (saved)="edited($event)"
+          (dismissed)="close()"
+        />
+      }
+    }
+
+    <ng-template #mail>
+      @if (preview(); as mail) {
+        <div class="field">
+          <span class="lbl">À</span>
+          <span class="mail__to">{{ mail.to ?? "Pas d'adresse e-mail" }}</span>
+        </div>
+        @if (mail.canSend) {
+          <label class="check" for="mail-send">
+            <input
+              id="mail-send"
+              class="chk"
+              type="checkbox"
+              [checked]="sendEmail()"
+              [attr.data-dialog-focus]="dialog() === 'confirm' ? '' : null"
+              (change)="sendEmail.set($any($event.target).checked)"
+            />
+            <span>Envoyer l'e-mail au client</span>
+          </label>
+          @if (sendError(); as message) {
+            <span class="field__error" id="mail-send-error">{{ message }}</span>
+          }
+        } @else {
+          <p class="muted">Le client n'a pas d'adresse e-mail : aucun e-mail ne partira.</p>
+        }
+        @if (sendEmail()) {
+          <label class="field" for="mail-subject">
+            <span class="lbl">Objet</span>
+            <input
+              id="mail-subject"
+              class="in"
+              type="text"
+              [class.bad]="subjectError()"
+              [value]="subject()"
+              [attr.aria-invalid]="!!subjectError()"
+              [attr.aria-describedby]="subjectError() ? 'mail-subject-error' : null"
+              (input)="subject.set($any($event.target).value)"
+            />
+            @if (subjectError(); as message) {
+              <span class="field__error" id="mail-subject-error">{{ message }}</span>
+            }
+          </label>
+          <label class="field" for="mail-body">
+            <span class="lbl">Message</span>
+            <textarea
+              id="mail-body"
+              class="in mail__body"
+              rows="15"
+              [class.bad]="bodyError()"
+              [value]="body()"
+              [attr.aria-invalid]="!!bodyError()"
+              [attr.aria-describedby]="bodyError() ? 'mail-body-error' : null"
+              (input)="body.set($any($event.target).value)"
+            ></textarea>
+            @if (bodyError(); as message) {
+              <span class="field__error" id="mail-body-error">{{ message }}</span>
+            }
+          </label>
+        }
+      } @else if (!previewError()) {
+        <p class="dialog__text" aria-live="polite">Préparation de l'e-mail…</p>
+      }
+    </ng-template>
+  } @else {
+    <ry-page-header
+      label="Réservations"
+      [heading]="notFound() ? 'Réservation introuvable' : 'Réservation'"
+    >
+      <a class="lnk" routerLink="/reservations">Toutes les réservations</a>
+    </ry-page-header>
+    @if (notFound()) {
+      <p class="muted">Cette réservation n'existe pas, ou elle a été supprimée.</p>
+    } @else {
+      <p class="form-error detail__error" role="alert">{{ loadError() }}</p>
+      <button type="button" class="btn btn-o detail__retry" (click)="load()">Réessayer</button>
+    }
+  }
+}

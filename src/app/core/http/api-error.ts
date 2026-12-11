@@ -12,6 +12,7 @@ import {
  * Erreur d'un appel à l'API, lue dans la réponse `{ statusCode, code, message, errors? }`.
  * - `code` : code stable de l'API, `NETWORK_ERROR` si l'API n'a pas répondu, `UNKNOWN_ERROR` sinon ;
  * - `fields` : codes d'erreur par champ (réponse VALIDATION_FAILED), ex. `{ email: 'INVALID_EMAIL' }` ;
+ * - `conflicts` : les nuits en cause d'un refus « tout ou rien » (NOT_ENOUGH_ROOMS…) ;
  * - `message` : la phrase française à afficher.
  */
 export class ApiError extends Error {
@@ -19,6 +20,7 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: ApiErrorCode | 'NETWORK_ERROR' | 'UNKNOWN_ERROR',
     readonly fields: Readonly<Record<string, string>> = {},
+    readonly conflicts: readonly Readonly<Record<string, string | number>>[] = [],
   ) {
     super(messageOf(code));
     this.name = 'ApiError';
@@ -56,11 +58,12 @@ export function toApiError(error: unknown): ApiError {
   if (typeof body !== 'object' || body === null) {
     return new ApiError(error.status, 'UNKNOWN_ERROR');
   }
-  const { code, errors } = body as Record<string, unknown>;
+  const { code, errors, conflicts } = body as Record<string, unknown>;
   return new ApiError(
     error.status,
     isApiErrorCode(code) ? code : 'UNKNOWN_ERROR',
     readFieldErrors(errors),
+    readConflicts(conflicts),
   );
 }
 
@@ -75,4 +78,14 @@ function readFieldErrors(errors: unknown): Record<string, string> {
     }
   }
   return fields;
+}
+
+function readConflicts(conflicts: unknown): Record<string, string | number>[] {
+  if (!Array.isArray(conflicts)) {
+    return [];
+  }
+  return conflicts.filter(
+    (conflict): conflict is Record<string, string | number> =>
+      typeof conflict === 'object' && conflict !== null,
+  );
 }

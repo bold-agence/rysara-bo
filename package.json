@@ -9,7 +9,7 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "test:scripts": "node --test \"scripts/**/*.test.mjs\"",
-    "e2e": "ng build && playwright test --project=auth --project=users",
+    "e2e": "ng build && playwright test --project=auth --project=users --project=reservations",
     "visual:reference": "playwright test --project=\"template-*\" --update-snapshots",
     "visual": "ng build && playwright test --project=\"bo-*\"",
     "flex": "ng build && playwright test --project=flex",

@@ -67,11 +67,11 @@ n'en a besoin d'aucun.
 | `npm run format:check`     | Vérifie la mise en forme sans rien modifier                               |
 | `npm run check:secrets`    | Cherche des secrets dans tout le dépôt (secretlint)                       |
 | `npm run check:hardcoded`  | Cherche des adresses, domaines, ports et e-mails réels écrits en dur      |
-| `npm run e2e`              | Build, puis parcours de bout en bout (connexion, session, équipe)         |
+| `npm run e2e`              | Build, puis parcours de bout en bout (connexion, équipe, réservations)    |
 | `npm run visual:reference` | Photographie le template (références des captures, non versionnées)       |
 | `npm run visual`           | Build, puis captures du back-office comparées au template                 |
 | `npm run flex`             | Build, puis balayage des largeurs de 320 à 2560 px                        |
-| `npm run perf`             | Build, puis mesures de fluidité (processeur ralenti 4 fois)               |
+| `npm run perf`             | Build, puis mesures de fluidité (tablette, processeur ralenti 2 fois)     |
 
 ## Architecture
 
@@ -229,13 +229,19 @@ nouvelle configuration est prise tout de suite) ; les fichiers dont le nom conti
     (ancien lien refusé), permissions accordées et retirées (cases grisées selon les droits de
     chacun), refus de l'API pris en compte, désactivation (sessions fermées), réactivation,
     suppression et transfert du rôle de superadmin.
+    Réservations (projet `reservations`) : lien de l'e-mail « Nouvelle demande » vers la fiche,
+    liste (onglets, recherche et filtres gardés dans l'adresse, pastille du menu), confirmation et
+    refus avec l'e-mail relu et modifié (lu dans Mailpit), annulation sans e-mail, remise en
+    attente, suppression, saisie avec estimation, modification, indisponibilité, lecture seule.
+    `GET /admin/accommodations/options` y est simulé tant que rysara-api ne l'a pas.
   - `npm run visual:reference` puis `npm run visual` : captures comparées au template en
     3 tailles d'écran (connexion, erreur de connexion, parties communes de la coquille, en-tête et
-    styles de la liste des utilisateurs). Les écrans
+    styles des listes des utilisateurs et des réservations). Les écrans
     sans équivalent dans le template sont photographiés dans `e2e/visual/__screenshots__/screens/`.
   - `npm run flex` : aucune sortie d'écran de 320 à 1920 px (tous les 40 px) et à 2560 px, en
     paysage et au zoom 200 %, avec des noms et adresses très longs.
-  - `npm run perf` : sur téléphone, processeur ralenti 4 fois, réseau ralenti, cache désactivé :
+  - `npm run perf` : sur tablette (le back-office sert sur ordinateur ou tablette), processeur
+    ralenti 2 fois, réseau ralenti, cache désactivé :
     CLS < 0,05, chaque interaction < 200 ms, aucune tâche > 100 ms ni image > 100 ms pendant les
     interactions ; LCP et tâches du chargement relevés et affichés.
   - **Lighthouse mobile** (Performance ≥ 90, mesurée sur la connexion et, tant que le tableau de

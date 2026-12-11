@@ -80,6 +80,10 @@ describe('routes', () => {
   it('refuses the users screens without users.manage', async () => {
     const harness = await start(true, testUser({ permissions: ['reservations.view'] }));
     await harness.navigateByUrl('/users/7');
+    // Le menu montre Réservations, donc sa pastille est demandée.
+    TestBed.inject(HttpTestingController)
+      .expectOne('/admin/badges')
+      .flush({ pendingReservations: 0 });
     expect(harness.routeNativeElement?.textContent).toContain('Accès refusé');
   });
 

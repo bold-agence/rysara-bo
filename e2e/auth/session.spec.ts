@@ -26,10 +26,10 @@ test('two tabs share the session: sign-in, simultaneous reloads, sign-out', asyn
   await other.goto('/login');
   await page.goto('/login');
   await submitLogin(page, SUPERADMIN.email, superadminPassword());
-  await expect(page).toHaveURL(/\/users$/);
+  await expect(page).toHaveURL(/\/reservations$/);
   // L'autre onglet, resté sur la connexion, entre aussi (BroadcastChannel).
-  await expect(other).toHaveURL(/\/users$/);
-  await expect(other.getByRole('heading', { name: 'Utilisateurs' })).toBeVisible();
+  await expect(other).toHaveURL(/\/reservations$/);
+  await expect(other.getByRole('heading', { name: 'Réservations' })).toBeVisible();
 
   // Deux rechargements en même temps : les rafraîchissements passent l'un après l'autre
   // (navigator.locks), chacun avec le cookie que l'autre vient de renouveler.
@@ -46,8 +46,8 @@ test('two tabs share the session: sign-in, simultaneous reloads, sign-out', asyn
     }
   });
   await Promise.all([page.reload(), other.reload()]);
-  await expect(page.getByRole('heading', { name: 'Utilisateurs' })).toBeVisible();
-  await expect(other.getByRole('heading', { name: 'Utilisateurs' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Réservations' })).toBeVisible();
+  await expect(other.getByRole('heading', { name: 'Réservations' })).toBeVisible();
   expect(refreshes).toHaveLength(2);
   const [first, second] = refreshes.sort((a, b) => a.start - b.start);
   expect(first!.response.status()).toBe(200);
