@@ -1,16 +1,22 @@
 import { TEST_ACCOMMODATIONS, testDetail } from '../../testing/reservations-fakes';
 import {
+  MAX_GUESTS,
+  MAX_ROOMS,
   ReservationFormValue,
+  amountText,
   blockRequest,
   createRequest,
   formErrors,
   formFieldOf,
   formValueOf,
   hasChanges,
+  limitErrors,
   nextDay,
+  numberChoices,
   parseAmount,
   quoteRequestOf,
   reservationForm,
+  stayLimits,
   todayInDakar,
   updateRequest,
 } from './reservation-form';
@@ -221,5 +227,49 @@ describe('reservation form', () => {
     expect(todayInDakar(new Date('2026-12-10T23:30:00Z'))).toBe('2026-12-10');
     expect(nextDay('2026-12-31')).toBe('2027-01-01');
     expect(nextDay('2028-02-28')).toBe('2028-02-29');
+  });
+
+  describe('limits of the chosen accommodation', () => {
+    const room = { stock: 4, maxAdults: 2, maxChildren: 1 };
+    const studio = { stock: 1, maxAdults: 2, maxChildren: 0 };
+
+    it('reads the stock and the capacities per room', () => {
+      expect(stayLimits(room, 1)).toEqual({ rooms: 4, adults: 2, children: 1 });
+      expect(stayLimits(room, 3)).toEqual({ rooms: 4, adults: 6, children: 3 });
+      // Plus de chambres que le stock : capacité de ce que l'hébergement peut donner.
+      expect(stayLimits(studio, 3)).toEqual({ rooms: 1, adults: 2, children: 0 });
+      expect(stayLimits(undefined, 2)).toEqual({
+        rooms: MAX_ROOMS,
+        adults: MAX_GUESTS,
+        children: MAX_GUESTS,
+      });
+    });
+
+    it('builds the choices, with the current value of an older reservation', () => {
+      expect(numberChoices(1, 3, 2)).toEqual([1, 2, 3]);
+      expect(numberChoices(0, 0, 0)).toEqual([0]);
+      expect(numberChoices(1, 2, 5)).toEqual([1, 2, 5]);
+    });
+
+    it('explains the values above the limits, in French', () => {
+      const limits = stayLimits(studio, 1);
+      expect(
+        limitErrors({ kind: 'reservation', roomCount: 2, adults: 3, children: 1 }, limits),
+      ).toEqual({
+        roomCount: 'Au plus 1 chambre pour cet hébergement.',
+        adults: 'Au plus 2 adultes pour ces chambres.',
+        children: "Pas d'enfant dans cet hébergement.",
+      });
+      expect(limitErrors({ kind: 'block', roomCount: 1, adults: 9, children: 9 }, limits)).toEqual(
+        {},
+      );
+    });
+
+    it('writes the amount of the quote like the other amounts', () => {
+      expect(amountText(150000)).toBe('150\u00a0000');
+      expect(amountText(1250000)).toBe('1\u00a0250\u00a0000');
+      expect(amountText(900)).toBe('900');
+      expect(parseAmount(amountText(1250000))).toBe(1250000);
+    });
   });
 });

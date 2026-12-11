@@ -1,5 +1,8 @@
 <ry-page-header label="Calendrier des hébergements" heading="Disponibilités">
   <div class="bk-nav">
+    <button type="button" class="lnk bk-today" [class.is-hidden]="isToday()" (click)="goToday()">
+      Aujourd'hui
+    </button>
     <button
       type="button"
       class="btn btn-o bk-arrow"
@@ -36,9 +39,6 @@
       >
         <path d="m5 1 6 6-6 6"></path>
       </svg>
-    </button>
-    <button type="button" class="lnk bk-today" [class.is-hidden]="isToday()" (click)="goToday()">
-      Aujourd'hui
     </button>
   </div>
 </ry-page-header>
@@ -281,8 +281,6 @@
   } @else {
     <ry-reservation-form-dialog
       [preset]="state.preset"
-      [allowBlock]="rights().edit"
-      [allowReservation]="rights().createReservation"
       (saved)="formSaved($event)"
       (dismissed)="form.set(null)"
     />

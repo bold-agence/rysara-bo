@@ -136,6 +136,52 @@
   }
 }
 
+/* Image absente du site : dit sur la case (sinon son texte alternatif sur fond gris). */
+.ph__broken {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  color: #555;
+  font-size: 12px;
+  text-align: center;
+}
+
+/* Case « Ajouter » du template (bordure pointillée), grisée en attendant l'envoi de photos. */
+.ph--add {
+  border: 1px dashed #b5b5b5;
+  background: transparent;
+  color: #757575;
+  font: inherit;
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  text-align: center;
+  cursor: not-allowed;
+}
+
+.ph--add svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+}
+
+.ph__soon {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: none;
+  font-weight: 400;
+}
+
 .ph-none {
   margin: 0;
   color: #757575;

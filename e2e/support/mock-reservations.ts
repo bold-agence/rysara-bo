@@ -15,6 +15,9 @@ export const MOCK_ACCOMMODATIONS = [
     nameFr: 'Chambre Jardin',
     nameEn: 'Garden Room',
     isPublished: true,
+    stock: 4,
+    maxAdults: 2,
+    maxChildren: 1,
   },
   {
     id: 2,
@@ -22,6 +25,9 @@ export const MOCK_ACCOMMODATIONS = [
     nameFr: 'Suite Terrasse',
     nameEn: 'Terrace Suite',
     isPublished: true,
+    stock: 1,
+    maxAdults: 3,
+    maxChildren: 0,
   },
   {
     id: 3,
@@ -29,6 +35,9 @@ export const MOCK_ACCOMMODATIONS = [
     nameFr: 'Studio Patio',
     nameEn: 'Patio Studio',
     isPublished: true,
+    stock: 1,
+    maxAdults: 2,
+    maxChildren: 0,
   },
   {
     id: 4,
@@ -36,6 +45,9 @@ export const MOCK_ACCOMMODATIONS = [
     nameFr: 'Bungalow ancien',
     nameEn: 'Old bungalow',
     isPublished: false,
+    stock: 2,
+    maxAdults: 2,
+    maxChildren: 2,
   },
 ];
 
@@ -405,12 +417,17 @@ export async function mockReservations(
       return json(
         route,
         200,
-        MOCK_ACCOMMODATIONS.map(({ id, slug, nameFr, isPublished }) => ({
-          id,
-          slug,
-          nameFr,
-          isPublished,
-        })),
+        MOCK_ACCOMMODATIONS.map(
+          ({ id, slug, nameFr, isPublished, stock, maxAdults, maxChildren }) => ({
+            id,
+            slug,
+            nameFr,
+            isPublished,
+            stock,
+            maxAdults,
+            maxChildren,
+          }),
+        ),
       );
     }
     if (method === 'GET' && path === '/extras') {

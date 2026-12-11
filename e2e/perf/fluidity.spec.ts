@@ -270,12 +270,14 @@ test('users: list of 55 people, boxes, user page, confirmation window', async ({
   await expect(page.locator('a.user').first()).toBeVisible();
   await startInteractions(page);
 
+  await page.getByRole('tab', { name: 'Inviter une personne' }).click();
   await page.getByLabel('Prénom').pressSequentially('Mame', { delay: 40 });
   for (const code of ['reservations-view', 'messages-read', 'users-manage']) {
     await page.locator(`#invite-permission-${code}`).check();
   }
   await page.getByRole('button', { name: "Envoyer l'invitation" }).click();
   await expect(page.locator('.invite__error')).toBeVisible();
+  await page.getByRole('tab', { name: /^Équipe/ }).click();
   await page.mouse.wheel(0, -2000);
   await page.waitForTimeout(300);
   await page.mouse.wheel(0, 1500);
@@ -326,8 +328,7 @@ test('reservations: list of 300, tabs, search, fiche, e-mail and entry windows',
   const entry = page.getByRole('dialog');
   await entry.getByLabel('Hébergement').selectOption({ label: 'Chambre Jardin' });
   await entry.getByLabel('Nom du client').pressSequentially('Faye', { delay: 40 });
-  await expect(page.locator('#form-amount-hint')).toHaveText(/Estimation :/);
-  await page.getByRole('tab', { name: 'Indisponibilité' }).click();
+  await expect(entry.getByLabel('Montant (FCFA)')).toHaveValue(/^[\d\s]+$/);
   await page.getByRole('button', { name: 'Annuler', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
 
@@ -346,6 +347,7 @@ test('messages: list of 200, folders, filters, message, reply preview', async ({
   await page.getByRole('tab', { name: /Archivés/ }).click();
   await expect(page).toHaveURL(/folder=archived/);
   await page.getByRole('tab', { name: /Boîte de réception/ }).click();
+  await page.getByRole('button', { name: /^Filtres/ }).click();
   await page.getByLabel('Non lus seulement').check();
   await expect(page).toHaveURL(/unread=1/);
   await page.getByLabel('Sujet').selectOption({ label: 'Un séjour' });

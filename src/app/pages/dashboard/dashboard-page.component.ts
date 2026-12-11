@@ -22,7 +22,7 @@ import {
   weekTitle,
 } from '../../core/dashboard/dashboard-view';
 import { Dashboard } from '../../core/dashboard/dashboard.model';
-import { nightsFrom, shortDay } from '../../core/availability/availability-dates';
+import { nightsFrom } from '../../core/availability/availability-dates';
 import { toApiError } from '../../core/http/api-error';
 import { unreadLabel } from '../../core/messages/message-labels';
 import { BadgesService } from '../../core/navigation/badges.service';
@@ -83,7 +83,6 @@ export class DashboardPageComponent {
     this.session.can('reservations.view', 'reservations.manage'),
   );
   protected readonly canManage = computed(() => this.session.can('reservations.manage'));
-  protected readonly canBlock = computed(() => this.session.can('availability.edit'));
 
   protected readonly label = computed(() => {
     const dashboard = this.dashboard();
@@ -219,11 +218,6 @@ export class DashboardPageComponent {
     if (result.kind === 'created') {
       this.toast.show(`Réservation ${result.reservation.reference} enregistrée`);
       await this.router.navigate(['/reservations', result.reservation.reference]);
-    } else if (result.kind === 'blocked') {
-      this.toast.show(
-        `${result.accommodation} indisponible du ${shortDay(result.from)} au ${shortDay(result.to)}`,
-      );
-      void this.load();
     }
   }
 

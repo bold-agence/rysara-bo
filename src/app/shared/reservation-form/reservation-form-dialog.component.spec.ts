@@ -13,6 +13,7 @@ import {
   QUOTE_DELAY_MS,
   ReservationFormDialogComponent,
 } from './reservation-form-dialog.component';
+import { MAX_ROOMS } from './reservation-form';
 
 describe('ReservationFormDialogComponent', () => {
   let api: ReturnType<typeof fakeReservationsApi>;
@@ -29,8 +30,6 @@ describe('ReservationFormDialogComponent', () => {
   async function render(
     options: {
       reservation?: ReservationDetail | null;
-      allowBlock?: boolean;
-      allowReservation?: boolean;
       preset?: FormPreset | null;
       batch?: BatchDetail | null;
     } = {},
@@ -46,8 +45,6 @@ describe('ReservationFormDialogComponent', () => {
       ReservationFormDialogComponent,
     );
     fixture.componentRef.setInput('reservation', options.reservation ?? null);
-    fixture.componentRef.setInput('allowBlock', options.allowBlock ?? false);
-    fixture.componentRef.setInput('allowReservation', options.allowReservation ?? true);
     fixture.componentRef.setInput('preset', options.preset ?? null);
     fixture.componentRef.setInput('batch', options.batch ?? null);
     const results: FormResult[] = [];
@@ -79,8 +76,14 @@ describe('ReservationFormDialogComponent', () => {
       await fixture.whenStable();
       await fixture.whenStable();
     };
-    const hint = () => field('amount-hint').textContent?.trim();
-    return { fixture, host, field, type, choose, submit, hint, results };
+    /** Champ Montant : valeur affichée et texte d'attente. */
+    const amount = () => {
+      const input = field<HTMLInputElement>('amount');
+      return { value: input.value, placeholder: input.placeholder };
+    };
+    const choices = (id: string) =>
+      [...field<HTMLSelectElement>(id).options].map((option) => option.textContent?.trim());
+    return { fixture, host, field, type, choose, submit, amount, choices, results };
   }
 
   it('offers only the online accommodations for a new reservation', async () => {
@@ -98,48 +101,93 @@ describe('ReservationFormDialogComponent', () => {
       source: 'PHONE',
       accommodation: { id: 3, slug: 'bungalow-ancien', nameFr: 'Bungalow ancien' },
     } as Partial<ReservationDetail>);
-    const { field, hint } = await render({ reservation });
+    const { field, amount } = await render({ reservation });
     const select = field<HTMLSelectElement>('accommodationId');
     expect(select.selectedOptions[0]?.textContent?.trim()).toBe('Bungalow ancien (hors ligne)');
-    expect(hint()).toBe("Calculé par l'API à l'enregistrement");
+    // Montant calculé de la réservation, affiché sans nouveau devis.
+    expect(amount().value).toBe('135\u00a0000');
     expect(api.quote).not.toHaveBeenCalled();
   });
 
   const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-  it('estimates the amount 400 ms after the last change, the typed amount first', async () => {
-    const { choose, type, hint, fixture } = await render();
+  it('shows the quote in the amount field 400 ms after the last change', async () => {
+    const { choose, amount, fixture } = await render();
     await choose('accommodationId', 'Chambre Jardin');
-    expect(hint()).toBe('Estimation en cours…');
+    expect(amount()).toEqual({ value: '', placeholder: 'Calcul en cours…' });
+    await choose('roomCount', '2');
     await choose('adults', '3');
     await pause(QUOTE_DELAY_MS / 2);
     expect(api.quote).not.toHaveBeenCalled();
     await vi.waitFor(async () => {
       await fixture.whenStable();
-      expect(hint()).toBe('Estimation : 150\u00a0000\u00a0FCFA');
+      expect(amount()).toEqual({ value: '150\u00a0000', placeholder: "Calculé par l'API" });
     });
     expect(api.quote).toHaveBeenCalledTimes(1);
     expect(api.quote.mock.calls[0]?.[0]).toMatchObject({
       accommodation: 'chambre-jardin',
+      roomCount: 2,
       adults: 3,
       extras: [],
     });
-    await type('amount', '120 000');
-    expect(hint()).toBe("Saisi à la main : il remplace l'estimation.");
-    await pause(QUOTE_DELAY_MS + 100);
-    expect(api.quote).toHaveBeenCalledTimes(1);
   });
 
-  it('falls back on the API amount when the quote fails', async () => {
+  it('sends a typed amount only, and brings the quote back when it is cleared', async () => {
+    const { choose, type, submit, amount, fixture } = await render();
+    api.create.mockResolvedValue(testDetail({ reference: 'RY-0042', source: 'BOOKING' }));
+    await choose('accommodationId', 'Chambre Jardin');
+    await type('lastName', 'Diop');
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(amount().value).toBe('150\u00a0000');
+    });
+    await type('amount', '120 000');
+    await choose('adults', '1');
+    await pause(QUOTE_DELAY_MS + 100);
+    expect(api.quote).toHaveBeenCalledTimes(1);
+    expect(amount().value).toBe('120 000');
+    await submit();
+    expect(api.create.mock.calls[0]?.[0]).toMatchObject({ amount: 120000 });
+
+    await type('amount', '');
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(api.quote).toHaveBeenCalledTimes(2);
+      expect(amount().value).toBe('150\u00a0000');
+    });
+    await submit();
+    expect(api.create.mock.calls[1]?.[0]).not.toHaveProperty('amount');
+  });
+
+  it('empties the amount when the quote fails', async () => {
     api.quote.mockRejectedValue(new ApiError(429, 'TOO_MANY_REQUESTS'));
-    const { choose, hint, fixture } = await render();
+    const { choose, amount, fixture } = await render();
     await choose('accommodationId', 'Suite Terrasse');
-    expect(hint()).toBe('Estimation en cours…');
+    expect(amount().placeholder).toBe('Calcul en cours…');
     await vi.waitFor(async () => {
       await fixture.whenStable();
       expect(api.quote).toHaveBeenCalled();
-      expect(hint()).toBe("Calculé par l'API à l'enregistrement");
+      expect(amount()).toEqual({ value: '', placeholder: "Calculé par l'API" });
     });
+  });
+
+  it('limits rooms and guests to the chosen accommodation', async () => {
+    const { choose, choices, field } = await render();
+    // Sans hébergement : les limites générales.
+    expect(choices('roomCount')).toHaveLength(MAX_ROOMS);
+    await choose('accommodationId', 'Chambre Jardin');
+    expect(choices('roomCount')).toEqual(['1', '2', '3', '4']);
+    expect(choices('adults')).toEqual(['1', '2']);
+    expect(choices('children')).toEqual(['0', '1']);
+    await choose('roomCount', '3');
+    await choose('adults', '6');
+    expect(choices('adults')).toEqual(['1', '2', '3', '4', '5', '6']);
+    // Studio (une seule unité) : chambres et personnes ramenées aux plafonds.
+    await choose('accommodationId', 'Suite Terrasse');
+    expect(choices('roomCount')).toEqual(['1']);
+    expect(choices('children')).toEqual(['0']);
+    expect(field<HTMLSelectElement>('roomCount').selectedOptions[0]?.textContent?.trim()).toBe('1');
+    expect(field<HTMLSelectElement>('adults').selectedOptions[0]?.textContent?.trim()).toBe('3');
   });
 
   it('checks the fields before sending, in French', async () => {
@@ -198,15 +246,17 @@ describe('ReservationFormDialogComponent', () => {
     );
   });
 
-  it('blocks rooms from the « Indisponibilité » tab', async () => {
-    const { host, choose, type, submit, results, fixture } = await render({ allowBlock: true });
-    const tabs = [...host.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
-    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(['Réservation', 'Indisponibilité']);
-    tabs[1]?.click();
-    await fixture.whenStable();
+  it('opens the unavailability form alone from « Rendre indisponible »', async () => {
+    const { host, choose, choices, type, submit, results } = await render({
+      preset: { kind: 'block', accommodationId: null, from: '2026-12-20', to: '2026-12-21' },
+    });
+    expect(host.querySelector('[role="tablist"]')).toBeNull();
     expect(host.querySelector('h2')?.textContent).toBe('Rendre indisponible');
     expect(host.querySelector('#form-lastName')).toBeNull();
+    await choose('accommodationId', 'Chambre Jardin');
+    expect(choices('roomCount')).toEqual(['1 chambre', '2 chambres', '3 chambres', '4 chambres']);
     await choose('accommodationId', 'Suite Terrasse');
+    expect(choices('roomCount')).toEqual(['1 chambre']);
     await choose('reason', 'Entretien');
     await type('internalNote', 'Peinture');
     await submit();
@@ -217,6 +267,7 @@ describe('ReservationFormDialogComponent', () => {
       reason: 'UPKEEP',
       note: 'Peinture',
     });
+    expect(api.quote).not.toHaveBeenCalled();
     expect(results).toEqual([
       { kind: 'blocked', accommodation: 'Suite Terrasse', from: block?.from, to: block?.to },
     ]);
@@ -224,7 +275,7 @@ describe('ReservationFormDialogComponent', () => {
 
   it('offers the updated confirmation e-mail for a confirmed reservation, unchecked', async () => {
     const reservation = testDetail({ status: 'CONFIRMED' });
-    const updated = { ...testDetail({ status: 'CONFIRMED', adults: 3 }), emailSent: true };
+    const updated = { ...testDetail({ status: 'CONFIRMED', children: 1 }), emailSent: true };
     api.update.mockResolvedValue(updated);
     const { host, field, choose, submit, results, fixture } = await render({ reservation });
     expect(host.querySelector('h2')?.textContent).toBe('Modifier la réservation');
@@ -232,11 +283,12 @@ describe('ReservationFormDialogComponent', () => {
     expect(host.textContent).toContain('Site (demande du client)');
     const box = field<HTMLInputElement>('sendEmail');
     expect(box.checked).toBe(false);
-    await choose('adults', '3');
+    await choose('children', '1');
     box.click();
     await fixture.whenStable();
     await submit();
-    expect(api.update).toHaveBeenCalledWith('RY-0001', { adults: 3, sendEmail: true });
+    // Montant calculé par l'API : le devis affiché n'est pas envoyé.
+    expect(api.update).toHaveBeenCalledWith('RY-0001', { children: 1, sendEmail: true });
     expect(results).toEqual([{ kind: 'updated', reservation: updated, emailRequested: true }]);
   });
 
@@ -249,13 +301,11 @@ describe('ReservationFormDialogComponent', () => {
 
   it('opens on the night chosen in the availability grid', async () => {
     const { host, field } = await render({
-      allowBlock: true,
-      allowReservation: false,
       preset: { kind: 'reservation', accommodationId: 2, from: '2026-12-20', to: '2026-12-21' },
     });
-    // Sans reservations.manage : l'indisponibilité seule, sans onglets.
+    // « Nouvelle réservation » seule, sans onglets.
     expect(host.querySelector('[role="tablist"]')).toBeNull();
-    expect(host.querySelector('h2')?.textContent).toBe('Rendre indisponible');
+    expect(host.querySelector('h2')?.textContent).toBe('Nouvelle réservation');
     expect(
       field<HTMLSelectElement>('accommodationId').selectedOptions[0]?.textContent?.trim(),
     ).toBe('Suite Terrasse');

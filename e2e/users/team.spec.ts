@@ -148,9 +148,14 @@ test('superadmin: every box can be granted, actions on every other person', asyn
   await expect(row(page, accounts.otherManager.email)).toContainText('Invitation envoyée');
   await expect(row(page, SUPERADMIN.email)).toHaveAttribute('href', '/account');
   await expect(row(page, SUPERADMIN.email)).toContainText('· Vous');
+  // Onglet « Inviter une personne », gardé dans l'adresse.
+  await page.getByRole('tab', { name: 'Inviter une personne' }).click();
+  await expect(page).toHaveURL(/\/users\?vue=inviter$/);
   const boxes = page.locator('.invite input[type="checkbox"]');
   await expect(boxes).toHaveCount(13);
   await expect(page.locator('.invite input[type="checkbox"]:disabled')).toHaveCount(0);
+  await page.getByRole('tab', { name: /^Équipe/ }).click();
+  await expect(page).toHaveURL(/\/users$/);
 
   await row(page, accounts.otherManager.email).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Ibrahima Sow' })).toBeVisible();
@@ -164,7 +169,7 @@ test('superadmin: every box can be granted, actions on every other person', asyn
 
 test('limited manager: greyed boxes, read-only pages, kept permissions', async () => {
   const page = pages.manager;
-  await page.goto('/users');
+  await page.goto('/users?vue=inviter');
   await expect(page.getByRole('heading', { level: 1, name: 'Utilisateurs' })).toBeVisible();
   const enabled = page.locator('.invite input[type="checkbox"]:enabled');
   await expect(enabled).toHaveCount(2);
@@ -225,7 +230,7 @@ test('a refusal of the API is translated, and the boxes follow the new rights', 
 
 test('invitation from the panel, resend, then deletion (Mailpit)', async () => {
   const page = pages.manager;
-  await page.goto('/users');
+  await page.goto('/users?vue=inviter');
   const panel = page.locator('.invite');
   await panel.getByRole('button', { name: "Envoyer l'invitation" }).click();
   await expect(panel.getByRole('alert')).toHaveText('Certains champs sont à corriger.');
@@ -251,9 +256,10 @@ test('invitation from the panel, resend, then deletion (Mailpit)', async () => {
   await expect(page.locator('.toast')).toContainText(`Invitation envoyée à ${email}`, {
     timeout: SENT_EMAIL_TIMEOUT,
   });
+  // Retour sur l'équipe, où la personne invitée apparaît.
+  await expect(page).toHaveURL(/\/users$/);
   await expect(row(page, email)).toContainText('Invitation envoyée');
   await expect(row(page, email)).toContainText(/Expire le/);
-  await expect(page.getByLabel('Prénom')).toHaveValue('');
   const firstToken = await invitationToken(email, sentAt);
   expect(await invitationStatus(firstToken)).toBe(200);
 

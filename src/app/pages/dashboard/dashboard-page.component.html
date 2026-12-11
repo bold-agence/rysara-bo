@@ -241,9 +241,5 @@
 }
 
 @if (formOpen()) {
-  <ry-reservation-form-dialog
-    [allowBlock]="canBlock()"
-    (saved)="saved($event)"
-    (dismissed)="formOpen.set(false)"
-  />
+  <ry-reservation-form-dialog (saved)="saved($event)" (dismissed)="formOpen.set(false)" />
 }

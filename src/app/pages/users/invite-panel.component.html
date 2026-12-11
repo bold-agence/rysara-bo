@@ -1,7 +1,7 @@
 <section class="on-dark aside-panel invite" aria-labelledby="invite-title">
   <h2 class="h2" id="invite-title">Inviter une personne</h2>
   <form class="invite__form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    <div class="invite__names">
+    <div class="invite__fields">
       <div class="field">
         <label class="lbl" for="invite-firstName">Prénom</label>
         <input
@@ -36,41 +36,41 @@
           <span class="invite__field-error" id="invite-lastName-error">{{ message }}</span>
         }
       </div>
-    </div>
-    <div class="field">
-      <label class="lbl" for="invite-email">E-mail</label>
-      <input
-        class="in"
-        id="invite-email"
-        type="email"
-        formControlName="email"
-        autocomplete="off"
-        spellcheck="false"
-        autocapitalize="off"
-        [class.bad]="fieldErrors().email"
-        [attr.aria-invalid]="fieldErrors().email ? true : null"
-        [attr.aria-describedby]="describedBy('email')"
-      />
-      @if (fieldErrors().email; as message) {
-        <span class="invite__field-error" id="invite-email-error">{{ message }}</span>
-      }
-    </div>
-    <div class="field">
-      <label class="lbl" for="invite-phone">Téléphone (facultatif)</label>
-      <input
-        class="in"
-        id="invite-phone"
-        type="tel"
-        formControlName="phone"
-        autocomplete="off"
-        maxlength="30"
-        [class.bad]="fieldErrors().phone"
-        [attr.aria-invalid]="fieldErrors().phone ? true : null"
-        [attr.aria-describedby]="describedBy('phone')"
-      />
-      @if (fieldErrors().phone; as message) {
-        <span class="invite__field-error" id="invite-phone-error">{{ message }}</span>
-      }
+      <div class="field">
+        <label class="lbl" for="invite-email">E-mail</label>
+        <input
+          class="in"
+          id="invite-email"
+          type="email"
+          formControlName="email"
+          autocomplete="off"
+          spellcheck="false"
+          autocapitalize="off"
+          [class.bad]="fieldErrors().email"
+          [attr.aria-invalid]="fieldErrors().email ? true : null"
+          [attr.aria-describedby]="describedBy('email')"
+        />
+        @if (fieldErrors().email; as message) {
+          <span class="invite__field-error" id="invite-email-error">{{ message }}</span>
+        }
+      </div>
+      <div class="field">
+        <label class="lbl" for="invite-phone">Téléphone (facultatif)</label>
+        <input
+          class="in"
+          id="invite-phone"
+          type="tel"
+          formControlName="phone"
+          autocomplete="off"
+          maxlength="30"
+          [class.bad]="fieldErrors().phone"
+          [attr.aria-invalid]="fieldErrors().phone ? true : null"
+          [attr.aria-describedby]="describedBy('phone')"
+        />
+        @if (fieldErrors().phone; as message) {
+          <span class="invite__field-error" id="invite-phone-error">{{ message }}</span>
+        }
+      </div>
     </div>
 
     @if (catalog(); as loaded) {

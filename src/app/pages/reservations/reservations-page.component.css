@@ -1,58 +1,9 @@
 /*
- * Écran « Réservations » du template : filtres dans l'en-tête, onglets par statut, liste en grille
- * de 7 colonnes sur grand écran, en cartes sur petit écran (la photo des cartes du template n'est
- * pas reprise : la liste de l'API n'en donne pas). Ajouts dans le même style : hébergement et
- * période, pagination numérotée.
+ * Écran « Réservations » du template : recherche dans l'en-tête, onglets par statut, liste en
+ * grille de 7 colonnes sur grand écran, en cartes sur petit écran (la photo des cartes du template
+ * n'est pas reprise : la liste de l'API n'en donne pas). Ajouts dans le même style : panneau des
+ * filtres replié (styles.css, .filters-panel), étiquettes des filtres actifs, pagination.
  */
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 16px 20px;
-}
-
-.filters__search {
-  width: 240px;
-  max-width: 100%;
-}
-
-.filters__source {
-  width: 170px;
-  max-width: 100%;
-}
-
-.filters__new {
-  min-height: 44px;
-}
-
-.more-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 16px 20px;
-  margin-top: -8px;
-}
-
-.more-filters__accommodation {
-  width: 240px;
-  max-width: 100%;
-}
-
-.more-filters__date {
-  width: 170px;
-  max-width: 100%;
-}
-
-/* Lien du template : centré sur la hauteur des champs, sans hauteur minimale (styles.css). */
-.more-filters__clear {
-  margin-bottom: 12px;
-}
-
-.more-filters__error {
-  flex-basis: 100%;
-  margin: 0;
-}
-
 .status-tabs {
   display: flex;
   gap: 26px;
@@ -242,32 +193,4 @@
     font-weight: 500;
     font-size: 13px;
   }
-}
-
-.pager {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px 20px;
-  padding: 16px 20px;
-  border-top: 1px solid #dcdcdc;
-}
-
-.pager__range {
-  color: #555;
-  font-size: 14px;
-}
-
-.pager__buttons {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.pager__gap {
-  min-width: 24px;
-  text-align: center;
-  color: #757575;
 }

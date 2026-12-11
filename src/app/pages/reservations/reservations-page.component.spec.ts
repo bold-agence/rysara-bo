@@ -124,6 +124,48 @@ describe('ReservationsPageComponent', () => {
     );
   });
 
+  it('folds the filters under the tabs, and shows the active ones as removable chips', async () => {
+    const { host, router, settle } = await render(
+      '/reservations?status=PENDING&source=PHONE&accommodation=2&q=diop',
+    );
+    const toggle = host.querySelector<HTMLButtonElement>('.filters-toggle')!;
+    const panel = host.querySelector<HTMLElement>('#reservation-filters')!;
+    // Fermé par défaut ; le bouton compte les filtres du panneau (pas la recherche).
+    expect(panel.hidden).toBe(true);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.textContent?.trim()).toBe('Filtres (2)');
+    toggle.click();
+    await settle();
+    expect(panel.hidden).toBe(false);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+
+    const chips = () =>
+      [...host.querySelectorAll<HTMLButtonElement>('button.chip')].map((chip) =>
+        chip.textContent?.trim(),
+      );
+    expect(chips()).toEqual([
+      'Recherche : « diop »',
+      'Provenance : Téléphone',
+      'Hébergement : Suite Terrasse',
+    ]);
+    host.querySelector<HTMLButtonElement>('button.chip[data-filter="source"]')?.click();
+    await settle();
+    expect(router.url).toBe('/reservations?status=PENDING&accommodation=2&q=diop');
+    expect(toggle.textContent?.trim()).toBe('Filtres (1)');
+
+    // « Effacer les filtres » garde l'onglet de statut.
+    host.querySelector<HTMLButtonElement>('.chips__clear')?.click();
+    await settle();
+    expect(router.url).toBe('/reservations?status=PENDING');
+    expect(host.querySelector('.chips')).toBeNull();
+    expect(toggle.textContent?.trim()).toBe('Filtres');
+  });
+
+  it('opens the panel by itself on a wrong period', async () => {
+    const { host } = await render('/reservations?from=2026-12-10&to=2026-12-01');
+    expect(host.querySelector<HTMLElement>('#reservation-filters')?.hidden).toBe(false);
+  });
+
   it('searches 400 ms after the last letter, at once with Enter', async () => {
     const { host, router, settle } = await render();
     const input = host.querySelector<HTMLInputElement>('#filter-q')!;
@@ -169,10 +211,10 @@ describe('ReservationsPageComponent', () => {
 
   it('only offers the new reservation with reservations.manage', async () => {
     const reader = await render('/reservations', ['reservations.view']);
-    expect(reader.host.querySelector('.filters__new')).toBeNull();
+    expect(reader.host.querySelector('.list-tools__new')).toBeNull();
     TestBed.resetTestingModule();
     const manager = await render();
-    expect(manager.host.querySelector('.filters__new')?.textContent).toContain(
+    expect(manager.host.querySelector('.list-tools__new')?.textContent).toContain(
       'Nouvelle réservation',
     );
   });
@@ -183,9 +225,13 @@ describe('ReservationsPageComponent', () => {
       'availability.edit',
     ]);
     const toast = vi.spyOn(TestBed.inject(ToastService), 'show');
-    host.querySelector<HTMLButtonElement>('.filters__new')?.click();
+    host.querySelector<HTMLButtonElement>('.list-tools__new')?.click();
     await settle();
-    expect(host.querySelectorAll('ry-reservation-form-dialog [role="tab"]')).toHaveLength(2);
+    // « Nouvelle réservation » seule : plus d'onglet « Indisponibilité ».
+    expect(host.querySelectorAll('ry-reservation-form-dialog [role="tab"]')).toHaveLength(0);
+    expect(host.querySelector('ry-reservation-form-dialog h2')?.textContent).toBe(
+      'Nouvelle réservation',
+    );
     const select = host.querySelector<HTMLSelectElement>('#form-accommodationId')!;
     select.value = select.options[1]!.value;
     select.dispatchEvent(new Event('change'));

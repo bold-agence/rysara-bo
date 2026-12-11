@@ -211,3 +211,101 @@ body {
   border: 1px solid #dcdcdc;
   color: #757575;
 }
+
+/*
+ * Listes filtrables (Réservations, Messages), même disposition : la ligne du titre garde le titre
+ * et l'action principale ; dessous, avant le trait (`.page-tools` de ry-page-header), la
+ * recherche puis le bouton « Filtres (n) », alignés à gauche ; sous les onglets, le panneau des
+ * filtres, replié par défaut.
+ */
+.list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 10px;
+  min-width: 0;
+}
+
+.list-tools__search {
+  flex: 0 1 280px;
+  min-width: 0;
+}
+
+.filters-toggle {
+  flex: none;
+}
+
+.filters-toggle {
+  gap: 10px;
+}
+
+.filters-toggle[aria-expanded='true'] {
+  background: #000;
+  color: #fff;
+}
+
+.filters-toggle__chevron {
+  transition: transform 0.2s;
+}
+
+.filters-toggle[aria-expanded='true'] .filters-toggle__chevron {
+  transform: rotate(180deg);
+}
+
+.filters-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px 24px;
+  padding: 20px 24px 22px;
+  background: #fff;
+  border: 1px solid #dcdcdc;
+}
+
+.filters-panel[hidden] {
+  display: none;
+}
+
+.filters-panel__field {
+  width: 220px;
+  max-width: 100%;
+}
+
+.filters-panel__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.filters-panel__error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+@media (max-width: 599.98px) {
+  /* Téléphone : recherche et « Filtres » restent sur une ligne, la recherche prend la place. */
+  .list-tools__search {
+    flex: 1 1 0;
+  }
+
+  .filters-panel {
+    padding: 16px;
+  }
+
+  .filters-panel__field {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .filters-toggle__chevron {
+    transition: none;
+  }
+}
+
+/* « 3 non lus » / « Tout est lu » de Messages, à droite du titre comme une action principale. */
+.list-tools__note {
+  margin: 0;
+}

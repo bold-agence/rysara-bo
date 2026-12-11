@@ -365,10 +365,9 @@ test('complete manual entry with every field, stored as typed', async () => {
   await window.getByLabel('Pays (facultatif)').fill('Sénégal');
   await window.getByLabel('Langue des e-mails').selectOption({ label: 'Anglais' });
   await window.getByLabel("Heure d'arrivée (facultatif)").fill('Vers 15 h');
+  // Le devis de l'API s'affiche dans le champ ; un montant tapé le remplace et part seul.
+  await expect(window.getByLabel('Montant (FCFA)')).toHaveValue(/^[\d\s]+$/);
   await window.getByLabel('Montant (FCFA)').fill('180 000');
-  await expect(window.locator('#form-amount-hint')).toHaveText(
-    "Saisi à la main : il remplace l'estimation.",
-  );
   await window.getByLabel('Note interne (facultatif)').fill('Acompte attendu par Wave.');
   await window.getByRole('button', { name: 'Enregistrer la réservation' }).click();
   await expect(page).toHaveURL(/\/reservations\/RY-\d+$/);
@@ -405,18 +404,22 @@ test('complete manual entry with every field, stored as typed', async () => {
   });
 });
 
-test('new reservation, estimate, change and unavailability from the window', async () => {
+test('new reservation, quote in the amount, change, and unavailability alone', async () => {
   test.setTimeout(120_000);
   const page = pages.superadmin;
   await page.goto('/reservations');
   await page.getByRole('button', { name: /Nouvelle réservation/ }).click();
   const window = dialog(page, 'Nouvelle réservation');
-  await expect(window.getByRole('tab', { name: 'Indisponibilité' })).toBeVisible();
+  // Plus d'onglets : « Nouvelle réservation » n'ouvre que la réservation.
+  await expect(window.getByRole('tab')).toHaveCount(0);
   await window.getByLabel('Hébergement').selectOption({ label: room.nameFr });
+  // Chambres : de 1 au stock de l'hébergement (GET /admin/accommodations/options).
+  await expect(window.getByLabel('Chambres').locator('option')).toHaveCount(room.stock ?? 1);
   await window.getByLabel('Arrivée', { exact: true }).fill('2027-05-03');
   await window.getByLabel('Départ', { exact: true }).fill('2027-05-05');
-  // Estimation du devis public, 400 ms après la dernière saisie.
-  await expect(window.locator('#form-amount-hint')).toHaveText(/^Estimation : [\d\s]+FCFA$/);
+  // Devis public dans le champ Montant, 400 ms après la dernière saisie ; non envoyé.
+  await expect(window.getByLabel('Montant (FCFA)')).toHaveValue(/^[\d\s]+$/);
+  await expect(window.locator('#form-amount-hint')).toHaveCount(0);
   await window.getByLabel('Nom du client').fill('Faye');
   await window.getByLabel('E-mail (facultatif)').fill(uniqueEmail('mame.faye'));
   await window.getByRole('button', { name: 'Enregistrer la réservation' }).click();
@@ -430,28 +433,25 @@ test('new reservation, estimate, change and unavailability from the window', asy
   await expect(edit.getByLabel('Envoyer la confirmation mise à jour au client')).not.toBeChecked();
   await edit.getByLabel('Adultes').selectOption('2');
   await edit.getByLabel('Montant (FCFA)').fill('99 000');
-  await expect(edit.locator('#form-amount-hint')).toHaveText(
-    "Saisi à la main : il remplace l'estimation.",
-  );
   await edit.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(edit).toBeHidden();
   await expect(page.locator('main')).toContainText('99 000 FCFA');
   await expect(page.locator('main')).toContainText('Saisi à la main');
   await expect(page.locator('main')).toContainText('2 adultes');
 
-  await page.goto('/reservations');
-  await page.getByRole('button', { name: /Nouvelle réservation/ }).click();
-  const block = dialog(page, 'Nouvelle réservation');
-  await block.getByRole('tab', { name: 'Indisponibilité' }).click();
-  await expect(dialog(page, 'Rendre indisponible')).toBeVisible();
+  // « Rendre indisponible » (Disponibilités) n'ouvre que l'indisponibilité.
+  await page.goto('/availability');
+  await page.getByRole('button', { name: 'Rendre indisponible', exact: true }).click();
   const unavailable = dialog(page, 'Rendre indisponible');
+  await expect(unavailable.getByRole('tab')).toHaveCount(0);
+  await expect(unavailable.getByLabel('Nom du client')).toHaveCount(0);
   await unavailable.getByLabel('Hébergement').selectOption({ label: room.nameFr });
   await unavailable.getByLabel('Du (1re nuit)').fill('2027-06-01');
   await unavailable.getByLabel('Au (réouverture)').fill('2027-06-03');
   await unavailable.getByLabel('Motif').selectOption({ label: 'Entretien' });
   await unavailable.getByRole('button', { name: 'Rendre indisponible' }).click();
   await expect(page.locator('.toast')).toContainText(
-    `${room.nameFr} indisponible du 1 juin 2027 au 3 juin 2027`,
+    `${room.nameFr} indisponible du 1 juin au 3 juin`,
   );
 });
 

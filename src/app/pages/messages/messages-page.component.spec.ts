@@ -86,7 +86,7 @@ describe('MessagesPageComponent', () => {
       expect.objectContaining({ folder: 'INBOX', unread: true, subject: 'STAY', q: 'diop' }),
     );
     expect(host.querySelector<HTMLInputElement>('#filter-unread')?.checked).toBe(true);
-    expect(host.querySelector('.filters__results')?.textContent).toBe('2 résultats');
+    expect(host.querySelector('.chips__results')?.textContent).toBe('2 résultats');
     host.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1]?.click();
     await settle();
     expect(router.url).toBe('/messages?folder=archived&unread=1&subject=STAY&q=diop');

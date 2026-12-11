@@ -1,19 +1,7 @@
 /*
- * Fenêtre « Nouvelle réservation » du template : onglets sous le titre, grille de deux colonnes
- * (une seule sur un écran étroit), aide grise sous le montant.
+ * Fenêtre « Nouvelle réservation » du template : grille de deux colonnes (une seule sur un écran
+ * étroit) ; heure d'arrivée et montant sur une même ligne, traits au même niveau.
  */
-.tabs {
-  display: flex;
-  gap: 28px;
-  margin: -20px -24px 0;
-  padding: 0 24px;
-  border-bottom: 1px solid #dcdcdc;
-}
-
-.tabs .tab {
-  min-height: 50px;
-}
-
 .lookup-error {
   display: flex;
   flex-wrap: wrap;
@@ -32,8 +20,21 @@
 }
 
 .grid__full,
-.guests {
+.guests,
+.pair {
   grid-column: 1 / -1;
+}
+
+/* Champs alignés en haut : une erreur sous l'un ne décale pas le trait de l'autre. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 18px 22px;
+}
+
+.pair .field {
+  justify-content: flex-start;
 }
 
 .guests {
@@ -51,12 +52,6 @@
   display: flex;
   align-items: center;
   color: #555;
-}
-
-.field__hint {
-  color: #757575;
-  font-size: 12px;
-  line-height: 18px;
 }
 
 .field__error {
@@ -78,7 +73,8 @@
 }
 
 @media (max-width: 560px) {
-  .grid {
+  .grid,
+  .pair {
     grid-template-columns: minmax(0, 1fr);
   }
 }

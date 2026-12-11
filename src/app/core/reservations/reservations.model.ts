@@ -159,6 +159,11 @@ export interface AccommodationOption {
   readonly slug: string;
   readonly nameFr: string;
   readonly isPublished: boolean;
+  /** Chambres en stock : une réservation en prend au plus autant (1 pour un studio). */
+  readonly stock: number;
+  /** Capacités PAR chambre (n chambres acceptent n × ces nombres). */
+  readonly maxAdults: number;
+  readonly maxChildren: number;
 }
 
 /** Service en ligne (`GET /extras`, liste publique). */

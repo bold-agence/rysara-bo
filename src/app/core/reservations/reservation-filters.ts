@@ -1,5 +1,7 @@
 import { Params } from '@angular/router';
-import { SOURCES } from './reservation-labels';
+import { FilterChip, searchChip } from '../format/filter-chip';
+import { SHORT_MONTHS } from '../format/months';
+import { SOURCES, SOURCE_LABELS } from './reservation-labels';
 import { ReservationQuery, ReservationSource, ReservationStatus } from './reservations.model';
 
 /**
@@ -114,17 +116,52 @@ export function withFilter(
   return { ...filters, ...change, page: 1 };
 }
 
-/** Nombre de pages d'une liste (au moins 1). */
-export function pageCount(total: number): number {
-  return Math.max(1, Math.ceil(total / PER_PAGE));
+/** « 12 déc. 2026 » */
+function dayText(iso: string): string {
+  const [year, month, day] = iso.split('-').map(Number);
+  return `${day} ${SHORT_MONTHS[(month ?? 1) - 1]} ${year}`;
 }
 
-/** « 26–50 sur 73 réservations ». */
-export function rangeLabel(page: number, total: number): string {
-  if (!total) {
-    return '';
+/**
+ * Étiquettes des filtres actifs (hors onglet de statut) : recherche, provenance, hébergement,
+ * dates. Un hébergement inconnu de la liste de choix garde son numéro.
+ */
+export function filterChips(
+  filters: ReservationFilters,
+  accommodations: readonly { readonly id: number; readonly nameFr: string }[],
+): FilterChip[] {
+  const chips = searchChip(filters.q);
+  if (filters.source) {
+    chips.push({ key: 'source', label: `Provenance : ${SOURCE_LABELS[filters.source]}` });
   }
-  const first = (page - 1) * PER_PAGE + 1;
-  const last = Math.min(page * PER_PAGE, total);
-  return `${first}–${last} sur ${total} ${total > 1 ? 'réservations' : 'réservation'}`;
+  if (filters.accommodationId) {
+    const name =
+      accommodations.find(({ id }) => id === filters.accommodationId)?.nameFr ??
+      `n° ${filters.accommodationId}`;
+    chips.push({ key: 'accommodation', label: `Hébergement : ${name}` });
+  }
+  if (filters.from) {
+    chips.push({ key: 'from', label: `Séjours à partir du ${dayText(filters.from)}` });
+  }
+  if (filters.to) {
+    chips.push({ key: 'to', label: `Séjours jusqu'au ${dayText(filters.to)}` });
+  }
+  return chips;
+}
+
+/** Un filtre retiré par son étiquette (retour à la première page). */
+export function withoutFilter(filters: ReservationFilters, key: string): ReservationFilters {
+  const change: Partial<Omit<ReservationFilters, 'page'>> =
+    key === 'q'
+      ? { q: '' }
+      : key === 'source'
+        ? { source: null }
+        : key === 'accommodation'
+          ? { accommodationId: null }
+          : key === 'from'
+            ? { from: null }
+            : key === 'to'
+              ? { to: null }
+              : {};
+  return withFilter(filters, change);
 }

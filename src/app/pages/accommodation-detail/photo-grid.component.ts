@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { DraftErrors, LIMITS, PhotoDraft } from '../../core/accommodations/accommodation-draft';
 import { moveInOrder, photoUrl } from '../../core/accommodations/accommodation-labels';
 import { fieldErrorMessage } from '../../core/http/error-messages';
@@ -22,7 +22,9 @@ interface PhotoTile {
  * Les changements restent dans le brouillon jusqu'à « Enregistrer » (choix validé). Les textes
  * alternatifs (lus par les lecteurs d'écran du site) se modifient sous la grille.
  *
- * Pas d'ajout : l'envoi de nouvelles photos attend une décision sur le stockage des fichiers.
+ * Case « Ajouter une photo » du template, grisée (« Bientôt disponible ») : l'envoi de nouvelles
+ * photos attend une décision sur le stockage des fichiers. Une image absente du site (fichier
+ * introuvable) l'est dit sur sa case, au lieu de son texte alternatif sur fond gris.
  */
 @Component({
   selector: 'ry-photo-grid',
@@ -42,6 +44,8 @@ export class PhotoGridComponent {
   readonly photosChange = output<PhotoDraft[]>();
 
   protected readonly altMax = LIMITS.alt;
+  /** Adresses des images qui n'ont pas pu se charger. */
+  protected readonly broken = signal<ReadonlySet<string>>(new Set());
 
   protected readonly tiles = computed<readonly PhotoTile[]>(() => {
     const errors = this.errors();
@@ -69,6 +73,12 @@ export class PhotoGridComponent {
   protected readonly hasAltErrors = computed(() =>
     this.tiles().some((tile) => tile.altFrError || tile.altEnError),
   );
+
+  protected markBroken(src: string): void {
+    if (!this.broken().has(src)) {
+      this.broken.update((set) => new Set(set).add(src));
+    }
+  }
 
   protected move(index: number, delta: number): void {
     this.photosChange.emit(moveInOrder(this.photos(), index, delta));

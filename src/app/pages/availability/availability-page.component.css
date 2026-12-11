@@ -19,8 +19,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+/*
+ * « Aujourd'hui » à gauche des flèches : flèches et période restent dans le coin de l'en-tête,
+ * comme le template, que le lien soit affiché ou non.
+ */
 .bk-today {
-  margin-left: 8px;
+  margin-right: 10px;
 }
 
 /* Lien masqué sans retirer sa place : le bandeau ne bouge pas. */
@@ -469,6 +473,12 @@
     flex: 1 1 100%;
     order: -1;
     text-align: left;
+  }
+
+  /* Petit écran : après les flèches, comme le template. */
+  .bk-today {
+    order: 1;
+    margin: 0 0 0 8px;
   }
 
   .bk-price {

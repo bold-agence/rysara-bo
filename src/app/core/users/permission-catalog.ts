@@ -45,6 +45,16 @@ export function groupByModule(catalog: readonly CatalogPermission[]): Permission
   }));
 }
 
+/**
+ * Groupes de la grille des cases, du plus petit au plus grand (1 case, puis 2, puis 3…), pour que
+ * les lignes de la grille s'alignent ; l'ordre de l'API est gardé entre groupes de même taille.
+ * Calculé sur le catalogue de l'API, sans liste écrite ici.
+ */
+export function bySize(groups: readonly PermissionGroup[]): PermissionGroup[] {
+  // Array.prototype.sort est stable : à taille égale, l'ordre d'arrivée reste.
+  return [...groups].sort((a, b) => a.permissions.length - b.permissions.length);
+}
+
 /** Catalogue chargé : la liste de l'API et ses groupes. */
 export interface PermissionCatalog {
   readonly permissions: readonly CatalogPermission[];

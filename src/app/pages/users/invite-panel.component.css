@@ -1,4 +1,7 @@
-/* Encart noir du template (« Inviter une personne ») : la colonne de droite de l'écran. */
+/*
+ * Encart noir du template (« Inviter une personne »), en pleine largeur dans son onglet : les
+ * champs côte à côte, les cases des permissions sur plusieurs colonnes.
+ */
 :host {
   display: contents;
 }
@@ -10,11 +13,17 @@
   margin: 0;
 }
 
-/* Prénom et nom côte à côte quand la place le permet. */
-.invite__names {
+/* Prénom, nom, e-mail et téléphone côte à côte quand la place le permet. */
+.invite__fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
-  gap: 18px 20px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 18px 24px;
+}
+
+.invite__submit {
+  align-self: flex-start;
+  min-width: 260px;
+  max-width: 100%;
 }
 
 .invite__field-error {

@@ -141,7 +141,8 @@ test('availability: layout and styles', async ({ page }) => {
     label: await measure(part.label, [...TEXT, 'letter-spacing', 'text-transform']),
     title: await measure(part.title, [...TEXT, 'text-transform']),
     range: await measure(part.range, [...TEXT, 'min-width', 'text-align']),
-    arrow: await measure(part.arrow, ['width', 'height', 'border-top']),
+    // Position comprise : flèches dans le coin de l'en-tête, comme le template.
+    arrow: await measure(part.arrow, ['x', 'width', 'height', 'border-top']),
     help: await measure(part.help, [...TEXT, 'line-height', 'max-width']),
     grid: await measure(part.grid, ['x', 'width', 'background-color', 'overflow-x']),
     day: await measure(part.day, ['width', 'height', ...TEXT]),
@@ -216,6 +217,12 @@ test('availability screens without a template equivalent', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: "Lever l'indisponibilité" })).toBeVisible();
   await shoot('availability-dialog-lift', 'dialog');
   await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+
+  // « Rendre indisponible » : le formulaire d'indisponibilité seul, sans onglets.
+  await page.getByRole('button', { name: 'Rendre indisponible', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Rendre indisponible' })).toBeVisible();
+  await shoot('availability-dialog-block', 'dialog');
   await page.keyboard.press('Escape');
 
   await page.unrouteAll();

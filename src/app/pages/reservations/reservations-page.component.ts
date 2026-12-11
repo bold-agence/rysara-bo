@@ -12,7 +12,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { SessionService } from '../../core/auth/session.service';
-import { pageItems } from '../../core/format/page-items';
+import { panelFilterCount } from '../../core/format/filter-chip';
 import { toApiError } from '../../core/http/api-error';
 import { BadgesService } from '../../core/navigation/badges.service';
 import {
@@ -21,11 +21,11 @@ import {
   SEARCH_MAX_LENGTH,
   filtersFromParams,
   filtersToParams,
+  filterChips,
   filtersToQuery,
-  pageCount,
   periodError,
-  rangeLabel,
   withFilter,
+  withoutFilter,
 } from '../../core/reservations/reservation-filters';
 import {
   SOURCES,
@@ -35,7 +35,6 @@ import {
   guestName,
   nightsLabel,
   receivedLabel,
-  shortDate,
   statusLabel,
   stayRange,
 } from '../../core/reservations/reservation-labels';
@@ -49,7 +48,9 @@ import {
   ReservationStatus,
 } from '../../core/reservations/reservations.model';
 import { ToastService } from '../../core/ui/toast.service';
+import { FilterChipsComponent } from '../../shared/filter-chips/filter-chips.component';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
+import { PagerComponent } from '../../shared/pager/pager.component';
 import {
   FormResult,
   ReservationFormDialogComponent,
@@ -68,7 +69,13 @@ const SEARCH_DELAY_MS = 400;
  */
 @Component({
   selector: 'ry-reservations-page',
-  imports: [RouterLink, PageHeaderComponent, ReservationFormDialogComponent],
+  imports: [
+    RouterLink,
+    PageHeaderComponent,
+    FilterChipsComponent,
+    PagerComponent,
+    ReservationFormDialogComponent,
+  ],
   templateUrl: './reservations-page.component.html',
   styleUrl: './reservations-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -95,7 +102,6 @@ export class ReservationsPageComponent {
   protected readonly formOpen = signal(false);
 
   protected readonly canManage = computed(() => this.session.can('reservations.manage'));
-  protected readonly canBlock = computed(() => this.session.can('availability.edit'));
   protected readonly searchMaxLength = SEARCH_MAX_LENGTH;
   protected readonly sources = SOURCES.map((value) => ({ value, label: SOURCE_LABELS[value] }));
   protected readonly periodError = computed(() => periodError(this.filters()));
@@ -127,25 +133,14 @@ export class ReservationsPageComponent {
     }));
   });
 
-  protected readonly hasFilters = computed(() => {
-    const { source, accommodationId, from, to, q } = this.filters();
-    return !!(source || accommodationId || from || to || q);
-  });
-
-  protected readonly pager = computed(() => {
-    const list = this.list();
-    if (!list) {
-      return null;
-    }
-    const pages = pageCount(list.total);
-    const page = Math.min(this.filters().page, pages);
-    return {
-      page,
-      pages,
-      items: pageItems(page, pages),
-      range: rangeLabel(page, list.total),
-    };
-  });
+  protected readonly chips = computed(() => filterChips(this.filters(), this.accommodations()));
+  protected readonly hasFilters = computed(() => this.chips().length > 0);
+  /** Filtres du panneau actifs (« Filtres (2) ») ; la recherche est à part. */
+  protected readonly filterCount = computed(() => panelFilterCount(this.chips()));
+  /** Panneau des filtres : replié par défaut, ouvert d'office si la période est incohérente. */
+  private readonly panelOpen = signal(false);
+  protected readonly panelShown = computed(() => this.panelOpen() || !!this.periodError());
+  protected readonly pagerUnit = ['réservation', 'réservations'] as const;
 
   protected readonly emptyText = computed(() =>
     this.hasFilters() || this.filters().status
@@ -234,7 +229,19 @@ export class ReservationsPageComponent {
     }
   }
 
+  protected togglePanel(): void {
+    this.panelOpen.set(!this.panelShown());
+  }
+
+  protected removeFilter(key: string): void {
+    if (key === 'q') {
+      this.clearSearchTimer();
+    }
+    this.apply(withoutFilter(this.filters(), key));
+  }
+
   protected clearFilters(): void {
+    this.clearSearchTimer();
     this.apply({ ...EMPTY_FILTERS, status: this.filters().status });
   }
 
@@ -253,11 +260,6 @@ export class ReservationsPageComponent {
     if (result.kind === 'created') {
       this.toast.show(`Réservation ${result.reservation.reference} enregistrée`);
       await this.router.navigate(['/reservations', result.reservation.reference]);
-    } else if (result.kind === 'blocked') {
-      const year = new Date().getUTCFullYear();
-      this.toast.show(
-        `${result.accommodation} indisponible du ${shortDate(result.from, year)} au ${shortDate(result.to, year)}`,
-      );
     }
   }
 

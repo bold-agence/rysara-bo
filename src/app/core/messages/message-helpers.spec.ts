@@ -2,12 +2,13 @@ import { ApiError } from '../http/api-error';
 import {
   EMPTY_FILTERS,
   filtersFromParams,
+  filterChips,
   filtersToParams,
   filtersToQuery,
   hasFilters,
-  rangeLabel,
   resultsLabel,
   withFilter,
+  withoutFilter,
 } from './message-filters';
 import {
   authorName,
@@ -101,7 +102,22 @@ describe('message filters', () => {
     expect(resultsLabel(0)).toBe('Aucun résultat');
     expect(resultsLabel(1)).toBe('1 résultat');
     expect(resultsLabel(4)).toBe('4 résultats');
-    expect(rangeLabel(2, 73)).toBe('26–50 sur 73 messages');
+  });
+
+  it('names the active filters, and removes them one by one', () => {
+    const filters = {
+      ...EMPTY_FILTERS,
+      archived: true,
+      q: 'diop',
+      subject: 'STAY' as const,
+      unreadOnly: true,
+      page: 2,
+    };
+    expect(filterChips(filters).map(({ key }) => key)).toEqual(['q', 'subject', 'unread']);
+    expect(filterChips(filters)[2]?.label).toBe('Non lus seulement');
+    expect(filterChips(EMPTY_FILTERS)).toEqual([]);
+    expect(withoutFilter(filters, 'unread')).toEqual({ ...filters, unreadOnly: false, page: 1 });
+    expect(withoutFilter(filters, 'subject')).toMatchObject({ subject: null, archived: true });
   });
 });
 

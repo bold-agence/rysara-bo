@@ -1,12 +1,13 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { SessionService } from '../../core/auth/session.service';
 import { ApiError } from '../../core/http/api-error';
 import { UsersApi } from '../../core/users/users-api';
 import { ToastService } from '../../core/ui/toast.service';
 import { testUser } from '../../testing/auth-fakes';
 import { fakeSession, fakeUsersApi, testSummary } from '../../testing/users-fakes';
-import { UsersPageComponent } from './users-page.component';
+import { UsersPageComponent, usersViewFromParams } from './users-page.component';
 import { PermissionCode } from '../../core/auth/permissions';
 
 describe('UsersPageComponent', () => {
@@ -16,26 +17,28 @@ describe('UsersPageComponent', () => {
   });
   let api: ReturnType<typeof fakeUsersApi>;
 
-  async function render(actor = manager) {
+  async function render(url = '/users', actor = manager) {
     TestBed.configureTestingModule({
-      imports: [UsersPageComponent],
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: 'users', component: UsersPageComponent }]),
         { provide: UsersApi, useValue: api },
         { provide: SessionService, useValue: fakeSession(actor) },
       ],
     });
-    const fixture = TestBed.createComponent(UsersPageComponent);
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(url);
+    const fixture = harness.fixture;
     await fixture.whenStable();
     await fixture.whenStable();
-    const host = fixture.nativeElement as HTMLElement;
+    const host = harness.routeNativeElement as HTMLElement;
     const type = (selector: string, value: string) => {
       const input = host.querySelector<HTMLInputElement>(selector);
       if (!input) throw new Error(`Missing ${selector}`);
       input.value = value;
       input.dispatchEvent(new Event('input'));
     };
-    return { fixture, host, type };
+    const router = TestBed.inject(Router);
+    return { fixture, host, type, router };
   }
 
   beforeEach(() => {
@@ -85,7 +88,7 @@ describe('UsersPageComponent', () => {
   });
 
   it('shows the invitation panel with the boxes greyed like the API rules', async () => {
-    const { host } = await render();
+    const { host } = await render('/users?vue=inviter');
     expect(host.querySelector('#invite-title')?.textContent).toBe('Inviter une personne');
     expect(
       host.querySelector<HTMLInputElement>('#invite-permission-reservations-view')?.disabled,
@@ -101,7 +104,7 @@ describe('UsersPageComponent', () => {
 
   it('shows an error instead of empty boxes when the catalogue cannot be loaded', async () => {
     api.permissions.mockRejectedValueOnce(new ApiError(0, 'NETWORK_ERROR'));
-    const { host, fixture } = await render();
+    const { host, fixture } = await render('/users?vue=inviter');
     expect(host.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
     expect(host.querySelector('.invite__catalog-error [role="alert"]')?.textContent).toContain(
       "Les permissions n'ont pas pu être chargées.",
@@ -115,7 +118,7 @@ describe('UsersPageComponent', () => {
 
   it('checks the fields, then invites with only the permitted boxes', async () => {
     api.invite.mockResolvedValue(testUser({ id: 9 }));
-    const { host, type, fixture } = await render();
+    const { host, type, fixture, router } = await render('/users?vue=inviter');
     host.querySelector('form')?.dispatchEvent(new Event('submit'));
     await fixture.whenStable();
     expect(host.querySelector('.invite__error')?.textContent).toBe(
@@ -141,12 +144,16 @@ describe('UsersPageComponent', () => {
       'Invitation envoyée à mame.faye@example.com',
     );
     expect(api.list).toHaveBeenCalledTimes(2);
-    expect(host.querySelector<HTMLInputElement>('#invite-firstName')?.value).toBe('');
+    // Retour sur l'équipe, où la personne invitée apparaît.
+    await vi.waitFor(() => expect(router.url).toBe('/users'));
+    await fixture.whenStable();
+    expect(host.querySelector('#invite-firstName')).toBeNull();
+    expect(host.querySelectorAll('a.user')).toHaveLength(3);
   });
 
   it('translates the refusal of the API, under the right field', async () => {
     api.invite.mockRejectedValue(new ApiError(409, 'EMAIL_ALREADY_USED'));
-    const { host, type, fixture } = await render();
+    const { host, type, fixture } = await render('/users?vue=inviter');
     type('#invite-firstName', 'Mame');
     type('#invite-lastName', 'Faye');
     type('#invite-email', 'awa.diop@example.com');
@@ -166,5 +173,45 @@ describe('UsersPageComponent', () => {
     host.querySelector<HTMLButtonElement>('.team .lnk')?.click();
     await fixture.whenStable();
     expect(host.querySelectorAll('a.user')).toHaveLength(3);
+  });
+
+  it('keeps the tab in the address', async () => {
+    const { host, fixture, router } = await render();
+    const tabs = [...host.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    expect(tabs.map((tab) => tab.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+      'Équipe 3',
+      'Inviter une personne',
+    ]);
+    expect(tabs[0]?.getAttribute('aria-selected')).toBe('true');
+    expect(host.querySelector('#invite-title')).toBeNull();
+    tabs[1]?.click();
+    await vi.waitFor(() => expect(router.url).toBe('/users?vue=inviter'));
+    await fixture.whenStable();
+    expect(host.querySelector('#invite-title')?.textContent).toBe('Inviter une personne');
+    expect(host.querySelector('a.user')).toBeNull();
+  });
+
+  it('shows 25 people per page, with the shared pager', async () => {
+    api.list.mockResolvedValue(
+      Array.from({ length: 30 }, (_, index) =>
+        testSummary({ id: index + 2, lastName: `Personne ${index + 2}`, canManage: false }),
+      ),
+    );
+    const { host, fixture, router } = await render('/users?page=2');
+    expect(host.querySelectorAll('a.user')).toHaveLength(5);
+    expect(host.querySelector('.pager__range')?.textContent).toBe('26–30 sur 30 personnes');
+    host.querySelector<HTMLButtonElement>('[aria-label="Page 1"]')?.click();
+    // Page 1 : adresse sans « page ».
+    await vi.waitFor(() => expect(router.url).toBe('/users'));
+    await fixture.whenStable();
+    expect(host.querySelectorAll('a.user')).toHaveLength(25);
+  });
+
+  it('reads the tab and the page of the address', () => {
+    expect(usersViewFromParams({})).toEqual({ view: 'team', page: 1 });
+    expect(usersViewFromParams({ vue: 'inviter' })).toEqual({ view: 'invite', page: 1 });
+    expect(usersViewFromParams({ page: '3' })).toEqual({ view: 'team', page: 3 });
+    expect(usersViewFromParams({ vue: 'autre', page: 'x' })).toEqual({ view: 'team', page: 1 });
+    expect(usersViewFromParams({ page: '0' })).toEqual({ view: 'team', page: 1 });
   });
 });
