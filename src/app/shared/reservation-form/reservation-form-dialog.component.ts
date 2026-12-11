@@ -18,7 +18,6 @@ import {
   MAINTENANCE_REASONS,
   MANUAL_SOURCES,
   SOURCE_LABELS,
-  amountLabel,
   conflictNights,
 } from '../../core/reservations/reservation-labels';
 import { refusalMessage } from '../../core/reservations/reservation-errors';
@@ -34,7 +33,8 @@ import {
   FIELD_ORDER,
   FormField,
   FormKind,
-  MAX_ROOMS,
+  ReservationFormValue,
+  amountText,
   batchErrors,
   batchFormValue,
   batchUpdateRequest,
@@ -45,9 +45,12 @@ import {
   formValueOf,
   hasChanges,
   isStarted,
+  limitErrors,
   nextDay,
+  numberChoices,
   quoteRequestOf,
   reservationForm,
+  stayLimits,
   todayInDakar,
   updateRequest,
 } from './reservation-form';
@@ -75,27 +78,32 @@ export interface FormPreset {
   readonly to: string;
 }
 
-/** Attente après la dernière saisie avant de demander l'estimation (choix validé). */
+/** Attente après la dernière saisie avant de demander le devis (choix validé). */
 export const QUOTE_DELAY_MS = 400;
 
-/** État de l'estimation affichée sous le montant. */
-type Estimate =
-  | { readonly state: 'manual' }
-  | { readonly state: 'loading' }
-  | { readonly state: 'amount'; readonly amount: number }
-  | { readonly state: 'api' };
-
-const range = (from: number, to: number) =>
-  Array.from({ length: to - from + 1 }, (_, index) => from + index);
+/** Ce qui change le devis : hébergement, dates, chambres, personnes. */
+function quoteKey(value: ReservationFormValue): string {
+  return [
+    value.accommodationId,
+    value.checkIn,
+    value.checkOut,
+    value.roomCount,
+    value.adults,
+    value.children,
+  ].join('|');
+}
 
 /**
- * Fenêtre de saisie, comme celle du template (« Nouvelle réservation », « Modifier la
- * réservation », onglet « Indisponibilité ») :
+ * Fenêtre de saisie, comme celle du template : « Nouvelle réservation » ou « Rendre
+ * indisponible » (une seule des deux, selon le bouton qui l'ouvre : `preset.kind`), « Modifier la
+ * réservation », « Modifier l'indisponibilité » :
  * - hébergements de `GET /admin/accommodations/options` : à la saisie, seulement ceux en ligne ;
- *   à la modification, aussi l'hébergement actuel s'il est hors ligne ;
- * - estimation en direct (« Estimation »), demandée au devis public 400 ms après la dernière
- *   saisie ; un montant tapé reste prioritaire ; sans devis possible : « Calculé par l'API à
- *   l'enregistrement » ;
+ *   à la modification, aussi l'hébergement actuel s'il est hors ligne ; chambres de 1 au stock de
+ *   l'hébergement, adultes et enfants jusqu'à sa capacité (par chambre × chambres) ;
+ * - montant : le champ montre le devis de l'API, redemandé 400 ms après un changement
+ *   d'hébergement, de dates, de chambres ou de personnes. Laissé tel quel, aucun montant n'est
+ *   envoyé (l'API le fixe à l'enregistrement) ; tapé à la main, ce montant est envoyé ; vidé, le
+ *   devis revient ;
  * - réservation confirmée modifiée : case « Envoyer la confirmation mise à jour au client »,
  *   décochée par défaut, sans aperçu ;
  * - erreurs de l'API sous les champs, ou en bas de la fenêtre (nuits complètes…) ;
@@ -117,11 +125,7 @@ export class ReservationFormDialogComponent implements OnInit {
 
   /** Réservation à modifier ; absente : nouvelle saisie. */
   readonly reservation = input<ReservationDetail | null>(null);
-  /** Onglet « Indisponibilité » (nouvelle saisie, permission availability.edit). */
-  readonly allowBlock = input(false);
-  /** Onglet « Réservation » (permission reservations.manage) ; faux : indisponibilité seule. */
-  readonly allowReservation = input(true);
-  /** Hébergement, dates et onglet proposés à l'ouverture. */
+  /** Saisie (`kind` : réservation ou indisponibilité), hébergement et dates à l'ouverture. */
   readonly preset = input<FormPreset | null>(null);
   /** Indisponibilité à modifier ou à lever (lot MAINTENANCE). */
   readonly batch = input<BatchDetail | null>(null);
@@ -142,16 +146,18 @@ export class ReservationFormDialogComponent implements OnInit {
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly fieldErrors = signal<Partial<Record<FormField, string>>>({});
-  protected readonly estimate = signal<Estimate>({ state: 'api' });
+  /** Montant tapé à la main (envoyé) ; sinon le champ montre le devis (rien n'est envoyé). */
+  protected readonly amountManual = signal(false);
+  protected readonly quoteLoading = signal(false);
+  protected readonly amountPlaceholder = computed(() =>
+    this.quoteLoading() ? 'Calcul en cours…' : "Calculé par l'API",
+  );
 
   protected readonly sources = MANUAL_SOURCES.map((value) => ({
     value,
     label: SOURCE_LABELS[value],
   }));
   protected readonly reasons = MAINTENANCE_REASONS;
-  protected readonly roomChoices = range(1, MAX_ROOMS);
-  protected readonly adultChoices = range(1, 20);
-  protected readonly childChoices = range(0, 20);
   protected readonly today = todayInDakar();
   /** Erreurs affichées sous la ligne chambres / adultes / enfants. */
   protected readonly guestFields = ['roomCount', 'adults', 'children'] as const;
@@ -171,9 +177,6 @@ export class ReservationFormDialogComponent implements OnInit {
   });
   /** Confirmation de « Lever l'indisponibilité ». */
   protected readonly lifting = signal(false);
-  protected readonly showTabs = computed(
-    () => !this.isEdit() && !this.isBatch() && this.allowBlock() && this.allowReservation(),
-  );
   /** Réouverture la plus proche : aujourd'hui pour un lot commencé, sinon après la 1re nuit. */
   protected readonly checkOutMin = computed(() => {
     this.value();
@@ -224,26 +227,44 @@ export class ReservationFormDialogComponent implements OnInit {
     }
     return this.isBlock() ? 'Rendre indisponible' : 'Enregistrer la réservation';
   });
-  protected readonly estimateText = computed(() => {
-    const estimate = this.estimate();
-    switch (estimate.state) {
-      case 'manual':
-        return "Saisi à la main : il remplace l'estimation.";
-      case 'loading':
-        return 'Estimation en cours…';
-      case 'amount':
-        return `Estimation : ${amountLabel(estimate.amount)}`;
-      case 'api':
-        return "Calculé par l'API à l'enregistrement";
+
+  /** Hébergement choisi (le premier d'une indisponibilité sur plusieurs : le plus petit stock). */
+  private readonly selected = computed(() => {
+    this.value();
+    const options = this.accommodations() ?? [];
+    const batch = this.batch();
+    if (batch && batch.accommodations.length > 1) {
+      const ids = batch.accommodations.map(({ id }) => id);
+      return options.filter(({ id }) => ids.includes(id)).sort((a, b) => a.stock - b.stock)[0];
     }
+    return options.find(({ id }) => id === this.controls.accommodationId.value);
   });
+  protected readonly limits = computed(() => {
+    this.value();
+    return stayLimits(this.selected(), this.controls.roomCount.value);
+  });
+  protected readonly roomChoices = computed(() =>
+    numberChoices(1, this.limits().rooms, this.controls.roomCount.value),
+  );
+  protected readonly adultChoices = computed(() =>
+    numberChoices(1, this.limits().adults, this.controls.adults.value),
+  );
+  protected readonly childChoices = computed(() =>
+    numberChoices(0, this.limits().children, this.controls.children.value),
+  );
 
   private quoteTimer: ReturnType<typeof setTimeout> | null = null;
   private quoteSequence = 0;
+  /** Modification : devis seulement après un changement de ce qui le fait varier. */
+  private initialQuoteKey: string | null = null;
+  private lastQuoteKey: string | null = null;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.clearQuoteTimer());
-    this.form.valueChanges.subscribe(() => this.scheduleQuote());
+    this.form.valueChanges.subscribe(() => {
+      this.clampToLimits();
+      this.scheduleQuote();
+    });
   }
 
   ngOnInit(): void {
@@ -252,6 +273,11 @@ export class ReservationFormDialogComponent implements OnInit {
     const preset = this.preset();
     if (reservation) {
       this.form.patchValue(formValueOf(reservation), { emitEvent: false });
+      this.amountManual.set(reservation.amountIsManual && reservation.amount !== null);
+      if (!reservation.amountIsManual && reservation.amount !== null) {
+        this.controls.amount.setValue(amountText(reservation.amount), { emitEvent: false });
+      }
+      this.initialQuoteKey = quoteKey(this.form.getRawValue());
     } else if (batch) {
       this.form.patchValue(batchFormValue(batch), { emitEvent: false });
       // Le signal `kind` suit les événements du champ : celui-ci est émis.
@@ -270,11 +296,8 @@ export class ReservationFormDialogComponent implements OnInit {
         { accommodationId: preset.accommodationId, checkIn: preset.from, checkOut: preset.to },
         { emitEvent: false },
       );
-      this.controls.kind.setValue(this.allowReservation() ? preset.kind : 'block');
+      this.controls.kind.setValue(preset.kind);
     } else {
-      if (!this.allowReservation()) {
-        this.controls.kind.setValue('block');
-      }
       const today = this.today;
       this.form.patchValue({ checkIn: today, checkOut: nextDay(today) }, { emitEvent: false });
     }
@@ -287,6 +310,7 @@ export class ReservationFormDialogComponent implements OnInit {
     try {
       this.accommodations.set(await this.lookups.accommodations());
       this.lookupError.set(null);
+      this.clampToLimits();
       this.scheduleQuote();
     } catch (error) {
       this.lookupError.set(toApiError(error).message);
@@ -295,11 +319,29 @@ export class ReservationFormDialogComponent implements OnInit {
     }
   }
 
-  protected selectKind(kind: FormKind): void {
-    if (this.kind() !== kind) {
-      this.controls.kind.setValue(kind);
-      this.fieldErrors.set({});
-      this.error.set(null);
+  /** Montant tapé : il devient celui envoyé ; vidé, le devis de l'API revient. */
+  protected amountInput(text: string): void {
+    const manual = text.trim() !== '';
+    this.amountManual.set(manual);
+    if (!manual) {
+      this.lastQuoteKey = null;
+      this.scheduleQuote();
+    }
+  }
+
+  /** Hébergement ou chambres changés : chambres et personnes ramenées aux plafonds. */
+  private clampToLimits(): void {
+    if (this.isEdit() || this.batchStarted()) {
+      return;
+    }
+    const limits = stayLimits(this.selected(), this.controls.roomCount.value);
+    const { roomCount, adults, children } = this.controls;
+    if (roomCount.value > limits.rooms) {
+      roomCount.setValue(limits.rooms);
+    } else if (adults.value > limits.adults) {
+      adults.setValue(limits.adults);
+    } else if (children.value > limits.children) {
+      children.setValue(limits.children);
     }
   }
 
@@ -352,10 +394,12 @@ export class ReservationFormDialogComponent implements OnInit {
     if (!this.accommodations()) {
       return;
     }
-    const value = this.form.getRawValue();
+    const value = this.valueToSend();
     const batch = this.batch();
+    const isNew = !this.isEdit() && !batch;
     const errors = {
       ...formErrors(value),
+      ...(isNew ? limitErrors(value, this.limits()) : {}),
       ...(batch ? batchErrors(batch, value, this.today) : {}),
     };
     this.fieldErrors.set(errors);
@@ -392,7 +436,13 @@ export class ReservationFormDialogComponent implements OnInit {
     }
   }
 
-  private async save(value: ReturnType<typeof this.form.getRawValue>): Promise<FormResult> {
+  /** Valeurs envoyées : le montant seulement s'il a été tapé à la main. */
+  private valueToSend(): ReservationFormValue {
+    const value = this.form.getRawValue();
+    return this.amountManual() ? value : { ...value, amount: '' };
+  }
+
+  private async save(value: ReservationFormValue): Promise<FormResult> {
     const batch = this.batch();
     if (batch) {
       const request = batchUpdateRequest(batch, value);
@@ -453,39 +503,61 @@ export class ReservationFormDialogComponent implements OnInit {
     }
   }
 
-  /** Estimation : 400 ms après la dernière saisie ; une réponse dépassée est ignorée. */
+  /**
+   * Devis : 400 ms après un changement de ce qui le fait varier ; une réponse dépassée est
+   * ignorée. Le champ montre le montant du devis tant qu'il n'est pas tapé à la main ; sans devis
+   * possible (hébergement hors ligne, dates incomplètes), il reste vide : « Calculé par l'API ».
+   */
   private scheduleQuote(): void {
+    const value = this.form.getRawValue();
+    if (value.kind !== 'reservation' || this.amountManual() || !this.accommodations()) {
+      this.clearQuoteTimer();
+      this.quoteLoading.set(false);
+      return;
+    }
+    const key = quoteKey(value);
+    if (key === this.lastQuoteKey || key === this.initialQuoteKey) {
+      return;
+    }
+    this.initialQuoteKey = null;
+    this.lastQuoteKey = key;
     this.clearQuoteTimer();
     const sequence = ++this.quoteSequence;
-    const value = this.form.getRawValue();
-    if (value.kind !== 'reservation') {
-      return;
-    }
     const accommodation = this.accommodations()?.find(({ id }) => id === value.accommodationId);
     const extras = this.reservation()?.extras.map(({ code }) => code) ?? [];
-    const request = quoteRequestOf(value, accommodation, extras);
+    const request = quoteRequestOf({ ...value, amount: '' }, accommodation, extras);
     if (!request) {
-      this.estimate.set({ state: value.amount.trim() ? 'manual' : 'api' });
+      this.quoteLoading.set(false);
+      this.showQuote(null);
       return;
     }
-    this.estimate.set({ state: 'loading' });
+    this.quoteLoading.set(true);
     this.quoteTimer = setTimeout(() => {
       this.quoteTimer = null;
       this.api.quote(request).then(
         (quote) => {
           if (sequence === this.quoteSequence) {
-            this.estimate.set(
-              quote.amount === null ? { state: 'api' } : { state: 'amount', amount: quote.amount },
-            );
+            this.quoteLoading.set(false);
+            this.showQuote(quote.amount);
           }
         },
         () => {
           if (sequence === this.quoteSequence) {
-            this.estimate.set({ state: 'api' });
+            this.quoteLoading.set(false);
+            this.showQuote(null);
           }
         },
       );
     }, QUOTE_DELAY_MS);
+  }
+
+  /** Montant du devis dans le champ (sans événement : ce n'est pas une saisie). */
+  private showQuote(amount: number | null): void {
+    if (!this.amountManual()) {
+      this.controls.amount.setValue(amount === null ? '' : amountText(amount), {
+        emitEvent: false,
+      });
+    }
   }
 
   private clearQuoteTimer(): void {

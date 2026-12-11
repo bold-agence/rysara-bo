@@ -1,0 +1,63 @@
+@if (state(); as pager) {
+  @if (pager.pages > 1) {
+    <nav class="pager" [attr.aria-label]="label()">
+      <span class="pager__range">{{ pager.range }}</span>
+      <div class="pager__buttons">
+        <button
+          type="button"
+          class="pg"
+          aria-label="Page précédente"
+          [disabled]="pager.page <= 1"
+          (click)="go(pager.page - 1)"
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 14 14"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.2"
+            aria-hidden="true"
+          >
+            <path d="M9 1 3 7l6 6"></path>
+          </svg>
+        </button>
+        @for (item of pager.items; track $index) {
+          @if (item === null) {
+            <span class="pager__gap" aria-hidden="true">…</span>
+          } @else {
+            <button
+              type="button"
+              class="pg"
+              [class.is-cur]="item === pager.page"
+              [attr.aria-label]="'Page ' + item"
+              [attr.aria-current]="item === pager.page ? 'page' : null"
+              (click)="go(item)"
+            >
+              {{ item }}
+            </button>
+          }
+        }
+        <button
+          type="button"
+          class="pg"
+          aria-label="Page suivante"
+          [disabled]="pager.page >= pager.pages"
+          (click)="go(pager.page + 1)"
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 14 14"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.2"
+            aria-hidden="true"
+          >
+            <path d="m5 1 6 6-6 6"></path>
+          </svg>
+        </button>
+      </div>
+    </nav>
+  }
+}

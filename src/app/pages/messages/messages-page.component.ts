@@ -11,20 +11,20 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { pageItems } from '../../core/format/page-items';
+import { panelFilterCount } from '../../core/format/filter-chip';
 import { toApiError } from '../../core/http/api-error';
 import {
   EMPTY_FILTERS,
   MessageFilters,
   SEARCH_MAX_LENGTH,
+  filterChips,
   filtersFromParams,
   filtersToParams,
   filtersToQuery,
   hasFilters,
-  pageCount,
-  rangeLabel,
   resultsLabel,
   withFilter,
+  withoutFilter,
 } from '../../core/messages/message-filters';
 import {
   SUBJECTS,
@@ -35,7 +35,9 @@ import {
 import { MessageListStateService } from '../../core/messages/message-list-state.service';
 import { MessagesApi } from '../../core/messages/messages-api';
 import { MessageList, MessageSubject } from '../../core/messages/messages.model';
+import { FilterChipsComponent } from '../../shared/filter-chips/filter-chips.component';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
+import { PagerComponent } from '../../shared/pager/pager.component';
 
 /** Attente après la dernière lettre tapée avant de chercher. */
 const SEARCH_DELAY_MS = 400;
@@ -51,7 +53,7 @@ const SEARCH_DELAY_MS = 400;
  */
 @Component({
   selector: 'ry-messages-page',
-  imports: [RouterLink, PageHeaderComponent],
+  imports: [RouterLink, PageHeaderComponent, FilterChipsComponent, PagerComponent],
   templateUrl: './messages-page.component.html',
   styleUrl: './messages-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -109,15 +111,12 @@ export class MessagesPageComponent {
     return list && this.hasFilters() ? resultsLabel(list.total) : null;
   });
 
-  protected readonly pager = computed(() => {
-    const list = this.list();
-    if (!list) {
-      return null;
-    }
-    const pages = pageCount(list.total);
-    const page = Math.min(this.filters().page, pages);
-    return { page, pages, items: pageItems(page, pages), range: rangeLabel(page, list.total) };
-  });
+  protected readonly chips = computed(() => filterChips(this.filters()));
+  /** Filtres du panneau actifs (« Filtres (2) ») ; la recherche est à part. */
+  protected readonly filterCount = computed(() => panelFilterCount(this.chips()));
+  /** Panneau des filtres : replié par défaut. */
+  protected readonly panelOpen = signal(false);
+  protected readonly pagerUnit = ['message', 'messages'] as const;
 
   protected readonly emptyText = computed(() => {
     if (this.hasFilters()) {
@@ -194,6 +193,13 @@ export class MessagesPageComponent {
     } else {
       this.searchTimer = setTimeout(run, SEARCH_DELAY_MS);
     }
+  }
+
+  protected removeFilter(key: string): void {
+    if (key === 'q') {
+      this.clearSearchTimer();
+    }
+    this.apply(withoutFilter(this.filters(), key));
   }
 
   protected clearFilters(): void {

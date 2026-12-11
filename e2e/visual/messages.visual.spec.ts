@@ -77,7 +77,7 @@ function listParts(page: Page, source: Source, viewport: ViewportName) {
   return {
     header: page.locator('ry-page-header header'),
     label: page.locator('ry-page-header header .lbl').first(),
-    unread: page.locator('ry-page-header header .lbl').last(),
+    unread: page.locator('ry-page-header .list-tools__note'),
     title: page.locator('ry-page-header h1'),
     tab: page.getByRole('tab', { selected: true }),
     otherTab: page.getByRole('tab', { selected: false }).first(),

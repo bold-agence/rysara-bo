@@ -189,15 +189,27 @@ test('list: folders, search, subject and unread only kept in the address', async
   await expect(event).not.toHaveClass(/is-unread/);
   await expect(page.locator('a.message', { hasText: STAY.fullName })).toHaveClass(/is-unread/);
 
+  // Panneau de filtres replié par défaut, sous les onglets.
+  const toggle = page.getByRole('button', { name: /^Filtres/ });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByLabel('Non lus seulement')).toBeHidden();
+  await toggle.click();
   await page.getByLabel('Non lus seulement').check();
   await expect(page).toHaveURL(/\/messages\?unread=1$/);
+  await expect(toggle).toHaveText(/Filtres \(1\)/);
   await expect(event).toHaveCount(0);
   await page.getByLabel('Sujet').selectOption({ label: 'Un séjour' });
   await expect(page).toHaveURL(/unread=1&subject=STAY$/);
   await page.getByLabel('Rechercher').fill(STAY.email);
   await expect(page).toHaveURL(/unread=1&subject=STAY&q=/);
   await expect(page.locator('a.message')).toHaveCount(1);
-  await expect(page.locator('.filters__results')).toHaveText('1 résultat');
+  await expect(page.locator('.chips__results')).toHaveText('1 résultat');
+  // Étiquettes retirables au-dessus de la liste.
+  await expect(page.getByRole('group', { name: 'Filtres actifs' }).locator('.chip')).toHaveText([
+    `Recherche : « ${STAY.email} »`,
+    'Sujet : Un séjour',
+    'Non lus seulement',
+  ]);
 
   // Le message ouvert depuis la liste y ramène avec les mêmes filtres.
   await page.locator('a.message').click();

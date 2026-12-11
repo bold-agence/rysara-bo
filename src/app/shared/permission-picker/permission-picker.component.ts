@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { PermissionChange, PermissionGroup } from '../../core/users/permission-catalog';
+import { PermissionChange, PermissionGroup, bySize } from '../../core/users/permission-catalog';
 import {
   LOCK_REASONS,
   PermissionActor,
@@ -17,7 +17,8 @@ interface PickerOption {
 }
 
 /**
- * Cases des permissions, groupées par module (catalogue de l'API). Une case est grisée quand
+ * Cases des permissions, groupées par module (catalogue de l'API), les groupes rangés du plus
+ * petit au plus grand (`bySize`) pour aligner les lignes de la grille. Une case est grisée quand
  * l'acteur ne peut ni la donner ni la retirer (miroir de assertCanGrant) : elle garde alors son
  * état. « Réservée au superadmin » s'affiche à côté de la case concernée ; pour les autres, une
  * note commune explique le gris.
@@ -51,7 +52,7 @@ export class PermissionPickerComponent {
   protected readonly view = computed(() => {
     const actor = this.actor();
     const selected = this.selected();
-    return this.groups().map((group) => ({
+    return bySize(this.groups()).map((group) => ({
       module: group.module,
       title: group.title,
       options: group.permissions.map<PickerOption>((permission) => ({

@@ -10,9 +10,33 @@ import {
 
 /** Hébergements de test (même forme que `GET /admin/accommodations/options`). */
 export const TEST_ACCOMMODATIONS: AccommodationOption[] = [
-  { id: 1, slug: 'chambre-jardin', nameFr: 'Chambre Jardin', isPublished: true },
-  { id: 2, slug: 'suite-terrasse', nameFr: 'Suite Terrasse', isPublished: true },
-  { id: 3, slug: 'bungalow-ancien', nameFr: 'Bungalow ancien', isPublished: false },
+  {
+    id: 1,
+    slug: 'chambre-jardin',
+    nameFr: 'Chambre Jardin',
+    isPublished: true,
+    stock: 4,
+    maxAdults: 2,
+    maxChildren: 1,
+  },
+  {
+    id: 2,
+    slug: 'suite-terrasse',
+    nameFr: 'Suite Terrasse',
+    isPublished: true,
+    stock: 1,
+    maxAdults: 3,
+    maxChildren: 0,
+  },
+  {
+    id: 3,
+    slug: 'bungalow-ancien',
+    nameFr: 'Bungalow ancien',
+    isPublished: false,
+    stock: 2,
+    maxAdults: 2,
+    maxChildren: 2,
+  },
 ];
 
 /** Services en ligne de test (même forme que `GET /extras`). */

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { SessionService } from '../../core/auth/session.service';
 import { toApiError } from '../../core/http/api-error';
 import { PermissionCatalog } from '../../core/users/permission-catalog';
@@ -15,6 +16,7 @@ import {
 import { UsersApi } from '../../core/users/users-api';
 import { UserSummary } from '../../core/users/users.model';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
+import { PagerComponent } from '../../shared/pager/pager.component';
 import { InvitePanelComponent } from './invite-panel.component';
 
 /** Ligne de la liste. */
@@ -32,16 +34,33 @@ interface UserRow {
   readonly disabled: boolean;
 }
 
+/** Personnes par page. */
+export const USERS_PER_PAGE = 25;
+
+/** Onglet de l'écran : l'équipe, ou l'invitation (`?vue=inviter`). */
+export type UsersView = 'team' | 'invite';
+
+/** Onglet et page lus dans l'adresse (une valeur incorrecte est ignorée). */
+export function usersViewFromParams(params: Params): { view: UsersView; page: number } {
+  const raw = typeof params['page'] === 'string' ? params['page'] : '';
+  return {
+    view: params['vue'] === 'inviter' ? 'invite' : 'team',
+    page: /^\d{1,6}$/.test(raw) ? Math.max(1, Number(raw)) : 1,
+  };
+}
+
 /**
  * Utilisateurs : l'équipe (rôle, accès, statut), chaque ligne menant à la fiche de la personne
- * (« Mon compte » pour sa propre ligne), et l'encart « Inviter une personne ».
+ * (« Mon compte » pour sa propre ligne), 25 par page, et l'onglet « Inviter une personne » (formulaire
+ * et cases des permissions en pleine largeur). Onglet et page gardés dans l'adresse
+ * (`/users?vue=inviter`, `/users?page=2`).
  *
  * La liste et le catalogue des permissions sont chargés ensemble, et les colonnes n'apparaissent
  * qu'une fois les deux réponses arrivées : rien ne bouge ensuite (pas de décalage de mise en page).
  */
 @Component({
   selector: 'ry-users-page',
-  imports: [RouterLink, PageHeaderComponent, InvitePanelComponent],
+  imports: [RouterLink, PageHeaderComponent, PagerComponent, InvitePanelComponent],
   templateUrl: './users-page.component.html',
   styleUrl: './users-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,6 +71,12 @@ export class UsersPageComponent {
   private readonly catalogs = inject(PermissionCatalogService);
   private readonly session = inject(SessionService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
+  private readonly address = toSignal(this.route.queryParams, { initialValue: {} as Params });
+  protected readonly view = computed(() => usersViewFromParams(this.address()).view);
+  protected readonly perPage = USERS_PER_PAGE;
+  protected readonly pagerUnit = ['personne', 'personnes'] as const;
 
   protected readonly ready = signal(false);
   protected readonly users = signal<readonly UserSummary[]>([]);
@@ -80,6 +105,17 @@ export class UsersPageComponent {
     }));
   });
 
+  /** Page demandée, ramenée à la dernière page existante. */
+  protected readonly page = computed(() => {
+    const pages = Math.max(1, Math.ceil(this.users().length / USERS_PER_PAGE));
+    return Math.min(usersViewFromParams(this.address()).page, pages);
+  });
+
+  protected readonly pageRows = computed(() => {
+    const start = (this.page() - 1) * USERS_PER_PAGE;
+    return this.rows().slice(start, start + USERS_PER_PAGE);
+  });
+
   constructor() {
     void Promise.allSettled([this.loadList(), this.loadCatalog()]).then(() => {
       this.ready.set(true);
@@ -99,6 +135,30 @@ export class UsersPageComponent {
     } else {
       setTimeout(load, 1000);
     }
+  }
+
+  protected show(view: UsersView): void {
+    if (view !== this.view()) {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { vue: view === 'invite' ? 'inviter' : null, page: null },
+      });
+    }
+  }
+
+  protected goToPage(page: number): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { page: page > 1 ? page : null },
+      queryParamsHandling: 'merge',
+    });
+    window.scrollTo({ top: 0 });
+  }
+
+  /** Invitation envoyée : la liste est relue et l'équipe montrée, la personne y apparaît. */
+  protected invited(): void {
+    void this.loadList();
+    this.show('team');
   }
 
   protected async loadList(): Promise<void> {

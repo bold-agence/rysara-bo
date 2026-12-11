@@ -1,9 +1,20 @@
 /*
  * Liste de l'écran « Utilisateurs » du template : carré noir à l'initiale, nom et e-mail, statut.
- * Ajouts : rôle et accès sous l'e-mail, flèche vers la fiche à la place de « Retirer l'accès ».
+ * Ajouts : rôle et accès sous l'e-mail, flèche vers la fiche à la place de « Retirer l'accès »,
+ * onglets Équipe / Inviter une personne (l'encart noir passe en pleine largeur), pagination.
  */
+.view-tabs {
+  display: flex;
+  gap: 26px;
+}
+
+.view-tabs__count {
+  font-weight: 400;
+  letter-spacing: 0;
+  margin-left: 6px;
+}
+
 .team {
-  flex: 3 1 520px;
   min-width: 0;
 }
 

@@ -182,11 +182,11 @@ describe('AccommodationDetailPageComponent', () => {
     await type(field('Nom affiché'), 'Autre nom');
     byLabel('Retirer la photo 3')?.click();
     await settle();
-    expect(host.querySelectorAll('.ph')).toHaveLength(2);
+    expect(host.querySelectorAll('figure.ph')).toHaveLength(2);
     button('Annuler')?.click();
     await settle();
     expect(field('Nom affiché')?.value).toBe('Chambre Jardin');
-    expect(host.querySelectorAll('.ph')).toHaveLength(3);
+    expect(host.querySelectorAll('figure.ph')).toHaveLength(3);
     expect(status()).toBe('Aucune modification');
   });
 
@@ -272,7 +272,7 @@ describe('AccommodationDetailPageComponent', () => {
     expect(host.querySelector<HTMLImageElement>('.ph--main img')?.src).toContain('photo-12');
     byLabel('Retirer la photo 2')?.click();
     await settle();
-    expect(host.querySelectorAll('.ph')).toHaveLength(2);
+    expect(host.querySelectorAll('figure.ph')).toHaveLength(2);
     expect(api.removePhoto).not.toHaveBeenCalled();
 
     button('Enregistrer')?.click();

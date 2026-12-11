@@ -197,7 +197,8 @@ test('reservations screens without a template equivalent', async ({ page }) => {
   await shoot('reservation-dialog-extras', 'dialog');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Modifier la réservation' }).click();
-  await expect(page.locator('#form-amount-hint')).toHaveText(/Estimation/);
+  // Montant calculé de la réservation, affiché dans le champ.
+  await expect(page.locator('#form-amount')).toHaveValue(/^[\d\s]+$/);
   await shoot('reservation-dialog-edit', 'dialog');
   await page.keyboard.press('Escape');
 
@@ -211,9 +212,8 @@ test('reservations screens without a template equivalent', async ({ page }) => {
   await page.goto('/reservations');
   await page.getByRole('button', { name: /Nouvelle réservation/ }).click();
   await expect(page.locator('#form-accommodationId')).toBeVisible();
+  await expect(page.locator('#form-amount')).toHaveAttribute('placeholder', "Calculé par l'API");
   await shoot('reservation-dialog-new', 'dialog');
-  await page.getByRole('tab', { name: 'Indisponibilité' }).click();
-  await shoot('reservation-dialog-block', 'dialog');
   await page.keyboard.press('Escape');
 
   await page.goto('/reservations/RY-9999');

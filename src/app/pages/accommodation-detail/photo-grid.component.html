@@ -1,7 +1,13 @@
 @if (main(); as photo) {
   <div class="ph-grid">
     <figure class="ph ph--main">
-      <img [src]="photo.src" [alt]="photo.alt" />
+      @if (broken().has(photo.src)) {
+        <span class="ph__broken"
+          >Image introuvable<span class="sr-only">&ngsp;: {{ photo.alt }}</span></span
+        >
+      } @else {
+        <img [src]="photo.src" [alt]="photo.alt" (error)="markBroken(photo.src)" />
+      }
       <figcaption class="ph__main">Principale</figcaption>
       @if (editable()) {
         <div class="ph__bar">
@@ -34,7 +40,13 @@
     </figure>
     @for (tile of gallery(); track tile.id) {
       <figure class="ph">
-        <img [src]="tile.src" [alt]="tile.alt" loading="lazy" />
+        @if (broken().has(tile.src)) {
+          <span class="ph__broken"
+            >Image introuvable<span class="sr-only">&ngsp;: {{ tile.alt }}</span></span
+          >
+        } @else {
+          <img [src]="tile.src" [alt]="tile.alt" loading="lazy" (error)="markBroken(tile.src)" />
+        }
         <span class="ph__n">{{ tile.number }}</span>
         @if (editable()) {
           <div class="ph__bar">
@@ -89,6 +101,15 @@
           </div>
         }
       </figure>
+    }
+    @if (editable()) {
+      <button type="button" class="ph ph--add" disabled aria-describedby="photo-add-soon">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 1v14M1 8h14"></path>
+        </svg>
+        Ajouter une photo
+        <span class="ph__soon" id="photo-add-soon">Bientôt disponible</span>
+      </button>
     }
   </div>
 

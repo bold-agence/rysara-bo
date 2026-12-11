@@ -1,5 +1,6 @@
 import { Params } from '@angular/router';
-import { SUBJECTS } from './message-labels';
+import { FilterChip, searchChip } from '../format/filter-chip';
+import { SUBJECTS, SUBJECT_LABELS } from './message-labels';
 import { MessageQuery, MessageSubject } from './messages.model';
 
 /**
@@ -88,25 +89,35 @@ export function hasFilters(filters: MessageFilters): boolean {
   return filters.unreadOnly || !!filters.subject || !!filters.q;
 }
 
-/** Nombre de pages d'une liste (au moins 1). */
-export function pageCount(total: number): number {
-  return Math.max(1, Math.ceil(total / PER_PAGE));
-}
-
-/** « 26–50 sur 73 messages ». */
-export function rangeLabel(page: number, total: number): string {
-  if (!total) {
-    return '';
-  }
-  const first = (page - 1) * PER_PAGE + 1;
-  const last = Math.min(page * PER_PAGE, total);
-  return `${first}–${last} sur ${total} ${total > 1 ? 'messages' : 'message'}`;
-}
-
 /** Filtres actifs : « 3 résultats » (les nombres des onglets comptent tout le dossier). */
 export function resultsLabel(total: number): string {
   if (!total) {
     return 'Aucun résultat';
   }
   return `${total} ${total > 1 ? 'résultats' : 'résultat'}`;
+}
+
+/** Étiquettes des filtres actifs (hors dossier) : recherche, sujet, non lus seulement. */
+export function filterChips(filters: MessageFilters): FilterChip[] {
+  const chips = searchChip(filters.q);
+  if (filters.subject) {
+    chips.push({ key: 'subject', label: `Sujet : ${SUBJECT_LABELS[filters.subject]}` });
+  }
+  if (filters.unreadOnly) {
+    chips.push({ key: 'unread', label: 'Non lus seulement' });
+  }
+  return chips;
+}
+
+/** Un filtre retiré par son étiquette (retour à la première page). */
+export function withoutFilter(filters: MessageFilters, key: string): MessageFilters {
+  const change: Partial<Omit<MessageFilters, 'page'>> =
+    key === 'q'
+      ? { q: '' }
+      : key === 'subject'
+        ? { subject: null }
+        : key === 'unread'
+          ? { unreadOnly: false }
+          : {};
+  return withFilter(filters, change);
 }

@@ -1,7 +1,7 @@
 /*
  * Écran « Messages » du template : onglets Boîte de réception / Archivés, liste en grille de 5
- * colonnes sur grand écran (point, De, Sujet, Message, Reçu), en cartes sur petit écran. Ajout dans
- * le même style : la barre de filtres sous les onglets.
+ * colonnes sur grand écran (point, De, Sujet, Message, Reçu), en cartes sur petit écran. Ajouts dans
+ * le même style : panneau des filtres replié (styles.css), étiquettes des filtres actifs.
  */
 .folder-tabs {
   display: flex;
@@ -12,45 +12,6 @@
   font-weight: 400;
   letter-spacing: 0;
   margin-left: 6px;
-}
-
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 16px 20px;
-  margin-top: -8px;
-}
-
-.filters__search {
-  width: 260px;
-  max-width: 100%;
-}
-
-.filters__subject {
-  width: 240px;
-  max-width: 100%;
-}
-
-.filters__unread {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  cursor: pointer;
-}
-
-/* Lien du template : centré sur la hauteur des champs, sans hauteur minimale (styles.css). */
-.filters__clear {
-  margin-bottom: 12px;
-}
-
-.filters__results {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  color: #555;
-  font-size: 14px;
 }
 
 .messages {
@@ -236,32 +197,4 @@
   .message__excerpt {
     grid-area: excerpt;
   }
-}
-
-.pager {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px 20px;
-  padding: 16px 20px;
-  border-top: 1px solid #dcdcdc;
-}
-
-.pager__range {
-  color: #555;
-  font-size: 14px;
-}
-
-.pager__buttons {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.pager__gap {
-  min-width: 24px;
-  text-align: center;
-  color: #757575;
 }

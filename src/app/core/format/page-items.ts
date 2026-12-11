@@ -14,3 +14,23 @@ export function pageItems(current: number, pages: number): (number | null)[] {
   }
   return items;
 }
+
+/** Nombre de pages d'une liste (au moins 1). */
+export function pagesFor(total: number, perPage: number): number {
+  return Math.max(1, Math.ceil(total / perPage));
+}
+
+/** « 26–50 sur 73 réservations » (vide sans élément). */
+export function pageRangeLabel(
+  page: number,
+  total: number,
+  perPage: number,
+  unit: readonly [one: string, many: string],
+): string {
+  if (!total) {
+    return '';
+  }
+  const first = (page - 1) * perPage + 1;
+  const last = Math.min(page * perPage, total);
+  return `${first}–${last} sur ${total} ${total > 1 ? unit[1] : unit[0]}`;
+}

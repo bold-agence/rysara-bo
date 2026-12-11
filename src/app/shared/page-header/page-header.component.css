@@ -1,4 +1,8 @@
-/* Repris de l'en-tête des écrans du template (ex. « Utilisateurs »). */
+/*
+ * Repris de l'en-tête des écrans du template (ex. « Utilisateurs ») : titre à gauche, bouton
+ * principal à droite. Les outils d'une liste (`.page-tools` : recherche, « Filtres ») passent sur
+ * une deuxième ligne, sous le titre et avant le trait, alignés à gauche.
+ */
 :host {
   display: block;
 }
@@ -11,6 +15,15 @@
   gap: 16px;
   border-bottom: 1px solid #dcdcdc;
   padding-bottom: 24px;
+}
+
+.header__tools {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+
+.header__tools:empty {
+  display: none;
 }
 
 .header__titles {

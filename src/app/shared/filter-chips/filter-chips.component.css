@@ -1,0 +1,70 @@
+/* Étiquettes des filtres actifs : bordure fine du template, croix pour retirer. */
+:host {
+  display: block;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.chips__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.chips__list li {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid #000;
+  background: #fff;
+  color: #000;
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+.chip:hover {
+  background: #000;
+  color: #fff;
+}
+
+.chip__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.chip__x {
+  flex: none;
+}
+
+.chips__clear {
+  white-space: nowrap;
+}
+
+.chips__results {
+  margin-left: auto;
+  color: #555;
+  font-size: 14px;
+}

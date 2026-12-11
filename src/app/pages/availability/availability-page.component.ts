@@ -283,7 +283,7 @@ export class AvailabilityPageComponent {
     this.form.set({ kind: 'new', preset });
   }
 
-  /** « Rendre indisponible » du panneau : onglet Indisponibilité, à partir d'aujourd'hui. */
+  /** « Rendre indisponible » du panneau : formulaire d'indisponibilité, à partir d'aujourd'hui. */
   protected blockNew(): void {
     const today = this.today();
     this.openForm({ kind: 'block', accommodationId: null, from: today, to: addDays(today, 1) });

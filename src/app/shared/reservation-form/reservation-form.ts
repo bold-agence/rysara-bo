@@ -449,3 +449,70 @@ export function nextDay(iso: string): string {
   const [year = 0, month = 1, day = 1] = iso.split('-').map(Number);
   return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
 }
+
+/** Personnes proposées quand l'API ne donne pas la capacité d'un hébergement. */
+export const MAX_GUESTS = 20;
+
+/** Plafonds de la saisie pour l'hébergement choisi. */
+export interface StayLimits {
+  /** Chambres : le stock de l'hébergement (1 pour un studio). */
+  readonly rooms: number;
+  /** Personnes : capacité par chambre × chambres demandées. */
+  readonly adults: number;
+  readonly children: number;
+}
+
+/**
+ * Plafonds lus dans `GET /admin/accommodations/options` (stock, capacités par chambre). Sans
+ * hébergement choisi, ou sans ces champs, les limites générales de l'API.
+ */
+export function stayLimits(
+  option: Pick<AccommodationOption, 'stock' | 'maxAdults' | 'maxChildren'> | undefined,
+  roomCount: number,
+): StayLimits {
+  const rooms =
+    option && Number.isInteger(option.stock) && option.stock >= 1
+      ? Math.min(option.stock, MAX_ROOMS)
+      : MAX_ROOMS;
+  const count = Math.min(Math.max(1, Number.isInteger(roomCount) ? roomCount : 1), rooms);
+  const perRoom = (value: number | undefined, min: number) =>
+    value !== undefined && Number.isInteger(value) && value >= min ? value * count : MAX_GUESTS;
+  return {
+    rooms,
+    adults: perRoom(option?.maxAdults, 1),
+    children: perRoom(option?.maxChildren, 0),
+  };
+}
+
+/** Choix d'une liste : de `min` à `max`, plus la valeur actuelle si elle dépasse (modification). */
+export function numberChoices(min: number, max: number, current: number): number[] {
+  const values = Array.from({ length: Math.max(0, max - min + 1) }, (_, index) => min + index);
+  return Number.isInteger(current) && current > max ? [...values, current] : values;
+}
+
+/** Valeurs au-dessus des plafonds de l'hébergement (nouvelle saisie). */
+export function limitErrors(
+  value: Pick<ReservationFormValue, 'kind' | 'roomCount' | 'adults' | 'children'>,
+  limits: StayLimits,
+): Partial<Record<FormField, string>> {
+  const errors: Partial<Record<FormField, string>> = {};
+  if (value.roomCount > limits.rooms) {
+    errors.roomCount = `Au plus ${limits.rooms} ${limits.rooms > 1 ? 'chambres' : 'chambre'} pour cet hébergement.`;
+  }
+  if (value.kind === 'reservation') {
+    if (value.adults > limits.adults) {
+      errors.adults = `Au plus ${limits.adults} ${limits.adults > 1 ? 'adultes' : 'adulte'} pour ${value.roomCount > 1 ? 'ces chambres' : 'cette chambre'}.`;
+    }
+    if (value.children > limits.children) {
+      errors.children = limits.children
+        ? `Au plus ${limits.children} ${limits.children > 1 ? 'enfants' : 'enfant'} pour ${value.roomCount > 1 ? 'ces chambres' : 'cette chambre'}.`
+        : "Pas d'enfant dans cet hébergement.";
+    }
+  }
+  return errors;
+}
+
+/** Montant affiché dans le champ : « 135 000 » (espaces insécables, comme les montants affichés). */
+export function amountText(amount: number): string {
+  return String(amount).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}

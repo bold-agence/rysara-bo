@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ApiError } from '../http/api-error';
 import { TEST_CATALOG, fakeUsersApi } from '../../testing/users-fakes';
-import { groupByModule, moduleTitle } from './permission-catalog';
+import { bySize, groupByModule, moduleTitle } from './permission-catalog';
 import { PermissionCatalogService } from './permission-catalog.service';
 import { UsersApi } from './users-api';
 
@@ -52,5 +52,33 @@ describe('permission catalog', () => {
       await expect(service.load()).resolves.toMatchObject({ permissions: TEST_CATALOG });
       expect(api.permissions).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it('orders the groups by size, keeping the order of the API between equal sizes', () => {
+    const permission = (module: string, index: number) => ({
+      code: `${module}.p${index}`,
+      module,
+      label: `${module} ${index}`,
+    });
+    const catalog = [
+      permission('dashboard', 1),
+      permission('reservations', 1),
+      permission('reservations', 2),
+      permission('accommodations', 1),
+      permission('accommodations', 2),
+      permission('accommodations', 3),
+      permission('extras', 1),
+      permission('messages', 1),
+      permission('messages', 2),
+      permission('users', 1),
+    ];
+    expect(bySize(groupByModule(catalog)).map(({ module }) => module)).toEqual([
+      'dashboard',
+      'extras',
+      'users',
+      'reservations',
+      'messages',
+      'accommodations',
+    ]);
   });
 });

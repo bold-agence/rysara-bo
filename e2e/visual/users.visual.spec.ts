@@ -4,10 +4,12 @@
  * - En-tête (« Accès au back-office » / « Utilisateurs ») : capture comparée pixel à pixel.
  * - Liste et encart « Inviter une personne » : le contenu diffère volontairement du template
  *   (colonne rôle et accès, prénom et nom séparés, cases des permissions, actions déplacées sur la
- *   fiche). On compare donc leur mise en page et leurs styles, mesurés des deux côtés : position et
- *   largeur des deux colonnes, marges des lignes, carré de l'initiale, polices et couleurs du nom,
- *   de l'e-mail et du statut, de l'encart noir, de ses champs, de son texte d'aide, de son bouton et
- *   de son message d'erreur (users-styles-*.json, référence écrite par `npm run visual:reference`).
+ *   fiche) ; l'encart est dans l'onglet « Inviter une personne », en pleine largeur (demandé après
+ *   les tests manuels), et non à côté de la liste. On compare donc la mise en page de la liste
+ *   (position, largeur, marges des lignes, carré de l'initiale) et les styles des deux, mesurés des
+ *   deux côtés : polices et couleurs du nom, de l'e-mail et du statut, de l'encart noir, de ses
+ *   champs, de son texte d'aide, de son bouton et de son message d'erreur (users-styles-*.json,
+ *   référence écrite par `npm run visual:reference`).
  *
  * Écrans sans équivalent dans le template (fiche, fenêtres de confirmation, cases grisées, erreurs)
  * : photographiés dans e2e/visual/__screenshots__/screens/ pour validation. L'API est simulée.
@@ -121,23 +123,10 @@ test('users screen: header, layout and styles', async ({ page }) => {
   const part = parts(page, source);
   await expect(part.header).toHaveScreenshot(`users-header-${viewport}.png`);
 
-  // Encart à côté de la liste (ordinateur) ou dessous (téléphone, tablette) : sa hauteur dépend
-  // alors de la liste, seules sa position horizontale et sa largeur sont comparées.
-  const sideBySide = viewport === 'desktop';
   const rowBox = await measure(part.row, ['x', 'y']);
   const initialBox = await measure(part.initial, ['x']);
-  const styles = {
+  const team = {
     card: await measure(part.card, ['x', 'y', 'width', 'background-color', 'border-top']),
-    panel: await measure(part.panel, [
-      'x',
-      ...(sideBySide ? ['y'] : []),
-      'width',
-      'background-color',
-      'color',
-      ...PADDING,
-      'row-gap',
-    ]),
-    panelTitle: await measure(part.title, [...TEXT, 'text-transform']),
     row: await measure(part.row, [...PADDING, 'border-bottom', 'column-gap', 'row-gap']),
     initial: {
       ...(await measure(part.initial, ['width', 'height', 'background-color', ...TEXT])),
@@ -146,6 +135,17 @@ test('users screen: header, layout and styles', async ({ page }) => {
     name: await measure(part.name, TEXT),
     email: await measure(part.email, TEXT),
     status: await measure(part.status, ['width', ...TEXT]),
+  };
+  // Back-office : l'encart est dans l'onglet « Inviter une personne » (pleine largeur) ; seuls
+  // ses styles sont comparés.
+  if (source === 'bo') {
+    await page.getByRole('tab', { name: 'Inviter une personne' }).click();
+    await expect(part.panel).toBeVisible();
+  }
+  const styles = {
+    ...team,
+    panel: await measure(part.panel, ['background-color', 'color', ...PADDING, 'row-gap']),
+    panelTitle: await measure(part.title, [...TEXT, 'text-transform']),
     fieldLabel: await measure(part.label, [...TEXT, 'letter-spacing', 'text-transform']),
     input: await measure(part.input, ['height', 'border-bottom', 'font-size', 'color']),
     help: await measure(part.help, [...TEXT, 'line-height']),
@@ -186,6 +186,9 @@ test('users screens without a template equivalent', async ({ page }) => {
   await page.goto('/users');
   await expect(page.locator('a.user').first()).toBeVisible();
   await shoot('users');
+  await page.getByRole('tab', { name: 'Inviter une personne' }).click();
+  await expect(page).toHaveURL(/vue=inviter/);
+  await shoot('users-invite');
   await page.getByRole('button', { name: "Envoyer l'invitation" }).click();
   await expect(page.locator('.invite__error')).toBeVisible();
   await shoot('users-errors');
@@ -219,8 +222,8 @@ test('users screens without a template equivalent', async ({ page }) => {
   const managerTeam = demoTeam(TEAM_MANAGER.id);
   await mockApi(page, TEAM_MANAGER);
   await mockTeam(page, managerTeam);
-  await page.goto('/users');
-  await expect(page.locator('a.user').first()).toBeVisible();
+  await page.goto('/users?vue=inviter');
+  await expect(page.locator('section.invite')).toBeVisible();
   await shoot('users-limited');
   await page.goto('/users/4');
   await expect(page.getByRole('heading', { level: 1, name: 'Fatou Ba' })).toBeVisible();
@@ -233,7 +236,7 @@ test('users screens without a template equivalent', async ({ page }) => {
   await page.unrouteAll();
   await mockApi(page, TEAM_SUPERADMIN);
   await mockTeam(page, team, { catalogError: true });
-  await page.goto('/users');
+  await page.goto('/users?vue=inviter');
   await expect(page.locator('.invite__catalog-error')).toBeVisible();
   await shoot('users-catalog-error');
 });

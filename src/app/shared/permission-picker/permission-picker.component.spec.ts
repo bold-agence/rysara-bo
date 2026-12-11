@@ -24,7 +24,8 @@ describe('PermissionPickerComponent', () => {
   it('groups the boxes by module, with the labels of the API', async () => {
     const { host } = await render({ isSuperadmin: true, permissions: [] }, []);
     const titles = [...host.querySelectorAll('.group__title')].map((node) => node.textContent);
-    expect(titles).toEqual(['Tableau de bord', 'Réservations', 'Messages', 'Équipe']);
+    // Groupes à 1 case, puis à 2 ; ordre de l'API entre groupes de même taille.
+    expect(titles).toEqual(['Tableau de bord', 'Messages', 'Équipe', 'Réservations']);
     expect(host.querySelectorAll('input[type="checkbox"]')).toHaveLength(5);
     expect(host.textContent).toContain('Voir les réservations');
   });

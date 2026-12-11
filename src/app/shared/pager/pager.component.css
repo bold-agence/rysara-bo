@@ -1,0 +1,32 @@
+/* Pagination du template : bandeau sous la liste, boutons .pg (admin.css). */
+:host {
+  display: block;
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 16px 20px;
+  border-top: 1px solid #dcdcdc;
+}
+
+.pager__range {
+  color: #555;
+  font-size: 14px;
+}
+
+.pager__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pager__gap {
+  min-width: 24px;
+  text-align: center;
+  color: #757575;
+}

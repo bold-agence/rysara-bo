@@ -1,0 +1,37 @@
+@if (chips().length) {
+  <div class="chips" role="group" aria-label="Filtres actifs">
+    <ul class="chips__list">
+      @for (chip of chips(); track chip.key) {
+        <li>
+          <button
+            type="button"
+            class="chip"
+            [attr.data-filter]="chip.key"
+            [attr.aria-label]="'Retirer le filtre ' + chip.label"
+            (click)="removed.emit(chip.key)"
+          >
+            <span class="chip__label">{{ chip.label }}</span>
+            <svg
+              class="chip__x"
+              width="10"
+              height="10"
+              viewBox="0 0 12 12"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+              aria-hidden="true"
+            >
+              <path d="M2 2l8 8M10 2l-8 8"></path>
+            </svg>
+          </button>
+        </li>
+      }
+    </ul>
+    <button type="button" class="lnk chips__clear" (click)="cleared.emit()">
+      Effacer les filtres
+    </button>
+    @if (results(); as text) {
+      <span class="chips__results" aria-live="polite">{{ text }}</span>
+    }
+  </div>
+}

@@ -2,11 +2,11 @@ import {
   EMPTY_FILTERS,
   filtersFromParams,
   filtersToParams,
+  filterChips,
   filtersToQuery,
-  pageCount,
   periodError,
-  rangeLabel,
   withFilter,
+  withoutFilter,
 } from './reservation-filters';
 
 describe('reservation filters', () => {
@@ -86,12 +86,35 @@ describe('reservation filters', () => {
     });
   });
 
-  it('counts the pages and writes the range', () => {
-    expect(pageCount(0)).toBe(1);
-    expect(pageCount(25)).toBe(1);
-    expect(pageCount(26)).toBe(2);
-    expect(rangeLabel(2, 73)).toBe('26–50 sur 73 réservations');
-    expect(rangeLabel(1, 1)).toBe('1–1 sur 1 réservation');
-    expect(rangeLabel(1, 0)).toBe('');
+  it('names the active filters, and removes them one by one', () => {
+    const filters = {
+      ...EMPTY_FILTERS,
+      q: 'diop',
+      source: 'BOOKING' as const,
+      accommodationId: 2,
+      from: '2026-12-12',
+      to: '2027-01-05',
+      status: 'CONFIRMED' as const,
+      page: 3,
+    };
+    const chips = filterChips(filters, [{ id: 2, nameFr: 'Suite Terrasse' }]);
+    expect(chips).toEqual([
+      { key: 'q', label: 'Recherche : « diop »' },
+      { key: 'source', label: 'Provenance : Booking.com' },
+      { key: 'accommodation', label: 'Hébergement : Suite Terrasse' },
+      { key: 'from', label: 'Séjours à partir du 12 déc. 2026' },
+      { key: 'to', label: "Séjours jusqu'au 5 janv. 2027" },
+    ]);
+    // Hébergement absent de la liste de choix : son numéro.
+    expect(filterChips({ ...EMPTY_FILTERS, accommodationId: 9 }, [])).toEqual([
+      { key: 'accommodation', label: 'Hébergement : n° 9' },
+    ]);
+    expect(withoutFilter(filters, 'accommodation')).toEqual({
+      ...filters,
+      accommodationId: null,
+      page: 1,
+    });
+    expect(withoutFilter(filters, 'q')).toMatchObject({ q: '', status: 'CONFIRMED', page: 1 });
+    expect(withoutFilter(filters, 'from')).toMatchObject({ from: null, to: '2027-01-05' });
   });
 });

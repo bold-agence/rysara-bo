@@ -166,6 +166,8 @@ test('users screens, from 320 to 2560 px', async ({ page }) => {
 
   await open(page, '/users');
   await expect(page.locator('a.user').first()).toBeVisible();
+  problems.push(...(await sweep(page, 'utilisateurs')));
+  await open(page, '/users?vue=inviter');
   await page.getByLabel('Prénom').fill('Marie-Charlotte-Évangéline-Anne-Sophie');
   await page.getByLabel('E-mail').fill(LONG_EMAIL);
   await page.getByLabel('Téléphone (facultatif)').fill('pas un numéro');
@@ -229,6 +231,7 @@ test('reservations screens, from 320 to 2560 px', async ({ page }) => {
   await open(page, '/reservations?status=PENDING');
   await expect(page.locator('a.booking').first()).toBeVisible();
   await page.getByLabel('Rechercher').fill(LONG_EMAIL);
+  await page.getByRole('button', { name: /^Filtres/ }).click();
   await page.getByLabel('Séjours du').fill('2026-12-20');
   await page.getByLabel('Au', { exact: true }).fill('2026-12-01');
   await expect(page.locator('#filter-period-error')).toBeVisible();
@@ -257,10 +260,6 @@ test('reservations screens, from 320 to 2560 px', async ({ page }) => {
     await page.waitForTimeout(300);
     problems.push(...(await sweep(page, `${path} (fenêtre « ${button} »)`)));
   }
-  await open(page, '/reservations');
-  await page.getByRole('button', { name: '+ Nouvelle réservation', exact: true }).click();
-  await page.getByRole('tab', { name: 'Indisponibilité' }).click();
-  problems.push(...(await sweep(page, 'indisponibilité')));
   expect(problems, problems.join('\n')).toEqual([]);
 });
 
@@ -271,7 +270,7 @@ test('messages screens, from 320 to 2560 px', async ({ page }) => {
 
   await open(page, '/messages?unread=1&subject=EVENT');
   await page.getByLabel('Rechercher').fill(LONG_EMAIL);
-  await expect(page.locator('.filters__results')).toBeVisible();
+  await expect(page.locator('.chips__results')).toBeVisible();
   problems.push(...(await sweep(page, 'messages (filtres)')));
   await open(page, '/messages');
   await expect(page.locator('a.message').first()).toBeVisible();
@@ -338,6 +337,13 @@ test('availability screens, from 320 to 2560 px', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: "Modifier l'indisponibilité" })).toBeVisible();
   await page.waitForTimeout(300);
   problems.push(...(await sweep(page, 'modifier une indisponibilité')));
+  await page.keyboard.press('Escape');
+
+  // « Rendre indisponible » : le formulaire d'indisponibilité seul.
+  await page.getByRole('button', { name: 'Rendre indisponible', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Rendre indisponible' })).toBeVisible();
+  await page.waitForTimeout(300);
+  problems.push(...(await sweep(page, 'indisponibilité')));
   expect(problems, problems.join('\n')).toEqual([]);
 });
 

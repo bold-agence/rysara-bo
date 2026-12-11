@@ -10,31 +10,6 @@
   (confirmed)="submit()"
   (dismissed)="dismiss()"
 >
-  @if (showTabs()) {
-    <div role="tablist" aria-label="Type de saisie" class="tabs">
-      <button
-        type="button"
-        role="tab"
-        class="tab"
-        [class.is-on]="!isBlock()"
-        [attr.aria-selected]="!isBlock()"
-        (click)="selectKind('reservation')"
-      >
-        Réservation
-      </button>
-      <button
-        type="button"
-        role="tab"
-        class="tab"
-        [class.is-on]="isBlock()"
-        [attr.aria-selected]="isBlock()"
-        (click)="selectKind('block')"
-      >
-        Indisponibilité
-      </button>
-    </div>
-  }
-
   @if (lookupError(); as message) {
     <div class="lookup-error">
       <p class="form-error lookup-error__text" role="alert">
@@ -146,7 +121,7 @@
             [attr.aria-invalid]="!!fieldError('roomCount')"
             [attr.aria-describedby]="describedBy('roomCount')"
           >
-            @for (count of roomChoices; track count) {
+            @for (count of roomChoices(); track count) {
               <option [ngValue]="count">
                 {{ count }} {{ count > 1 ? 'chambres' : 'chambre' }}
               </option>
@@ -220,7 +195,7 @@
               [attr.aria-invalid]="!!fieldError('roomCount')"
               [attr.aria-describedby]="describedBy('roomCount')"
             >
-              @for (count of roomChoices; track count) {
+              @for (count of roomChoices(); track count) {
                 <option [ngValue]="count">{{ count }}</option>
               }
             </select>
@@ -235,7 +210,7 @@
               [attr.aria-invalid]="!!fieldError('adults')"
               [attr.aria-describedby]="describedBy('adults')"
             >
-              @for (count of adultChoices; track count) {
+              @for (count of adultChoices(); track count) {
                 <option [ngValue]="count">{{ count }}</option>
               }
             </select>
@@ -250,7 +225,7 @@
               [attr.aria-invalid]="!!fieldError('children')"
               [attr.aria-describedby]="describedBy('children')"
             >
-              @for (count of childChoices; track count) {
+              @for (count of childChoices(); track count) {
                 <option [ngValue]="count">{{ count }}</option>
               }
             </select>
@@ -351,44 +326,46 @@
             <option ngValue="en">Anglais</option>
           </select>
         </label>
-        <label class="field" for="form-arrivalTime">
-          <span class="lbl">Heure d'arrivée (facultatif)</span>
-          <input
-            id="form-arrivalTime"
-            class="in"
-            type="text"
-            placeholder="Ex. : vers 14 h"
-            autocomplete="off"
-            [class.bad]="fieldError('arrivalTime')"
-            [formControl]="controls.arrivalTime"
-            [attr.aria-invalid]="!!fieldError('arrivalTime')"
-            [attr.aria-describedby]="describedBy('arrivalTime')"
-          />
-          @if (fieldError('arrivalTime'); as message) {
-            <span class="field__error" id="form-arrivalTime-error">{{ message }}</span>
-          }
-        </label>
-        <label class="field" for="form-amount">
-          <span class="lbl">Montant (FCFA)</span>
-          <input
-            id="form-amount"
-            class="in"
-            type="text"
-            inputmode="numeric"
-            placeholder="Calculé par l'API"
-            autocomplete="off"
-            [class.bad]="fieldError('amount')"
-            [formControl]="controls.amount"
-            [attr.aria-invalid]="!!fieldError('amount')"
-            [attr.aria-describedby]="describedBy('amount', 'form-amount-hint')"
-          />
-          <span class="field__hint" id="form-amount-hint" aria-live="polite">{{
-            estimateText()
-          }}</span>
-          @if (fieldError('amount'); as message) {
-            <span class="field__error" id="form-amount-error">{{ message }}</span>
-          }
-        </label>
+        <div class="pair">
+          <label class="field" for="form-arrivalTime">
+            <span class="lbl">Heure d'arrivée (facultatif)</span>
+            <input
+              id="form-arrivalTime"
+              class="in"
+              type="text"
+              placeholder="Ex. : vers 14 h"
+              autocomplete="off"
+              [class.bad]="fieldError('arrivalTime')"
+              [formControl]="controls.arrivalTime"
+              [attr.aria-invalid]="!!fieldError('arrivalTime')"
+              [attr.aria-describedby]="describedBy('arrivalTime')"
+            />
+            @if (fieldError('arrivalTime'); as message) {
+              <span class="field__error" id="form-arrivalTime-error">{{ message }}</span>
+            }
+          </label>
+          <label class="field" for="form-amount">
+            <span class="lbl">Montant (FCFA)</span>
+            <input
+              #amountField
+              id="form-amount"
+              class="in"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              [placeholder]="amountPlaceholder()"
+              [class.bad]="fieldError('amount')"
+              [formControl]="controls.amount"
+              [attr.aria-busy]="quoteLoading()"
+              [attr.aria-invalid]="!!fieldError('amount')"
+              [attr.aria-describedby]="describedBy('amount')"
+              (input)="amountInput(amountField.value)"
+            />
+            @if (fieldError('amount'); as message) {
+              <span class="field__error" id="form-amount-error">{{ message }}</span>
+            }
+          </label>
+        </div>
       }
 
       @if (!isEdit()) {
