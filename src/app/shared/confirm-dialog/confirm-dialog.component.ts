@@ -11,6 +11,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { ScrollLockService } from '../../core/ui/scroll-lock.service';
 
 /**
  * Fenêtre de confirmation, au style des fenêtres du template (voile noir, panneau blanc, surtitre,
@@ -22,6 +23,9 @@ import {
  *   mégarde.
  * - À la fermeture, le focus revient au bouton qui a ouvert la fenêtre (ou au contenu principal
  *   s'il a disparu).
+ * - Tant qu'elle est ouverte, la page derrière ne défile plus (ScrollLockService, logique de
+ *   admin.js du template) ; à la fermeture, la page revient exactement à sa position. Les focus
+ *   donnés ici ne font jamais défiler la page (`preventScroll`).
  * - Le contenu projeté est dans le formulaire : Entrée dans un champ confirme.
  * - Le parent peut ne créer la fenêtre qu'à l'ouverture (`@if`) : elle se ferme et rend le focus
  *   quand elle disparaît.
@@ -59,7 +63,10 @@ export class ConfirmDialogComponent {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly cancelButton = viewChild<ElementRef<HTMLButtonElement>>('cancel');
   private readonly closeButton = viewChild.required<ElementRef<HTMLButtonElement>>('close');
+  private readonly scrollLock = inject(ScrollLockService);
   private opener: HTMLElement | null = null;
+  /** Cette fenêtre bloque le défilement de la page (une fois, rendu à la fermeture). */
+  private locking = false;
 
   constructor() {
     const injector = inject(Injector);
@@ -67,6 +74,7 @@ export class ConfirmDialogComponent {
       const dialog = this.dialog().nativeElement;
       if (this.open() && !dialog.open) {
         this.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        this.lockScroll();
         dialog.showModal();
         // Après le rendu : le contenu projeté a ses attributs (data-dialog-focus).
         afterNextRender(
@@ -74,19 +82,19 @@ export class ConfirmDialogComponent {
             (
               dialog.querySelector<HTMLElement>('[data-dialog-focus]') ??
               (this.cancelButton() ?? this.closeButton()).nativeElement
-            ).focus(),
+            ).focus({ preventScroll: true }),
           { injector },
         );
       } else if (!this.open() && dialog.open) {
-        dialog.close();
-        this.restoreFocus();
+        this.close(dialog);
       }
     });
     inject(DestroyRef).onDestroy(() => {
       const dialog = this.dialog().nativeElement;
       if (dialog.open) {
-        dialog.close();
-        this.restoreFocus();
+        this.close(dialog);
+      } else {
+        this.unlockScroll();
       }
     });
   }
@@ -110,12 +118,33 @@ export class ConfirmDialogComponent {
     this.dismiss();
   }
 
+  /** Fermeture : la page retrouve sa position, puis le focus revient sans la faire défiler. */
+  private close(dialog: HTMLDialogElement): void {
+    dialog.close();
+    this.unlockScroll();
+    this.restoreFocus();
+  }
+
+  private lockScroll(): void {
+    if (!this.locking) {
+      this.locking = true;
+      this.scrollLock.lock();
+    }
+  }
+
+  private unlockScroll(): void {
+    if (this.locking) {
+      this.locking = false;
+      this.scrollLock.unlock();
+    }
+  }
+
   private restoreFocus(): void {
     const target =
       this.opener?.isConnected && !this.opener.closest('[inert]')
         ? this.opener
         : document.getElementById('main');
     this.opener = null;
-    target?.focus();
+    target?.focus({ preventScroll: true });
   }
 }

@@ -309,3 +309,15 @@ body {
 .list-tools__note {
   margin: 0;
 }
+
+/*
+ * Fenêtre ouverte (ScrollLockService) : la page derrière ne défile plus. La place de la barre de
+ * défilement est gardée quand elle était visible : rien ne se décale.
+ */
+html.is-scroll-locked {
+  overflow: hidden;
+}
+
+html.is-scroll-locked--gutter {
+  scrollbar-gutter: stable;
+}
