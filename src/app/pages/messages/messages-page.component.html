@@ -39,7 +39,7 @@
   </div>
 </ry-page-header>
 
-<div role="tablist" aria-label="Dossiers" class="tabs-scroll folder-tabs">
+<div role="tablist" aria-label="Dossiers" class="tabs-scroll folder-tabs" ryTabInk>
   @for (tab of tabs(); track tab.label) {
     <button
       type="button"
@@ -103,7 +103,7 @@
       <div class="message message--head lbl" aria-hidden="true">
         <span></span><span>De</span><span>Sujet</span><span>Message</span><span>Reçu</span>
       </div>
-      <ul class="messages__list">
+      <ul class="messages__list" [ryFadeIn]="shownFolder()">
         <!-- Suivi par rang : une nouvelle liste remplit les mêmes lignes, sans les déplacer (CLS). -->
         @for (row of rows(); track $index) {
           <li>
@@ -146,6 +146,25 @@
       (pageChange)="goToPage($event)"
     />
   } @else {
-    <p class="messages__empty" aria-live="polite">Chargement des messages…</p>
+    <p class="sr-only" aria-live="polite">Chargement des messages…</p>
+    <div class="skeleton" aria-hidden="true">
+      <div class="message message--head lbl">
+        <span></span><span>De</span><span>Sujet</span><span>Message</span><span>Reçu</span>
+      </div>
+      @for (line of skeletonRows; track line) {
+        <div class="row message">
+          <span class="message__dot"></span>
+          <span class="message__from">
+            <span class="message__name"><span class="sk">&nbsp;</span></span>
+            <span class="message__email"><span class="sk sk--l">&nbsp;</span></span>
+          </span>
+          <span class="lbl message__subject"><span class="sk sk--s">&nbsp;</span></span>
+          <span class="message__excerpt"><span class="sk sk--full">&nbsp;</span></span>
+          <span class="message__received">
+            <span class="message__when"><span class="sk sk--s">&nbsp;</span></span>
+          </span>
+        </div>
+      }
+    </div>
   }
 </section>

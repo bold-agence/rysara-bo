@@ -39,6 +39,7 @@ import { AvailabilityGrid, BatchDetail } from '../../core/availability/availabil
 import { openingRange } from '../../core/availability/sold-elsewhere';
 import { toApiError } from '../../core/http/api-error';
 import { BadgesService } from '../../core/navigation/badges.service';
+import { SKELETON_ROWS } from '../../core/ui/skeleton';
 import { ToastService } from '../../core/ui/toast.service';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
@@ -87,7 +88,7 @@ type FormState =
   templateUrl: './availability-page.component.html',
   styleUrl: './availability-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'fade page' },
+  host: { class: 'page' },
 })
 export class AvailabilityPageComponent {
   private readonly api = inject(AvailabilityApi);
@@ -113,6 +114,7 @@ export class AvailabilityPageComponent {
   protected readonly grid = signal<AvailabilityGrid | null>(null);
   protected readonly gridError = signal<string | null>(null);
   protected readonly loading = signal(false);
+  protected readonly skeletonRows = SKELETON_ROWS;
   protected readonly monthGrid = signal<AvailabilityGrid | null>(null);
   protected readonly monthError = signal<string | null>(null);
   protected readonly actionError = signal<string | null>(null);

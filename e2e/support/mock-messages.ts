@@ -211,7 +211,7 @@ function listOf(messages: MockMessage[], params: URLSearchParams) {
       (!q || `${item.fullName} ${item.email} ${item.body}`.toLowerCase().includes(q)),
   );
   const page = Number(params.get('page') ?? 1);
-  const perPage = Number(params.get('perPage') ?? 25);
+  const perPage = Number(params.get('perPage') ?? 10);
   return {
     page,
     perPage,

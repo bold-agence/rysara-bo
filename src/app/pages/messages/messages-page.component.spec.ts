@@ -58,7 +58,7 @@ describe('MessagesPageComponent', () => {
   it('lists the inbox like the template', async () => {
     const { host } = await render();
     expect(api.list).toHaveBeenCalledWith(
-      expect.objectContaining({ folder: 'INBOX', page: 1, perPage: 25 }),
+      expect.objectContaining({ folder: 'INBOX', page: 1, perPage: 10 }),
     );
     expect(host.querySelector('ry-page-header')?.textContent).toContain('2 non lus');
     const rows = [...host.querySelectorAll<HTMLAnchorElement>('a.message')];

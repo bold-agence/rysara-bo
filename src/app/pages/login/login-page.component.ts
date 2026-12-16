@@ -30,7 +30,7 @@ const SIGN_OUT_TOASTS: Record<string, string> = {
   templateUrl: './login-page.component.html',
   styleUrl: './login-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'fade auth-page' },
+  host: { class: 'auth-page' },
 })
 export class LoginPageComponent {
   private readonly session = inject(SessionService);

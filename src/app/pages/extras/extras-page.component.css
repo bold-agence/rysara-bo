@@ -85,6 +85,11 @@
   transition: border-color 0.15s ease;
 }
 
+.extra__arrow--skeleton {
+  background: #ebe9e5;
+  border-color: #ebe9e5;
+}
+
 .extra__arrow:hover {
   border-color: #000;
 }

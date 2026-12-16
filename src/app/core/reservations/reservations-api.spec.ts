@@ -195,6 +195,23 @@ describe('ReservationLookupsService', () => {
     expect(await lookups.accommodations()).toEqual([]);
   });
 
+  it('keeps the category sent with each accommodation, and asks no other list', async () => {
+    const option = {
+      id: 3,
+      slug: 'studio-imran',
+      nameFr: 'Studio Imran',
+      isPublished: false,
+      stock: 1,
+      maxAdults: 2,
+      maxChildren: 0,
+      category: 'STUDIO',
+    };
+    const pending = lookups.accommodations();
+    http.expectOne('/admin/accommodations/options').flush([option]);
+    expect((await pending).map(({ category }) => category)).toEqual(['STUDIO']);
+    http.expectNone('/accommodations');
+  });
+
   it('asks again after a failure', async () => {
     const failed = lookups.extras();
     http.expectOne('/extras').flush(null, { status: 500, statusText: 'Error' });

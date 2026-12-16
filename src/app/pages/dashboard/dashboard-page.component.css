@@ -263,19 +263,6 @@ a.kpi:hover {
   font-weight: 500;
 }
 
-.arrival__tag {
-  display: inline-block;
-  margin-left: 8px;
-  padding: 2px 8px;
-  border: 1px solid #000;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  vertical-align: 2px;
-  white-space: nowrap;
-}
-
 .arrival__details {
   color: #757575;
 }

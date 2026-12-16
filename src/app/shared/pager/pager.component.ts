@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { pageItems, pageRangeLabel, pagesFor } from '../../core/format/page-items';
+import { LIST_PAGE_SIZE, pageItems, pageRangeLabel, pagesFor } from '../../core/format/page-items';
 
 /**
- * Pagination en bas de liste, comme le template (Réservations, Messages) : à gauche « 26–50 sur
+ * Pagination en bas de liste, comme le template (Réservations, Messages, Utilisateurs, Services) : à gauche « 26–50 sur
  * 73 réservations », à droite ‹ 1 2 3 › (les pages éloignées remplacées par « … »). Rien n'est
  * affiché s'il n'y a qu'une page. La page vit dans l'adresse de l'écran, qui reçoit `pageChange`.
  */
@@ -16,7 +16,7 @@ export class PagerComponent {
   /** Page demandée (ramenée à la dernière page si elle la dépasse). */
   readonly page = input.required<number>();
   readonly total = input.required<number>();
-  readonly perPage = input(25);
+  readonly perPage = input(LIST_PAGE_SIZE);
   /** Nom des éléments : singulier, pluriel. */
   readonly unit = input.required<readonly [string, string]>();
   /** Nom accessible de la navigation, ex. « Pages des réservations ». */

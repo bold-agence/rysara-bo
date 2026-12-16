@@ -68,7 +68,7 @@ describe('reservation filters', () => {
       to: undefined,
       q: 'RY-0001',
       page: 1,
-      perPage: 25,
+      perPage: 10,
     });
   });
 

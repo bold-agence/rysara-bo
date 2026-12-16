@@ -93,6 +93,23 @@ function row(page: Page, email: string) {
   return page.locator('a.user', { hasText: email });
 }
 
+/** Lignes par page de la liste (LIST_PAGE_SIZE du back-office). */
+const TEAM_PAGE_SIZE = 10;
+
+/**
+ * Ouvre la page de la liste où se trouve la personne (ordre de GET /admin/users : la base de
+ * vérification garde les comptes des passages précédents, la personne peut être en page 2 ou plus).
+ */
+async function goToRow(page: Page, email: string) {
+  const team = await admin.json<Summary[]>('GET', '/admin/users');
+  const index = team.findIndex((person) => person.email === email);
+  expect(index, `${email} in GET /admin/users`).toBeGreaterThanOrEqual(0);
+  const number = Math.floor(index / TEAM_PAGE_SIZE) + 1;
+  await page.goto(number > 1 ? `/users?page=${number}` : '/users');
+  await expect(row(page, email)).toBeVisible();
+  return row(page, email);
+}
+
 function box(page: Page, prefix: 'invite' | 'user', code: string) {
   return page.locator(`#${prefix}-permission-${code.replace('.', '-')}`);
 }
@@ -142,10 +159,16 @@ test('superadmin: every box can be granted, actions on every other person', asyn
   const page = pages.superadmin;
   await page.goto('/users');
   await expect(page.getByRole('heading', { level: 1, name: 'Utilisateurs' })).toBeVisible();
+  // 10 personnes par page ; le superadmin est toujours en tête de la page 1.
+  const teamSize = (await admin.json<Summary[]>('GET', '/admin/users')).length;
+  await expect(page.locator('a.user')).toHaveCount(Math.min(TEAM_PAGE_SIZE, teamSize));
   for (const account of Object.values(accounts)) {
-    await expect(row(page, account.email)).toBeVisible();
+    await goToRow(page, account.email);
   }
-  await expect(row(page, accounts.otherManager.email)).toContainText('Invitation envoyée');
+  await expect(await goToRow(page, accounts.otherManager.email)).toContainText(
+    'Invitation envoyée',
+  );
+  await page.goto('/users');
   await expect(row(page, SUPERADMIN.email)).toHaveAttribute('href', '/account');
   await expect(row(page, SUPERADMIN.email)).toContainText('· Vous');
   // Onglet « Inviter une personne », gardé dans l'adresse.
@@ -157,7 +180,7 @@ test('superadmin: every box can be granted, actions on every other person', asyn
   await page.getByRole('tab', { name: /^Équipe/ }).click();
   await expect(page).toHaveURL(/\/users$/);
 
-  await row(page, accounts.otherManager.email).click();
+  await (await goToRow(page, accounts.otherManager.email)).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Ibrahima Sow' })).toBeVisible();
   await expect(page.getByRole('button', { name: "Renvoyer l'invitation" })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Supprimer le compte' })).toBeVisible();
@@ -258,12 +281,13 @@ test('invitation from the panel, resend, then deletion (Mailpit)', async () => {
   });
   // Retour sur l'équipe, où la personne invitée apparaît.
   await expect(page).toHaveURL(/\/users$/);
-  await expect(row(page, email)).toContainText('Invitation envoyée');
-  await expect(row(page, email)).toContainText(/Expire le/);
+  const invited = await goToRow(page, email);
+  await expect(invited).toContainText('Invitation envoyée');
+  await expect(invited).toContainText(/Expire le/);
   const firstToken = await invitationToken(email, sentAt);
   expect(await invitationStatus(firstToken)).toBe(200);
 
-  await row(page, email).click();
+  await invited.click();
   await expect(page.getByRole('heading', { level: 1, name: 'Mame Faye' })).toBeVisible();
   await expect(page.locator('.facts')).toContainText('00 00 00 00 00');
   const resentAt = new Date();
@@ -284,6 +308,8 @@ test('invitation from the panel, resend, then deletion (Mailpit)', async () => {
   await expect(page).toHaveURL(/\/users$/);
   await expect(page.locator('.toast')).toContainText('Compte de Mame Faye supprimé');
   await expect(row(page, email)).toHaveCount(0);
+  const team = await admin.json<Summary[]>('GET', '/admin/users');
+  expect(team.some((person) => person.email === email)).toBe(false);
   expect(await invitationStatus(secondToken)).not.toBe(200);
 });
 
@@ -347,9 +373,8 @@ test('transfer of the superadmin role, confirmed with the password', async () =>
   expect((await summaryOf(accounts.target.id)).isSuperadmin).toBe(true);
 
   // L'ancien superadmin garde toutes les permissions, dont « Gérer l'équipe ».
-  await page.goto('/users');
-  await expect(row(page, SUPERADMIN.email)).toContainText("Gère l'équipe");
-  await expect(row(page, accounts.target.email)).toContainText('Superadmin');
+  await expect(await goToRow(page, SUPERADMIN.email)).toContainText("Gère l'équipe");
+  await expect(await goToRow(page, accounts.target.email)).toContainText('Superadmin');
 
   // Le rôle est rendu au superadmin de départ, pour les autres tests.
   const target = new ApiSession(accounts.target.email, accounts.target.password!);

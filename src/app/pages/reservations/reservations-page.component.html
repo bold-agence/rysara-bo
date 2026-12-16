@@ -43,7 +43,7 @@
   </div>
 </ry-page-header>
 
-<div role="tablist" aria-label="Filtrer par statut" class="tabs-scroll status-tabs">
+<div role="tablist" aria-label="Filtrer par statut" class="tabs-scroll status-tabs" ryTabInk>
   @for (tab of tabs(); track tab.label) {
     <button
       type="button"
@@ -137,7 +137,7 @@
         <span>Réf.</span><span>Client</span><span>Provenance</span><span>Hébergement</span
         ><span>Dates</span><span class="booking__amount">Montant</span><span>Statut</span>
       </div>
-      <ul class="bookings__list">
+      <ul class="bookings__list" [ryFadeIn]="shownTab()">
         @for (row of rows(); track row.reference) {
           <li>
             <a class="row booking" [routerLink]="row.link">
@@ -171,7 +171,30 @@
       (pageChange)="goToPage($event)"
     />
   } @else {
-    <p class="bookings__empty" aria-live="polite">Chargement des réservations…</p>
+    <p class="sr-only" aria-live="polite">Chargement des réservations…</p>
+    <div class="skeleton" aria-hidden="true">
+      <div class="booking booking--head lbl">
+        <span>Réf.</span><span>Client</span><span>Provenance</span><span>Hébergement</span
+        ><span>Dates</span><span class="booking__amount">Montant</span><span>Statut</span>
+      </div>
+      @for (line of skeletonRows; track line) {
+        <div class="row booking">
+          <span class="booking__ref"><span class="sk sk--s">&nbsp;</span></span>
+          <span class="booking__client">
+            <span class="booking__name"><span class="sk">&nbsp;</span></span>
+            <span class="booking__small"><span class="sk sk--s">&nbsp;</span></span>
+          </span>
+          <span class="booking__source"><span class="sk sk--s">&nbsp;</span></span>
+          <span class="booking__accommodation"><span class="sk">&nbsp;</span></span>
+          <span class="booking__dates">
+            <span><span class="sk">&nbsp;</span></span>
+            <span class="booking__small"><span class="sk sk--xs">&nbsp;</span></span>
+          </span>
+          <span class="booking__amount"><span class="sk sk--s">&nbsp;</span></span>
+          <span class="booking__status"><span class="sk sk--s">&nbsp;</span></span>
+        </div>
+      }
+    </div>
   }
 </section>
 

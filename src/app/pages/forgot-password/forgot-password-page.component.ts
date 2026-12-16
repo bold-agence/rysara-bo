@@ -17,7 +17,7 @@ import { isEmail } from '../../shared/validation/credentials';
   templateUrl: './forgot-password-page.component.html',
   styleUrl: './forgot-password-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'fade auth-page' },
+  host: { class: 'auth-page' },
 })
 export class ForgotPasswordPageComponent {
   private readonly api = inject(AuthApi);

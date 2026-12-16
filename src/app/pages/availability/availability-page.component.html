@@ -177,7 +177,14 @@
       </div>
     } @empty {
       @if (loading()) {
-        <p class="bk-empty">Chargement…</p>
+        <p class="sr-only" aria-live="polite">Chargement des disponibilités…</p>
+        <div class="skeleton" aria-hidden="true">
+          @for (line of skeletonRows; track line) {
+            <p class="bk-empty bk-skeleton">
+              <span class="sk sk--l"></span><span class="sk sk--full"></span>
+            </p>
+          }
+        </div>
       } @else if (!gridError()) {
         <p class="bk-empty">Aucun hébergement en ligne.</p>
       }
@@ -185,54 +192,57 @@
   </div>
 </section>
 
-<div class="below">
-  <section class="card month" aria-labelledby="month-title">
-    <div class="month__head">
-      <h2 class="h2" id="month-title">Ce mois-ci · {{ month().label }}</h2>
-      <span class="month__count">{{ monthCount() }}</span>
-    </div>
-    @if (monthError(); as message) {
-      <p class="form-error month__error" role="alert">{{ message }}</p>
-    }
-    <ry-month-list [items]="monthTop()" (opened)="openEntry($event)" />
-    @if (monthList().length > monthTop().length) {
-      <div class="month__more">
-        <button type="button" class="lnk" (click)="monthAll.set(true)">
-          Voir les {{ monthList().length }} du mois
-        </button>
+<!-- Après la première grille : le bloc n'est pas poussé vers le bas à son arrivée (CLS 0). -->
+@if (grid() || gridError()) {
+  <div class="below">
+    <section class="card month" aria-labelledby="month-title">
+      <div class="month__head">
+        <h2 class="h2" id="month-title">Ce mois-ci · {{ month().label }}</h2>
+        <span class="month__count">{{ monthCount() }}</span>
       </div>
-    }
-    @if (monthGrid() && !monthList().length) {
-      <p class="month__empty">Rien ce mois-ci.</p>
-    }
-  </section>
-
-  @if (hasAddPanel()) {
-    <section class="on-dark add" aria-labelledby="add-title">
-      <h2 class="h2" id="add-title">Ajouter au calendrier</h2>
-      <p class="add__text">
-        Le site n'est pas relié à Booking.com : chaque réservation prise ailleurs (Booking.com,
-        Airbnb, WhatsApp, téléphone, sur place) s'enregistre ici. Ses dates sont aussitôt
-        indisponibles sur le site.
-      </p>
-      @if (rights().createReservation) {
-        <button type="button" class="btn btn-w add__btn" (click)="openForm()">
-          + Nouvelle réservation
-        </button>
+      @if (monthError(); as message) {
+        <p class="form-error month__error" role="alert">{{ message }}</p>
       }
-      @if (rights().edit) {
-        <p class="add__lead">
-          Plusieurs chambres prises d'un coup (ex. les 4 standard sur Booking.com) :
-        </p>
-        <button type="button" class="btn btn-w add__btn" (click)="openTaken(today())">
-          Chambres prises par type
-        </button>
-        <p class="add__text add__text--gap">Chambre fermée pour travaux ou entretien :</p>
-        <button type="button" class="btn btn-ow" (click)="blockNew()">Rendre indisponible</button>
+      <ry-month-list [items]="monthTop()" (opened)="openEntry($event)" />
+      @if (monthList().length > monthTop().length) {
+        <div class="month__more">
+          <button type="button" class="lnk" (click)="monthAll.set(true)">
+            Voir les {{ monthList().length }} du mois
+          </button>
+        </div>
+      }
+      @if (monthGrid() && !monthList().length) {
+        <p class="month__empty">Rien ce mois-ci.</p>
       }
     </section>
-  }
-</div>
+
+    @if (hasAddPanel()) {
+      <section class="on-dark add" aria-labelledby="add-title">
+        <h2 class="h2" id="add-title">Ajouter au calendrier</h2>
+        <p class="add__text">
+          Le site n'est pas relié à Booking.com : chaque réservation prise ailleurs (Booking.com,
+          Airbnb, WhatsApp, téléphone, sur place) s'enregistre ici. Ses dates sont aussitôt
+          indisponibles sur le site.
+        </p>
+        @if (rights().createReservation) {
+          <button type="button" class="btn btn-w add__btn" (click)="openForm()">
+            + Nouvelle réservation
+          </button>
+        }
+        @if (rights().edit) {
+          <p class="add__lead">
+            Plusieurs chambres prises d'un coup (ex. les 4 standard sur Booking.com) :
+          </p>
+          <button type="button" class="btn btn-w add__btn" (click)="openTaken(today())">
+            Chambres prises par type
+          </button>
+          <p class="add__text add__text--gap">Chambre fermée pour travaux ou entretien :</p>
+          <button type="button" class="btn btn-ow" (click)="blockNew()">Rendre indisponible</button>
+        }
+      </section>
+    }
+  </div>
+}
 
 @if (nightView(); as detail) {
   <ry-night-dialog

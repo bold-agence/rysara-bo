@@ -7,6 +7,9 @@
  *   « En ligne » le publie tout de suite ;
  * - modification : passage « sur demande » (prix effacé par l'API) puis retour à un prix ;
  * - ordre : flèche « Descendre » enregistrée tout de suite, puis remise en place ;
+ * - pages : 10 services par page (services de remplissage ajoutés au besoin) ; les flèches passent
+ *   d'une page à l'autre (le dernier de la page 1 descend en tête de la page 2, puis remonte), la
+ *   page suit le service et le focus reste sur sa flèche ;
  * - suppression : confirmée, le service disparaît de l'API ; refus EXTRA_IN_USE (simulé : la base
  *   de test peut n'avoir aucune réservation avec service) → « Masquer à la place » par la vraie API ;
  * - personne sans extras.manage : pas d'entrée de menu, « Accès refusé ».
@@ -53,7 +56,8 @@ const contexts: BrowserContext[] = [];
 const problems: PageProblems = { cspViolations: [], pageErrors: [] };
 
 /** Nom unique : plusieurs passages ne se gênent pas. */
-const NAME = `Navette plage ${Date.now().toString(36)}`;
+const RUN = Date.now().toString(36);
+const NAME = `Navette plage ${RUN}`;
 
 async function openBrowser(browser: Browser, email: string, password: string): Promise<Page> {
   const context = await browser.newContext({
@@ -84,6 +88,17 @@ function field(page: Page, label: string) {
   return page
     .locator('dialog[open] .field', { has: page.locator('.lbl', { hasText: label }) })
     .locator('input, select');
+}
+
+/** Lignes par page de la liste (LIST_PAGE_SIZE du back-office). */
+const PAGE_SIZE = 10;
+
+/** Ouvre la page de la liste où se trouve le service (ordre de GET /admin/extras). */
+async function goToExtra(page: Page, id: number): Promise<void> {
+  const index = (await list()).findIndex((extra) => extra.id === id);
+  expect(index, `service ${id} in GET /admin/extras`).toBeGreaterThanOrEqual(0);
+  const number = Math.floor(index / PAGE_SIZE) + 1;
+  await page.goto(number > 1 ? `/extras?page=${number}` : '/extras');
 }
 
 function row(page: Page, name: string) {
@@ -157,12 +172,14 @@ test('list: one row per service, menu entry, prices from the API', async () => {
   await page.locator('.side__nav').getByRole('link', { name: 'Services' }).click();
   await expect(page).toHaveURL(/\/extras$/);
   await expect(page).toHaveTitle('Services · Back-office Rysara');
-  await expect(page.locator('.extra__fr')).toHaveText(initial.map(({ nameFr }) => nameFr));
+  // Page 1 : les 10 premiers services.
+  const firstPage = initial.slice(0, PAGE_SIZE);
+  await expect(page.locator('.extra__fr')).toHaveText(firstPage.map(({ nameFr }) => nameFr));
   await expect(page.locator('.extra.is-hidden')).toHaveCount(
-    initial.filter(({ isPublished }) => !isPublished).length,
+    firstPage.filter(({ isPublished }) => !isPublished).length,
   );
   // « Sur demande » ou un montant en FCFA : jamais un prix calculé par le back-office.
-  for (const [index, extra] of initial.entries()) {
+  for (const [index, extra] of firstPage.entries()) {
     const price = page.locator('.extra__price').nth(index);
     if (extra.onRequest) {
       await expect(price).toHaveText('Sur demande');
@@ -191,7 +208,7 @@ test('tabs: the site preview is kept in the address and matches GET /extras', as
 
   await page.getByRole('tab', { name: 'Services' }).click();
   await expect(page).toHaveURL(/\/extras$/);
-  await expect(page.locator('.extra')).toHaveCount(initial.length);
+  await expect(page.locator('.extra')).toHaveCount(Math.min(PAGE_SIZE, initial.length));
 });
 
 test('add: checks first, then the service arrives hidden at the end', async () => {
@@ -240,7 +257,7 @@ test('add: checks first, then the service arrives hidden at the end', async () =
 
 test('edit: « sur demande » clears the price, then a price comes back', async () => {
   const page = pages.manager;
-  await page.goto('/extras');
+  await goToExtra(page, created[0]!);
   await page.getByRole('button', { name: `Modifier ${NAME}` }).click();
   const dialog = page.locator('dialog[open]');
   await expect(dialog.getByRole('heading', { name: 'Modifier le service' })).toBeVisible();
@@ -286,6 +303,61 @@ test('order: one arrow, saved at once', async () => {
   expect((await list()).slice(0, 2).map(({ id }) => id)).toEqual([first!.id, second!.id]);
 });
 
+test('pages: 10 services per page, the arrows go from one page to the next', async () => {
+  const page = pages.manager;
+  // Au moins 12 services : 2 pages. Remplissage supprimé à la fin (afterAll).
+  for (let count = (await list()).length; count < 12; count++) {
+    const filler = await admin.json<Extra>('POST', '/admin/extras', {
+      // Sans NAME dans le nom : « Supprimer ${NAME} » ne doit trouver qu'un bouton.
+      nameFr: `Remplissage ${RUN} n° ${count + 1}`,
+      nameEn: `Filler ${count + 1}`,
+      descriptionFr: 'Service de test',
+      descriptionEn: 'Test service',
+      billing: 'FLAT',
+      onRequest: true,
+    });
+    created.push(filler.id);
+  }
+  const all = await list();
+  const tenth = all[PAGE_SIZE - 1]!;
+  const eleventh = all[PAGE_SIZE]!;
+  const arrow = (direction: 'Monter' | 'Descendre') =>
+    page.getByRole('button', { name: `${direction} ${tenth.nameFr} dans la liste`, exact: true });
+
+  await page.goto('/extras');
+  await expect(page.locator('.extra')).toHaveCount(PAGE_SIZE);
+  const pager = page.getByRole('navigation', { name: 'Pages des services' });
+  await expect(pager).toContainText(`1–10 sur ${all.length} services`);
+
+  // Le dernier de la page 1 descend : la page 2 s'ouvre, il y est en tête, focus gardé.
+  await arrow('Descendre').click();
+  await expect(page.locator('.toast')).toContainText(`${tenth.nameFr} déplacé en position 11`);
+  await expect(page).toHaveURL(/\/extras\?page=2$/);
+  await expect(page.locator('.extra__fr').first()).toHaveText(tenth.nameFr);
+  await expect(arrow('Descendre')).toBeFocused();
+  expect((await list()).slice(PAGE_SIZE - 1, PAGE_SIZE + 1).map(({ id }) => id)).toEqual([
+    eleventh.id,
+    tenth.id,
+  ]);
+
+  // Le premier de la page 2 remonte : retour en fin de page 1.
+  await arrow('Monter').click();
+  await expect(page.locator('.toast')).toContainText(`${tenth.nameFr} déplacé en position 10`);
+  await expect(page).toHaveURL(/\/extras$/);
+  await expect(page.locator('.extra__fr').last()).toHaveText(tenth.nameFr);
+  await expect(arrow('Monter')).toBeFocused();
+  expect((await list()).slice(PAGE_SIZE - 1, PAGE_SIZE + 1).map(({ id }) => id)).toEqual([
+    tenth.id,
+    eleventh.id,
+  ]);
+
+  // Pagination commune : bouton « Page 2 », gardé dans l'adresse.
+  await pager.getByRole('button', { name: 'Page 2' }).click();
+  await expect(page).toHaveURL(/\/extras\?page=2$/);
+  await expect(page.locator('.extra__fr').first()).toHaveText(eleventh.nameFr);
+  await expect(pager).toContainText(`11–${Math.min(20, all.length)} sur ${all.length} services`);
+});
+
 test('delete: refused for a booked service → hide instead; otherwise removed', async () => {
   const page = pages.manager;
   const booked = initial.find(({ isPublished }) => isPublished)!;
@@ -299,7 +371,7 @@ test('delete: refused for a booked service → hide instead; otherwise removed',
         })
       : route.fallback(),
   );
-  await page.goto('/extras');
+  await goToExtra(page, booked.id);
   await page.getByRole('button', { name: `Supprimer ${booked.nameFr}` }).click();
   const dialog = page.locator('dialog[open]');
   await expect(dialog).toContainText(`Supprimer ${booked.nameFr} ?`);
@@ -311,6 +383,7 @@ test('delete: refused for a booked service → hide instead; otherwise removed',
   expect((await list()).find(({ id }) => id === booked.id)?.isPublished).toBe(false);
   await page.unroute(new RegExp(`/admin/extras/${booked.id}$`));
 
+  await goToExtra(page, created[0]!);
   await page.getByRole('button', { name: `Supprimer ${NAME}` }).click();
   await page.locator('dialog[open]').getByRole('button', { name: 'Supprimer' }).click();
   await expect(page.locator('.toast')).toContainText(`Service « ${NAME} » supprimé`);

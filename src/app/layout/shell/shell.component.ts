@@ -44,6 +44,10 @@ export class ShellComponent {
     this.menuOpen.update((open) => !open);
   }
 
+  /**
+   * Échap, ou clic sur un lien du menu : fermé tout de suite, sans attendre l'écran suivant (la
+   * page remonterait d'un coup à son arrivée, un décalage de mise en page).
+   */
   protected closeMenu(): void {
     this.menuOpen.set(false);
   }

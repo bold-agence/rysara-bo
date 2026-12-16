@@ -1,6 +1,7 @@
 import { Params } from '@angular/router';
 import { FilterChip, searchChip } from '../format/filter-chip';
 import { SHORT_MONTHS } from '../format/months';
+import { LIST_PAGE_SIZE } from '../format/page-items';
 import { SOURCES, SOURCE_LABELS } from './reservation-labels';
 import { ReservationQuery, ReservationSource, ReservationStatus } from './reservations.model';
 
@@ -21,7 +22,7 @@ export interface ReservationFilters {
 }
 
 /** Réservations par page (défaut de l'API). */
-export const PER_PAGE = 25;
+export const PER_PAGE = LIST_PAGE_SIZE;
 
 /** Recherche : 100 caractères au plus (limite de l'API). */
 export const SEARCH_MAX_LENGTH = 100;

@@ -46,7 +46,7 @@ interface AccommodationCard {
   templateUrl: './accommodations-page.component.html',
   styleUrl: './accommodations-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'fade page' },
+  host: { class: 'page' },
 })
 export class AccommodationsPageComponent {
   private readonly api = inject(AccommodationsApi);

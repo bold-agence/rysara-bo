@@ -91,7 +91,7 @@ describe('message filters', () => {
       subject: undefined,
       q: undefined,
       page: 2,
-      perPage: 25,
+      perPage: 10,
     });
   });
 

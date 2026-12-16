@@ -147,6 +147,83 @@ describe('ExtrasPageComponent', () => {
     expect(host.querySelector('[role="alert"]')).not.toBeNull();
   });
 
+  describe('with more than 10 services', () => {
+    const twelve = () =>
+      Array.from({ length: 12 }, (_, index) =>
+        testTransfer({ id: index + 1, nameFr: `Service ${index + 1}` }),
+      );
+
+    beforeEach(() => {
+      api.list.mockResolvedValue(twelve());
+      // L'API renvoie la liste dans l'ordre reçu.
+      api.reorder.mockImplementation((ids) =>
+        Promise.resolve(ids.map((id) => testTransfer({ id, nameFr: `Service ${id}` }))),
+      );
+    });
+
+    it('shows 10 services per page, with the shared pager', async () => {
+      const { host, text, settle, router } = await render();
+      expect(text('.extra__fr')).toHaveLength(10);
+      expect(text('.pager__range')).toEqual(['1–10 sur 12 services']);
+      expect(host.querySelector('nav.pager')?.getAttribute('aria-label')).toBe(
+        'Pages des services',
+      );
+      host.querySelector<HTMLButtonElement>('[aria-label="Page 2"]')?.click();
+      await settle();
+      expect(router.url).toBe('/extras?page=2');
+      expect(text('.extra__fr')).toEqual(['Service 11', 'Service 12']);
+      // Le compte porte sur toute la liste, pas sur la page.
+      expect(text('.extras__count')[0]).toContain('sur 12');
+    });
+
+    it('sends the last service of a page down to the top of the next one', async () => {
+      const { byLabel, settle, text, router } = await render();
+      byLabel<HTMLButtonElement>('Descendre Service 10 dans la liste')?.click();
+      await settle();
+      expect(api.reorder).toHaveBeenCalledWith([1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 10, 12]);
+      expect(router.url).toBe('/extras?page=2');
+      expect(text('.extra__fr')).toEqual(['Service 10', 'Service 12']);
+      expect(document.activeElement?.getAttribute('aria-label')).toBe(
+        'Descendre Service 10 dans la liste',
+      );
+    });
+
+    it('sends the first service of a page up to the end of the previous one', async () => {
+      const { byLabel, settle, text, router } = await render('/extras?page=2');
+      expect(byLabel<HTMLButtonElement>('Monter Service 11 dans la liste')?.disabled).toBe(false);
+      byLabel<HTMLButtonElement>('Monter Service 11 dans la liste')?.click();
+      await settle();
+      expect(api.reorder).toHaveBeenCalledWith([1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 10, 12]);
+      expect(router.url).toBe('/extras');
+      expect(text('.extra__fr').at(-1)).toBe('Service 11');
+      expect(document.activeElement?.getAttribute('aria-label')).toBe(
+        'Monter Service 11 dans la liste',
+      );
+    });
+
+    it('greys the arrows only at the ends of the whole list', async () => {
+      const { byLabel } = await render('/extras?page=2');
+      expect(byLabel<HTMLButtonElement>('Descendre Service 12 dans la liste')?.disabled).toBe(true);
+      expect(byLabel<HTMLButtonElement>('Descendre Service 11 dans la liste')?.disabled).toBe(
+        false,
+      );
+    });
+
+    it('goes back to the page it left when the API refuses the order', async () => {
+      api.reorder.mockRejectedValue(new ApiError(400, 'INVALID_ORDER'));
+      const { byLabel, settle, text, router } = await render();
+      byLabel<HTMLButtonElement>('Descendre Service 10 dans la liste')?.click();
+      await settle();
+      expect(router.url).toBe('/extras');
+      expect(text('.extra__fr').at(-1)).toBe('Service 10');
+    });
+
+    it('brings a page beyond the end back to the last one', async () => {
+      const { text } = await render('/extras?page=7');
+      expect(text('.extra__fr')).toEqual(['Service 11', 'Service 12']);
+    });
+  });
+
   it('puts a service online at once; the box follows the API answer', async () => {
     const { settle, checkboxes, toast, host } = await render();
     const show = vi.spyOn(toast, 'show');

@@ -32,7 +32,7 @@ export function testMessageList(
 ): MessageList {
   return {
     page: 1,
-    perPage: 25,
+    perPage: 10,
     total: items.length,
     counts: { inbox: 3, archived: 1, unread: 2 },
     items,

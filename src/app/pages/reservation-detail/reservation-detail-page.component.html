@@ -82,7 +82,7 @@
       <p class="banner banner--notice" role="status">{{ message }}</p>
     }
 
-    <div class="columns">
+    <div class="columns" ryFadeIn>
       <section class="card main-column detail" aria-labelledby="detail-title">
         <div class="detail__head">
           <div class="detail__meta">
@@ -217,6 +217,11 @@
                 </p>
                 <div class="decision__buttons">
                   <button type="button" class="btn" (click)="open('confirm')">Confirmer</button>
+                  @if (d.canDecline) {
+                    <button type="button" class="btn btn-o" (click)="open('decline')">
+                      Refuser
+                    </button>
+                  }
                   <button type="button" class="btn btn-o" (click)="open('cancel')">Annuler</button>
                 </div>
               }
@@ -318,7 +323,10 @@
           [open]="true"
           [wide]="true"
           [kicker]="'E-mail au client · ' + d.languageName"
-          [heading]="'Refuser la demande de ' + d.client"
+          [heading]="
+            (d.mode === 'site-new' ? 'Refuser la demande de ' : 'Refuser la réservation de ') +
+            d.client
+          "
           [confirmLabel]="confirmLabel('decline')"
           [pending]="dialogPending() || previewPending() || !preview()"
           [error]="dialogError() ?? previewError()"
@@ -565,4 +573,6 @@
       <button type="button" class="btn btn-o detail__retry" (click)="load()">Réessayer</button>
     }
   }
+} @else {
+  <ry-detail-skeleton label="Chargement de la réservation…" />
 }

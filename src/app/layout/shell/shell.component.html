@@ -98,6 +98,7 @@
           <a
             class="nav-a top__item"
             [routerLink]="item.path"
+            (click)="closeMenu()"
             routerLinkActive="is-on"
             ariaCurrentWhenActive="page"
           >
@@ -110,7 +111,7 @@
           </a>
         }
         <div class="top__links">
-          <a class="lnk top__link" routerLink="/account">Mon compte</a>
+          <a class="lnk top__link" routerLink="/account" (click)="closeMenu()">Mon compte</a>
           <a class="lnk top__link" [href]="siteUrl" target="_blank" rel="noopener">Voir le site</a>
           <button type="button" class="lnk top__link" (click)="logout()">Déconnexion</button>
         </div>

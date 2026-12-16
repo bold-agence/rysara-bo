@@ -9,6 +9,6 @@ import { PageHeaderComponent } from '../../shared/page-header/page-header.compon
   templateUrl: './not-found-page.component.html',
   styleUrl: './not-found-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'fade page' },
+  host: { class: 'page' },
 })
 export class NotFoundPageComponent {}

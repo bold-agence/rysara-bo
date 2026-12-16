@@ -63,6 +63,10 @@
   font-size: 18px;
 }
 
+.user__initial--skeleton {
+  background: #ebe9e5;
+}
+
 .user.is-disabled .user__initial {
   background: #757575;
 }

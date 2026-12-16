@@ -4,7 +4,8 @@ import { AccommodationOption, PublicExtra } from './reservations.model';
 
 /**
  * Listes des filtres et de la saisie, chargées une fois puis gardées en mémoire :
- * - hébergements (`GET /admin/accommodations/options`) : tous, avec leur id et s'ils sont en ligne ;
+ * - hébergements (`GET /admin/accommodations/options`) : tous, avec leur id, leur catégorie
+ *   (chambre ou studio) et s'ils sont en ligne ;
  * - services en ligne (`GET /extras`).
  * Un échec n'est pas gardé : l'appel suivant redemande à l'API.
  */

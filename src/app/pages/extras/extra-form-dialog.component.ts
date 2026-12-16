@@ -1,4 +1,5 @@
 import {
+  AnimationCallbackEvent,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -24,6 +25,7 @@ import { AdminExtra, BillingMode } from '../../core/extras/extras.model';
 import { toApiError } from '../../core/http/api-error';
 import { fieldErrorMessage } from '../../core/http/error-messages';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { waitForDialogExit } from '../../shared/confirm-dialog/dialog-exit';
 
 /** Résultat de la fenêtre : service créé ou modifié (renvoyé par l'API). */
 export interface ExtraSaved {
@@ -43,8 +45,14 @@ export interface ExtraSaved {
   templateUrl: './extra-form-dialog.component.html',
   styleUrl: './extra-form-dialog.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Retirée par le parent : le fondu de fermeture de la fenêtre va à son terme.
+  host: { '(animate.leave)': 'leave($event)' },
 })
 export class ExtraFormDialogComponent {
+  protected leave(event: AnimationCallbackEvent): void {
+    waitForDialogExit(event);
+  }
+
   private readonly api = inject(ExtrasApi);
 
   /** Service à modifier ; null : ajout. */

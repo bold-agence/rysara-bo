@@ -1,7 +1,14 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import {
+  AnimationCallbackEvent,
+  ChangeDetectionStrategy,
+  Component,
+  input,
+  output,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { EntryAction, EntryItem, NightDetail } from '../../core/availability/availability-view';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { waitForDialogExit } from '../../shared/confirm-dialog/dialog-exit';
 
 /**
  * Détail d'une nuit d'un hébergement, comme la fenêtre du template : chambres prises, résumé,
@@ -14,8 +21,14 @@ import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dial
   templateUrl: './night-dialog.component.html',
   styleUrl: './night-dialog.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Retirée par le parent : le fondu de fermeture de la fenêtre va à son terme.
+  host: { '(animate.leave)': 'leave($event)' },
 })
 export class NightDialogComponent {
+  protected leave(event: AnimationCallbackEvent): void {
+    waitForDialogExit(event);
+  }
+
   readonly detail = input.required<NightDetail>();
 
   readonly dismissed = output<void>();

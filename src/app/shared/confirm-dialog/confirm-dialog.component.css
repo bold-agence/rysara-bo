@@ -22,21 +22,50 @@
   background: rgba(0, 0, 0, 0.55);
 }
 
-.dialog[open],
-.dialog[open]::backdrop {
-  animation: dialog-in 0.16s ease-out;
+/*
+ * Ouverture (160 ms) et fermeture (120 ms) en douceur : fondu du voile, fondu et léger glissement
+ * du panneau. La fenêtre fermée quitte tout de suite le mode modal (la page redevient cliquable,
+ * le focus revient) ; `overlay` et `display` en `allow-discrete` la gardent visible le temps du
+ * fondu. Sans `overlay` (navigateur ancien) : fermeture immédiate. Préférence « réduire les
+ * animations » : aucune (styles.css).
+ */
+.dialog,
+.dialog::backdrop {
+  opacity: 0;
 }
 
-@keyframes dialog-in {
-  from {
+.dialog {
+  translate: 0 8px;
+}
+
+.dialog[open],
+.dialog[open]::backdrop {
+  opacity: 1;
+  translate: none;
+  transition:
+    opacity 0.16s ease-out,
+    translate 0.16s ease-out;
+}
+
+@starting-style {
+  .dialog[open],
+  .dialog[open]::backdrop {
     opacity: 0;
+  }
+
+  .dialog[open] {
+    translate: 0 8px;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .dialog[open],
-  .dialog[open]::backdrop {
-    animation: none;
+@supports (overlay: auto) {
+  .dialog,
+  .dialog::backdrop {
+    transition:
+      opacity 0.12s ease-in,
+      translate 0.12s ease-in,
+      overlay 0.12s allow-discrete,
+      display 0.12s allow-discrete;
   }
 }
 

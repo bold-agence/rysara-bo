@@ -1,0 +1,23 @@
+<p class="sr-only" aria-live="polite">{{ label() }}</p>
+<div class="skeleton detail-skeleton" aria-hidden="true">
+  @if (header()) {
+    <div class="detail-skeleton__head">
+      <span class="lbl"><span class="sk sk--l">&nbsp;</span></span>
+      <span class="h1"><span class="sk detail-skeleton__title">&nbsp;</span></span>
+    </div>
+  }
+  <div class="columns">
+    <div class="card main-column detail-skeleton__card">
+      <span class="lbl"><span class="sk">&nbsp;</span></span>
+      @for (line of mainLines; track line) {
+        <span class="sk" [class.sk--full]="line % 3 !== 2">&nbsp;</span>
+      }
+    </div>
+    <div class="card detail-skeleton__card detail-skeleton__side">
+      <span class="lbl"><span class="sk">&nbsp;</span></span>
+      @for (line of sideLines; track line) {
+        <span class="sk sk--full">&nbsp;</span>
+      }
+    </div>
+  </div>
+</div>

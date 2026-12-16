@@ -114,8 +114,10 @@ describe('DashboardPageComponent', () => {
     const rows = [...host().querySelectorAll('a.arrival')];
     expect(hrefs('a.arrival')).toEqual(['/reservations/RY-0002', '/reservations/RY-0003']);
     expect(rows[0]?.classList).toContain('is-today');
-    expect(text(rows[0])).toContain("Moussa Sow Aujourd'hui");
-    expect(text(rows[0])).toContain('Arrivée prévue 14 h 30');
+    // Pas d'étiquette « Aujourd'hui » : le bloc de date suffit (texte pour les lecteurs d'écran).
+    expect(rows[0]?.querySelector('.arrival__tag')).toBeNull();
+    expect(text(rows[0])).toContain("Moussa Sow (arrivée aujourd'hui)");
+    expect(text(rows[0])).toContain('Arrivée prévue 14:30');
     expect(rows[1]?.classList).toContain('is-past');
     expect(text(rows[1])).toContain('mer 9 Awa Fall (arrivée passée)');
   });

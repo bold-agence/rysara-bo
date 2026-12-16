@@ -18,7 +18,7 @@
 
   <div class="layout">
     <section class="card texts" aria-label="Textes de la fiche">
-      <div role="tablist" aria-label="Langue des textes" class="texts__tabs">
+      <div role="tablist" aria-label="Langue des textes" class="texts__tabs" ryTabInk>
         <button
           type="button"
           role="tab"
@@ -54,6 +54,7 @@
         class="texts__panel"
         id="texts-panel"
         role="tabpanel"
+        [ryFadeIn]="lang()"
         [attr.aria-labelledby]="lang() === 'Fr' ? 'tab-fr' : 'tab-en'"
         [attr.lang]="lang() === 'En' ? 'en' : null"
       >
@@ -259,7 +260,7 @@
           </label>
           @if (isStudio()) {
             <div class="field">
-              <span class="lbl">Nombre de chambres</span>
+              <span class="lbl">Nombre de studios</span>
               <span class="static">1 (un studio se loue entier)</span>
             </div>
           } @else {
@@ -378,4 +379,6 @@
     <p class="form-error">La fiche n'a pas pu être chargée. {{ message }}</p>
     <button type="button" class="btn btn-o btn-sm" (click)="load(id())">Réessayer</button>
   </div>
+} @else {
+  <ry-detail-skeleton label="Chargement de l'hébergement…" />
 }

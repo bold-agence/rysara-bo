@@ -13,6 +13,7 @@ export const TEST_ACCOMMODATIONS: AccommodationOption[] = [
   {
     id: 1,
     slug: 'chambre-jardin',
+    category: 'ROOM',
     nameFr: 'Chambre Jardin',
     isPublished: true,
     stock: 4,
@@ -22,6 +23,7 @@ export const TEST_ACCOMMODATIONS: AccommodationOption[] = [
   {
     id: 2,
     slug: 'suite-terrasse',
+    category: 'ROOM',
     nameFr: 'Suite Terrasse',
     isPublished: true,
     stock: 1,
@@ -31,6 +33,7 @@ export const TEST_ACCOMMODATIONS: AccommodationOption[] = [
   {
     id: 3,
     slug: 'bungalow-ancien',
+    category: 'ROOM',
     nameFr: 'Bungalow ancien',
     isPublished: false,
     stock: 2,
@@ -128,7 +131,7 @@ export function testList(
 ): ReservationList {
   return {
     page: 1,
-    perPage: 25,
+    perPage: 10,
     total: items.length,
     counts: { ALL: items.length, PENDING: items.length, CONFIRMED: 0, DECLINED: 0, CANCELLED: 0 },
     items,

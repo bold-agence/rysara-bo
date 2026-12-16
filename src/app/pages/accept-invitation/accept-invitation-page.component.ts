@@ -30,7 +30,7 @@ type InvitationState =
   templateUrl: './accept-invitation-page.component.html',
   styleUrl: './accept-invitation-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'fade auth-page' },
+  host: { class: 'auth-page' },
 })
 export class AcceptInvitationPageComponent {
   private readonly api = inject(AuthApi);

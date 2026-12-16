@@ -103,7 +103,7 @@ describe('gridRows', () => {
     expect(room?.cells[0]?.canToggle).toBe(false);
     expect(room?.cells[1]?.canSell).toBe(true);
     expect(room?.cells[1]?.freeTitle).toBe(
-      'Chambre Jardin · nuit du ven. 11 déc. 2026 · 4 à vendre sur 4 · cliquer : une chambre vendue',
+      'Chambre Jardin · nuit du ven. 11 déc. 2026 · 4 à vendre sur 4 · cliquer : 1 chambre vendue ailleurs',
     );
     expect(room?.cells[2]).toMatchObject({ free: 1, canUndo: true });
     expect(room?.cells[2]?.pill).toEqual({
@@ -246,6 +246,33 @@ describe('nightDetail', () => {
   });
 });
 
+describe('rooms or studios', () => {
+  it('speaks of a studio, not a room, for a studio', () => {
+    const grid = testGrid({
+      count: 2,
+      cell: (id, night) =>
+        id === 2 && night === TEST_TODAY
+          ? { freeRooms: 0, soldElsewhere: 1, pending: 1, overbooked: true }
+          : undefined,
+    });
+    const [, studioRow] = gridRows(grid, EDIT);
+    expect(studioRow?.cells[0]?.pill?.title).toBe(
+      '1 studio réservé · 1 en attente · voir le détail',
+    );
+    expect(studioRow?.cells[1]?.freeTitle).toContain('cliquer : 1 studio vendu ailleurs');
+    expect(studioRow?.cells[0]?.undoTitle).toContain('Remettre un studio en vente');
+    const studio = grid.accommodations[1]!;
+    const busy = nightDetail(studio, studio.nights[0]!, grid, EDIT);
+    expect(busy.waitNote).toBe('1 demande en attente ne bloque pas encore de studio.');
+    expect(busy.overbookedNote).toBe(
+      'Plus de studios pris que le stock : vérifiez les réservations de cette nuit.',
+    );
+    const quiet = nightDetail(studio, studio.nights[1]!, grid, EDIT);
+    expect(quiet.summary).toBe('1 studio libre sur 1');
+    expect(quiet.emptyText).toBe('Aucune réservation cette nuit : le studio est libre.');
+  });
+});
+
 describe('monthItems', () => {
   it('lists each reservation and batch once, by first night', () => {
     const grid = testGrid({
@@ -275,7 +302,7 @@ describe('monthItems', () => {
     });
     const items = monthItems(grid, EDIT);
     expect(items.map((item) => [item.source, item.who, item.accommodation, item.period])).toEqual([
-      ['Agence Teranga', '1 chambre prise', 'Studio Baobab', 'du 5 déc. au 7 déc. · 2 nuits'],
+      ['Agence Teranga', '1 studio pris', 'Studio Baobab', 'du 5 déc. au 7 déc. · 2 nuits'],
       ['Réservation', 'Aminata Diop', 'Chambre Jardin', 'du 12 déc. au 15 déc. · 3 nuits'],
     ]);
     expect(itemCountLabel(items.length)).toBe('2 éléments');

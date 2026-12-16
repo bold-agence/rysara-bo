@@ -246,6 +246,16 @@
   margin: 0;
 }
 
+/* Avertissement de l'aperçu (message archivé), comme le bandeau d'information de la page. */
+.dialog__warning {
+  margin: 0;
+  padding: 12px 14px;
+  background: #f4f2ee;
+  border-left: 3px solid #1a1a1a;
+  font-size: 14px;
+  line-height: 22px;
+}
+
 .detail__error {
   margin: 0;
 }

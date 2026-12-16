@@ -1,4 +1,5 @@
 import {
+  AnimationCallbackEvent,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
@@ -12,6 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { ScrollLockService } from '../../core/ui/scroll-lock.service';
+import { waitForDialogExit } from './dialog-exit';
 
 /**
  * Fenêtre de confirmation, au style des fenêtres du template (voile noir, panneau blanc, surtitre,
@@ -29,6 +31,8 @@ import { ScrollLockService } from '../../core/ui/scroll-lock.service';
  * - Le contenu projeté est dans le formulaire : Entrée dans un champ confirme.
  * - Le parent peut ne créer la fenêtre qu'à l'ouverture (`@if`) : elle se ferme et rend le focus
  *   quand elle disparaît.
+ * - Ouverture et fermeture en fondu court (CSS) ; retirée par le parent, elle reste affichée le
+ *   temps du fondu de fermeture (`animate.leave`, dialog-exit.ts), la page étant déjà libre.
  * - Sans pied (`footer` faux) : fenêtre de consultation (détail d'une nuit, liste du mois), dont
  *   le contenu porte ses propres boutons ; le focus va alors à la croix. `plain` retire les marges
  *   du contenu (lignes cliquables sur toute la largeur, comme dans le template).
@@ -38,6 +42,7 @@ import { ScrollLockService } from '../../core/ui/scroll-lock.service';
   templateUrl: './confirm-dialog.component.html',
   styleUrl: './confirm-dialog.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(animate.leave)': 'leave($event)' },
 })
 export class ConfirmDialogComponent {
   readonly open = input.required<boolean>();
@@ -75,6 +80,7 @@ export class ConfirmDialogComponent {
       if (this.open() && !dialog.open) {
         this.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         this.lockScroll();
+        dialog.removeAttribute('aria-hidden');
         dialog.showModal();
         // Après le rendu : le contenu projeté a ses attributs (data-dialog-focus).
         afterNextRender(
@@ -112,6 +118,11 @@ export class ConfirmDialogComponent {
     }
   }
 
+  /** Retrait par le parent : la fenêtre, déjà fermée (onDestroy), finit son fondu. */
+  protected leave(event: AnimationCallbackEvent): void {
+    waitForDialogExit(event);
+  }
+
   /** Échap : fermeture demandée au parent (rien pendant l'envoi). */
   protected onCancel(event: Event): void {
     event.preventDefault();
@@ -121,6 +132,8 @@ export class ConfirmDialogComponent {
   /** Fermeture : la page retrouve sa position, puis le focus revient sans la faire défiler. */
   private close(dialog: HTMLDialogElement): void {
     dialog.close();
+    // Encore visible le temps du fondu : déjà hors de l'arbre d'accessibilité.
+    dialog.setAttribute('aria-hidden', 'true');
     this.unlockScroll();
     this.restoreFocus();
   }

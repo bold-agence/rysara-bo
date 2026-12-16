@@ -1,4 +1,5 @@
 import { photoUrl } from '../accommodations/accommodation-labels';
+import { UnitCategory, agree, unitCount } from '../accommodations/units';
 import { addDays, longDay, mediumDay } from '../availability/availability-dates';
 import { GridAccommodation, NightCell } from '../availability/availability.model';
 import { SHORT_MONTHS, SHORT_WEEKDAYS } from '../format/months';
@@ -135,6 +136,8 @@ export function toProcessRows(
   items: readonly ToProcessItem[],
   siteUrl: string,
   currentYear: number,
+  /** Catégorie d'un hébergement (grille de la semaine) ; inconnue : « chambre ». */
+  categoryOf: (accommodationId: number) => UnitCategory = () => null,
 ): ToProcessRow[] {
   return items.map((item) => {
     const received = receivedLabel(item, currentYear);
@@ -151,7 +154,7 @@ export function toProcessRows(
       received: item.isManual ? `${item.sourceLabel} · ${received}` : received,
       alert: item.availability.sufficient
         ? null
-        : `Plus assez de chambres libres (nuits du ${conflictNights(
+        : `${categoryOf(item.accommodation.id) === 'STUDIO' ? 'Studio déjà pris' : 'Plus assez de chambres libres'} (nuits du ${conflictNights(
             item.availability.conflicts,
             currentYear,
           )})`,
@@ -179,10 +182,6 @@ export interface ArrivalRow {
 }
 
 /** « 14:30 » → « 14 h 30 », comme les heures du template. */
-function timeText(time: string): string {
-  const [hours = '0', minutes = '00'] = time.split(':');
-  return `${Number(hours)} h ${minutes}`;
-}
 
 /**
  * Arrivées de la semaine (choix validé) : celles du jour en tête, puis les suivantes, puis celles
@@ -200,18 +199,22 @@ export function arrivalRows(items: readonly ArrivalItem[], today: string): Arriv
     )
     .map((item) => {
       const { day, weekday } = dayOf(item.checkIn);
+      // Heure d'arrivée : texte libre du client, affiché tel quel (jamais converti) ; vide : rien.
+      const time = item.arrivalTime?.trim();
       const arrival = item.airportTransfer
         ? 'Transfert aéroport → hôtel demandé'
-        : item.arrivalTime
-          ? `Arrivée prévue ${timeText(item.arrivalTime)}`
-          : "Heure d'arrivée non précisée";
+        : time
+          ? `Arrivée prévue ${time}`
+          : '';
       return {
         reference: item.reference,
         weekday: SHORT_WEEKDAYS[weekday]?.replace('.', '') ?? '',
         day: String(day),
         client: guestName(item.guest),
         details: `${item.accommodation.nameFr} · ${nightsLabel(item.nights)}`,
-        extra: item.source === 'WEBSITE' ? arrival : `Via ${item.sourceLabel} · ${arrival}`,
+        extra: [item.source === 'WEBSITE' ? '' : `Via ${item.sourceLabel}`, arrival]
+          .filter(Boolean)
+          .join(' · '),
         isToday: item.checkIn === today,
         isPast: item.checkIn < today,
         link: { path: `/reservations/${encodeURIComponent(item.reference)}` },
@@ -289,7 +292,7 @@ export interface WeekCell {
 
 /** Une case de la semaine, comme le template (`cellFor`), à partir de la case de l'API. */
 export function weekCell(
-  accommodation: Pick<GridAccommodation, 'nameFr' | 'stock'>,
+  accommodation: Pick<GridAccommodation, 'nameFr' | 'stock' | 'category'>,
   cell: NightCell,
   today: string,
 ): WeekCell {
@@ -311,11 +314,11 @@ export function weekCell(
             ? 'wait'
             : 'free';
     const split = [
-      taken ? plural(taken, 'réservée', 'réservées') : '',
+      taken ? `${taken} ${agree('booked', accommodation.category, taken)}` : '',
       cell.maintenance ? plural(cell.maintenance, 'indisponible', 'indisponibles') : '',
     ].filter(Boolean);
     state = cell.freeRooms
-      ? `${plural(cell.freeRooms, 'chambre libre', 'chambres libres')} sur ${accommodation.stock}`
+      ? `${unitCount(cell.freeRooms, accommodation.category, 'free')} sur ${accommodation.stock}`
       : cell.closed && !used
         ? 'fermé à la vente'
         : taken

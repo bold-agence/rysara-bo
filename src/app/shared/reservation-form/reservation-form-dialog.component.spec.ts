@@ -5,7 +5,11 @@ import { ApiError } from '../../core/http/api-error';
 import { ReservationsApi } from '../../core/reservations/reservations-api';
 import { ReservationDetail } from '../../core/reservations/reservations.model';
 import { fakeAvailabilityApi, testBatch } from '../../testing/availability-fakes';
-import { fakeReservationsApi, testDetail } from '../../testing/reservations-fakes';
+import {
+  TEST_ACCOMMODATIONS,
+  fakeReservationsApi,
+  testDetail,
+} from '../../testing/reservations-fakes';
 import { polyfillDialog } from '../../testing/users-fakes';
 import {
   FormPreset,
@@ -13,7 +17,6 @@ import {
   QUOTE_DELAY_MS,
   ReservationFormDialogComponent,
 } from './reservation-form-dialog.component';
-import { MAX_ROOMS } from './reservation-form';
 
 describe('ReservationFormDialogComponent', () => {
   let api: ReturnType<typeof fakeReservationsApi>;
@@ -171,10 +174,57 @@ describe('ReservationFormDialogComponent', () => {
     });
   });
 
+  it('offers 1 to the largest stock of the API before any choice, unavailability included', async () => {
+    api.accommodationOptions.mockResolvedValue([
+      { ...TEST_ACCOMMODATIONS[0]!, stock: 6 },
+      ...TEST_ACCOMMODATIONS.slice(1),
+    ]);
+    const { choices, choose } = await render({
+      preset: { kind: 'block', accommodationId: null, from: '2026-12-20', to: '2026-12-21' },
+    });
+    expect(choices('roomCount')).toEqual(['1', '2', '3', '4', '5', '6']);
+    await choose('accommodationId', 'Suite Terrasse');
+    expect(choices('roomCount')).toEqual(['1']);
+  });
+
+  it('names the rooms or studios after the chosen accommodation, options in numbers only', async () => {
+    // Catégorie lue dans GET /admin/accommodations/options.
+    api.accommodationOptions.mockResolvedValue(
+      TEST_ACCOMMODATIONS.map((item) =>
+        item.slug === 'suite-terrasse' ? { ...item, category: 'STUDIO' as const } : item,
+      ),
+    );
+    const { host, choose, choices } = await render({
+      preset: { kind: 'block', accommodationId: null, from: '2026-12-20', to: '2026-12-21' },
+    });
+    const label = () => host.querySelector('label[for="form-roomCount"] .lbl')?.textContent?.trim();
+    expect(label()).toBe('Nombre de chambres concernées');
+    await choose('accommodationId', 'Suite Terrasse');
+    expect(label()).toBe('Nombre de studios concernés');
+    expect(choices('roomCount')).toEqual(['1']);
+    await choose('accommodationId', 'Chambre Jardin');
+    expect(label()).toBe('Nombre de chambres concernées');
+    expect(choices('roomCount')).toEqual(['1', '2', '3', '4']);
+  });
+
+  it('labels the rooms field « Studios » for a studio reservation', async () => {
+    // Catégorie lue dans GET /admin/accommodations/options.
+    api.accommodationOptions.mockResolvedValue(
+      TEST_ACCOMMODATIONS.map((item) =>
+        item.slug === 'suite-terrasse' ? { ...item, category: 'STUDIO' as const } : item,
+      ),
+    );
+    const { host, choose } = await render();
+    const label = () => host.querySelector('label[for="form-roomCount"] .lbl')?.textContent?.trim();
+    expect(label()).toBe('Chambres');
+    await choose('accommodationId', 'Suite Terrasse');
+    expect(label()).toBe('Studios');
+  });
+
   it('limits rooms and guests to the chosen accommodation', async () => {
     const { choose, choices, field } = await render();
-    // Sans hébergement : les limites générales.
-    expect(choices('roomCount')).toHaveLength(MAX_ROOMS);
+    // Sans hébergement : de 1 au plus grand stock de GET /admin/accommodations/options (4).
+    expect(choices('roomCount')).toEqual(['1', '2', '3', '4']);
     await choose('accommodationId', 'Chambre Jardin');
     expect(choices('roomCount')).toEqual(['1', '2', '3', '4']);
     expect(choices('adults')).toEqual(['1', '2']);
@@ -254,9 +304,9 @@ describe('ReservationFormDialogComponent', () => {
     expect(host.querySelector('h2')?.textContent).toBe('Rendre indisponible');
     expect(host.querySelector('#form-lastName')).toBeNull();
     await choose('accommodationId', 'Chambre Jardin');
-    expect(choices('roomCount')).toEqual(['1 chambre', '2 chambres', '3 chambres', '4 chambres']);
+    expect(choices('roomCount')).toEqual(['1', '2', '3', '4']);
     await choose('accommodationId', 'Suite Terrasse');
-    expect(choices('roomCount')).toEqual(['1 chambre']);
+    expect(choices('roomCount')).toEqual(['1']);
     await choose('reason', 'Entretien');
     await type('internalNote', 'Peinture');
     await submit();

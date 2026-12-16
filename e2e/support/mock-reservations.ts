@@ -12,6 +12,7 @@ export const MOCK_ACCOMMODATIONS = [
   {
     id: 1,
     slug: 'chambre-jardin',
+    category: 'ROOM' as const,
     nameFr: 'Chambre Jardin',
     nameEn: 'Garden Room',
     isPublished: true,
@@ -22,6 +23,7 @@ export const MOCK_ACCOMMODATIONS = [
   {
     id: 2,
     slug: 'suite-terrasse',
+    category: 'ROOM' as const,
     nameFr: 'Suite Terrasse',
     nameEn: 'Terrace Suite',
     isPublished: true,
@@ -32,6 +34,7 @@ export const MOCK_ACCOMMODATIONS = [
   {
     id: 3,
     slug: 'studio-patio',
+    category: 'STUDIO' as const,
     nameFr: 'Studio Patio',
     nameEn: 'Patio Studio',
     isPublished: true,
@@ -42,6 +45,7 @@ export const MOCK_ACCOMMODATIONS = [
   {
     id: 4,
     slug: 'bungalow-ancien',
+    category: 'ROOM' as const,
     nameFr: 'Bungalow ancien',
     nameEn: 'Old bungalow',
     isPublished: false,
@@ -263,7 +267,7 @@ function detailOf(seed: Seed, index: number) {
       slug: accommodation.slug,
       nameFr: accommodation.nameFr,
       nameEn: accommodation.nameEn,
-      category: 'ROOM',
+      category: accommodation.category,
     },
     checkIn: seed.checkIn,
     checkOut: addDays(seed.checkIn, seed.nights),
@@ -369,7 +373,7 @@ function listOf(reservations: MockReservation[], params: URLSearchParams) {
   const status = params.get('status');
   const filtered = status ? base.filter((item) => item.status === status) : base;
   const page = Number(params.get('page') ?? 1);
-  const perPage = Number(params.get('perPage') ?? 25);
+  const perPage = Number(params.get('perPage') ?? 10);
   const counts = Object.fromEntries([
     ['ALL', base.length],
     ...STATUSES.map((value) => [value, base.filter((item) => item.status === value).length]),
@@ -418,9 +422,10 @@ export async function mockReservations(
         route,
         200,
         MOCK_ACCOMMODATIONS.map(
-          ({ id, slug, nameFr, isPublished, stock, maxAdults, maxChildren }) => ({
+          ({ id, slug, category, nameFr, isPublished, stock, maxAdults, maxChildren }) => ({
             id,
             slug,
+            category,
             nameFr,
             isPublished,
             stock,

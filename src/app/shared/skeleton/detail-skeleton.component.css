@@ -1,0 +1,36 @@
+/* Mêmes marges que l'en-tête des écrans (ry-page-header) et que les cartes des fiches. */
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.detail-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.detail-skeleton__head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #dcdcdc;
+}
+
+.detail-skeleton__title {
+  width: 9em;
+}
+
+.detail-skeleton__card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px 24px 26px;
+}
+
+.detail-skeleton__side {
+  flex: 2 1 340px;
+  min-width: 0;
+}

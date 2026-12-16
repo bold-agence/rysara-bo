@@ -35,6 +35,7 @@ import { BadgesService } from '../../core/navigation/badges.service';
 import { ToastService } from '../../core/ui/toast.service';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
+import { DetailSkeletonComponent } from '../../shared/skeleton/detail-skeleton.component';
 
 /** Fenêtre ouverte : aperçu de la réponse, ou suppression. */
 type DialogKind = 'send' | 'remove';
@@ -64,15 +65,16 @@ const ID = /^[1-9]\d{0,9}$/;
  *
  * L'API marque le message lu à l'ouverture. Avec messages.reply : la carte « Répondre » (modèle
  * de l'API à compléter ; « Envoyer la réponse » ouvre l'aperçu exact de l'e-mail avant l'envoi) et
- * « Supprimer » sur un message archivé. Avec messages.read seul : lecture, non lu, archivage.
+ * « Supprimer » sur un message archivé. Répondre à un message archivé : l'aperçu prévient qu'il
+ * reviendra dans la boîte de réception ; à la confirmation, il y est remis, puis la réponse part. Avec messages.read seul : lecture, non lu, archivage.
  */
 @Component({
   selector: 'ry-message-detail-page',
-  imports: [RouterLink, PageHeaderComponent, ConfirmDialogComponent],
+  imports: [RouterLink, PageHeaderComponent, ConfirmDialogComponent, DetailSkeletonComponent],
   templateUrl: './message-detail-page.component.html',
   styleUrl: './message-detail-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'fade page' },
+  host: { class: 'page' },
 })
 export class MessageDetailPageComponent {
   private readonly api = inject(MessagesApi);
@@ -277,6 +279,14 @@ export class MessageDetailPageComponent {
 
   private async sendReply(message: MessageDetail): Promise<void> {
     const draft = this.draft();
+    const restored = message.isArchived;
+    if (restored) {
+      // D'abord remis dans la boîte : si l'envoi échoue ensuite, la page le montre déjà sorti des
+      // archives (un nouvel essai n'affiche plus l'avertissement).
+      this.setMessage(await this.api.unarchive(message.id));
+      this.listState.forget(message.id);
+      void this.badges.load();
+    }
     const result = await this.api.reply(message.id, {
       subject: this.subject().trim(),
       body: this.body(),
@@ -284,7 +294,11 @@ export class MessageDetailPageComponent {
     this.setMessage(result);
     this.dialog.set(null);
     if (result.emailSent) {
-      this.toast.show(`Réponse envoyée à ${message.fullName}`);
+      this.toast.show(
+        restored
+          ? `Réponse envoyée à ${message.fullName} · message remis dans la boîte de réception`
+          : `Réponse envoyée à ${message.fullName}`,
+      );
       // Carte remise à zéro : de nouveau le modèle.
       if (draft) {
         this.subject.set(draft.subject);

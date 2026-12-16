@@ -224,6 +224,79 @@ describe('MessageDetailPageComponent', () => {
     );
   });
 
+  it('warns that an archived message goes back to the inbox, then restores it before replying', async () => {
+    const archived = testMessage({ isArchived: true });
+    const { host, button, dialog, submit, type, toast } = await render(archived);
+    await type('reply-body', 'Oui.');
+    button('Envoyer la réponse').click();
+    await vi.waitFor(() => expect(dialog()).not.toBeNull());
+    expect(
+      dialog()?.querySelector('.dialog__warning')?.textContent?.replace(/\s+/g, ' ').trim(),
+    ).toBe(
+      'Ce message est archivé. En envoyant cette réponse, il reviendra dans la boîte de réception.',
+    );
+    api.unarchive.mockResolvedValue(testMessage({ isArchived: false }));
+    api.reply.mockResolvedValue({ ...testMessage({ isArchived: false }), emailSent: true });
+    badges.load.mockClear();
+    await submit();
+    expect(api.unarchive).toHaveBeenCalledWith(12);
+    expect(api.reply).toHaveBeenCalledWith(12, expect.objectContaining({ body: 'Oui.' }));
+    // Remis dans la boîte d'abord, réponse ensuite.
+    expect(api.unarchive.mock.invocationCallOrder[0]).toBeLessThan(
+      api.reply.mock.invocationCallOrder[0] ?? 0,
+    );
+    expect(badges.load).toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith(
+      'Réponse envoyée à Aminata Diop · message remis dans la boîte de réception',
+    );
+    expect(dialog()).toBeNull();
+    // Plus archivé : « Archiver » revient.
+    expect(host().textContent).toContain('Archiver');
+    expect(host().textContent).not.toContain('Remettre dans la boîte');
+  });
+
+  it('does not restore it twice when the reply must be tried again', async () => {
+    const { button, dialog, submit, type } = await render(testMessage({ isArchived: true }));
+    await type('reply-body', 'Oui.');
+    button('Envoyer la réponse').click();
+    await vi.waitFor(() => expect(dialog()).not.toBeNull());
+    api.unarchive.mockResolvedValue(testMessage({ isArchived: false }));
+    api.reply.mockRejectedValueOnce(new ApiError(0, 'NETWORK_ERROR'));
+    await submit();
+    // Déjà sorti des archives : fenêtre ouverte, sans l'avertissement.
+    expect(dialog()?.querySelector('[role="alert"]')).not.toBeNull();
+    expect(dialog()?.querySelector('.dialog__warning')).toBeNull();
+    api.reply.mockResolvedValue({ ...testMessage({ isArchived: false }), emailSent: true });
+    await submit();
+    expect(api.unarchive).toHaveBeenCalledTimes(1);
+    expect(api.reply).toHaveBeenCalledTimes(2);
+    expect(dialog()).toBeNull();
+  });
+
+  it('keeps an archived message archived when it cannot be restored', async () => {
+    const { button, dialog, submit, type } = await render(testMessage({ isArchived: true }));
+    await type('reply-body', 'Oui.');
+    button('Envoyer la réponse').click();
+    await vi.waitFor(() => expect(dialog()).not.toBeNull());
+    api.unarchive.mockRejectedValueOnce(new ApiError(0, 'NETWORK_ERROR'));
+    await submit();
+    expect(api.reply).not.toHaveBeenCalled();
+    expect(dialog()?.querySelector('[role="alert"]')).not.toBeNull();
+    expect(dialog()?.querySelector('.dialog__warning')).not.toBeNull();
+  });
+
+  it('sends the reply of an inbox message without the archive warning', async () => {
+    const { button, dialog, submit, type } = await render();
+    await type('reply-body', 'Oui.');
+    button('Envoyer la réponse').click();
+    await vi.waitFor(() => expect(dialog()).not.toBeNull());
+    expect(dialog()?.querySelector('.dialog__warning')).toBeNull();
+    api.reply.mockResolvedValue({ ...testMessage(), emailSent: true });
+    await submit();
+    expect(api.unarchive).not.toHaveBeenCalled();
+    expect(api.reply).toHaveBeenCalledTimes(1);
+  });
+
   it('marks unread or archives, then goes back to the same list', async () => {
     const { button, toast, router, settle } = await render(testMessage(), undefined, undefined, {
       ids: [11, 12, 13],

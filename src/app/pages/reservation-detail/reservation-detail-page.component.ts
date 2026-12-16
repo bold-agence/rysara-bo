@@ -50,6 +50,8 @@ import {
   toggleInDraft,
 } from './extras-choice';
 import { reservationView } from './reservation-view';
+import { FadeInDirective } from '../../shared/motion/fade-in.directive';
+import { DetailSkeletonComponent } from '../../shared/skeleton/detail-skeleton.component';
 
 /** Fenêtre ouverte sur la fiche. */
 type DialogKind = 'confirm' | 'decline' | 'cancel' | 'reset' | 'remove' | 'extras' | 'edit';
@@ -74,8 +76,9 @@ const EMAIL_NOT_SENT = "L'e-mail n'est pas parti : prévenez le client autrement
  * Fiche d'une réservation (`/reservations/RY-0001`, aussi ouverte par les liens des e-mails de
  * l'API) : séjour, client, montant et services de l'API, demandes du client, note interne.
  *
- * Avec reservations.manage : confirmer ou refuser (e-mail au client relu et modifiable avant
- * l'envoi), annuler (sans e-mail : l'API n'en a pas encore), remettre en attente, modifier,
+ * Avec reservations.manage : confirmer ou refuser, demande du site comme saisie en attente (motif
+ * du refus, e-mail au client relu et modifiable avant l'envoi, coché d'office pour une demande du
+ * site), annuler (sans e-mail : l'API n'en a pas encore), remettre en attente, modifier,
  * changer les services, supprimer une saisie manuelle. Avec reservations.view seul : lecture.
  *
  * Après un refus de l'API (statut changé entre-temps, chambres prises…), le message traduit
@@ -89,11 +92,13 @@ const EMAIL_NOT_SENT = "L'e-mail n'est pas parti : prévenez le client autrement
     PageHeaderComponent,
     ConfirmDialogComponent,
     ReservationFormDialogComponent,
+    FadeInDirective,
+    DetailSkeletonComponent,
   ],
   templateUrl: './reservation-detail-page.component.html',
   styleUrl: './reservation-detail-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'fade page' },
+  host: { class: 'page' },
 })
 export class ReservationDetailPageComponent {
   private readonly api = inject(ReservationsApi);

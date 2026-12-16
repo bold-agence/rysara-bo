@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { SessionService } from '../../core/auth/session.service';
+import { LIST_PAGE_SIZE, pageFromParam } from '../../core/format/page-items';
 import { toApiError } from '../../core/http/api-error';
 import { PermissionCatalog } from '../../core/users/permission-catalog';
 import { PermissionCatalogService } from '../../core/users/permission-catalog.service';
@@ -18,6 +19,9 @@ import { UserSummary } from '../../core/users/users.model';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { PagerComponent } from '../../shared/pager/pager.component';
 import { InvitePanelComponent } from './invite-panel.component';
+import { SKELETON_ROWS } from '../../core/ui/skeleton';
+import { FadeInDirective } from '../../shared/motion/fade-in.directive';
+import { TabInkDirective } from '../../shared/motion/tab-ink.directive';
 
 /** Ligne de la liste. */
 interface UserRow {
@@ -35,23 +39,22 @@ interface UserRow {
 }
 
 /** Personnes par page. */
-export const USERS_PER_PAGE = 25;
+export const USERS_PER_PAGE = LIST_PAGE_SIZE;
 
 /** Onglet de l'écran : l'équipe, ou l'invitation (`?vue=inviter`). */
 export type UsersView = 'team' | 'invite';
 
 /** Onglet et page lus dans l'adresse (une valeur incorrecte est ignorée). */
 export function usersViewFromParams(params: Params): { view: UsersView; page: number } {
-  const raw = typeof params['page'] === 'string' ? params['page'] : '';
   return {
     view: params['vue'] === 'inviter' ? 'invite' : 'team',
-    page: /^\d{1,6}$/.test(raw) ? Math.max(1, Number(raw)) : 1,
+    page: pageFromParam(params['page']),
   };
 }
 
 /**
  * Utilisateurs : l'équipe (rôle, accès, statut), chaque ligne menant à la fiche de la personne
- * (« Mon compte » pour sa propre ligne), 25 par page, et l'onglet « Inviter une personne » (formulaire
+ * (« Mon compte » pour sa propre ligne), 10 par page, et l'onglet « Inviter une personne » (formulaire
  * et cases des permissions en pleine largeur). Onglet et page gardés dans l'adresse
  * (`/users?vue=inviter`, `/users?page=2`).
  *
@@ -60,11 +63,18 @@ export function usersViewFromParams(params: Params): { view: UsersView; page: nu
  */
 @Component({
   selector: 'ry-users-page',
-  imports: [RouterLink, PageHeaderComponent, PagerComponent, InvitePanelComponent],
+  imports: [
+    RouterLink,
+    PageHeaderComponent,
+    PagerComponent,
+    InvitePanelComponent,
+    TabInkDirective,
+    FadeInDirective,
+  ],
   templateUrl: './users-page.component.html',
   styleUrl: './users-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'fade page' },
+  host: { class: 'page' },
 })
 export class UsersPageComponent {
   private readonly api = inject(UsersApi);
@@ -79,6 +89,7 @@ export class UsersPageComponent {
   protected readonly pagerUnit = ['personne', 'personnes'] as const;
 
   protected readonly ready = signal(false);
+  protected readonly skeletonRows = SKELETON_ROWS;
   protected readonly users = signal<readonly UserSummary[]>([]);
   protected readonly listError = signal<string | null>(null);
   protected readonly listPending = signal(false);

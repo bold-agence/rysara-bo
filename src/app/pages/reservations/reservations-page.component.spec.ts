@@ -75,7 +75,7 @@ describe('ReservationsPageComponent', () => {
 
   it('lists the reservations like the template', async () => {
     const { host } = await render();
-    expect(api.list).toHaveBeenCalledWith(expect.objectContaining({ page: 1, perPage: 25 }));
+    expect(api.list).toHaveBeenCalledWith(expect.objectContaining({ page: 1, perPage: 10 }));
     const rows = [...host.querySelectorAll<HTMLAnchorElement>('a.booking')];
     expect(rows.map((row) => row.getAttribute('href'))).toEqual([
       '/reservations/RY-0001',
@@ -98,6 +98,25 @@ describe('ReservationsPageComponent', () => {
       'RY-0002',
       'RY-0003',
     ]);
+  });
+
+  it('shows grey rows in place of the list while it loads, then the list', async () => {
+    let answer: (list: ReturnType<typeof testList>) => void = () => undefined;
+    api.list.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const { host, settle } = await render();
+    const skeleton = host.querySelector('.bookings .skeleton');
+    expect(skeleton?.getAttribute('aria-hidden')).toBe('true');
+    expect(skeleton?.querySelectorAll('.row.booking')).toHaveLength(10);
+    expect(host.querySelector('.bookings .sr-only')?.textContent).toBe(
+      'Chargement des réservations…',
+    );
+    expect(host.querySelector('a.booking')).toBeNull();
+    answer(testList([testListItem()]));
+    await settle();
+    expect(host.querySelector('.bookings .skeleton')).toBeNull();
+    expect(host.querySelectorAll('a.booking')).toHaveLength(1);
+    // Trait glissant sous l'onglet actif.
+    expect(host.querySelector('[role="tablist"]')?.classList).toContain('tab-ink');
   });
 
   it('reads the filters of the address and keeps them there', async () => {
@@ -190,7 +209,7 @@ describe('ReservationsPageComponent', () => {
   it('pages the list', async () => {
     api.list.mockResolvedValue(testList([testListItem()], { total: 73, page: 2 }));
     const { host, router, settle } = await render('/reservations?page=2');
-    expect(host.querySelector('.pager__range')?.textContent).toBe('26–50 sur 73 réservations');
+    expect(host.querySelector('.pager__range')?.textContent).toBe('11–20 sur 73 réservations');
     expect(host.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe('2');
     window.scrollTo = vi.fn();
     host.querySelector<HTMLButtonElement>('[aria-label="Page suivante"]')?.click();

@@ -143,12 +143,14 @@
                           <span class="arrival__client">
                             {{ row.client }}
                             @if (row.isToday) {
-                              <span class="arrival__tag">Aujourd'hui</span>
+                              <span class="sr-only"> (arrivée aujourd'hui)</span>
                             } @else if (row.isPast) {
                               <span class="sr-only"> (arrivée passée)</span>
                             }</span
-                          >&ngsp; <span class="arrival__details">{{ row.details }}</span>&ngsp;
-                          <span class="arrival__extra">{{ row.extra }}</span>
+                          >&ngsp; <span class="arrival__details">{{ row.details }}</span>
+                          @if (row.extra) {
+                            &ngsp;<span class="arrival__extra">{{ row.extra }}</span>
+                          }
                         </span>
                       </a>
                     </li>
@@ -237,7 +239,7 @@
     <button type="button" class="lnk" [disabled]="loading()" (click)="load()">Réessayer</button>
   </div>
 } @else {
-  <p class="card dash__message muted" aria-live="polite">Chargement du tableau de bord…</p>
+  <ry-detail-skeleton label="Chargement du tableau de bord…" [header]="false" />
 }
 
 @if (formOpen()) {
