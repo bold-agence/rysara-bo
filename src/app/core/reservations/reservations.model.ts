@@ -166,16 +166,7 @@ export interface AccommodationOption {
   /** Capacités PAR chambre (n chambres acceptent n × ces nombres). */
   readonly maxAdults: number;
   readonly maxChildren: number;
-  /**
-   * Chambre ou studio. Absente de `GET /admin/accommodations/options` : complétée par la liste
-   * publique (hébergements en ligne) ou déduite d'un stock > 1 (chambres) ; sinon null.
-   */
-  readonly category?: AccommodationCategory | null;
-}
-
-/** Ce que le back-office lit de `GET /accommodations` (liste publique, hébergements en ligne). */
-export interface PublishedAccommodation {
-  readonly slug: string;
+  /** Chambre ou studio : accord des libellés du nombre (« Chambres », « Studios »). */
   readonly category: AccommodationCategory;
 }
 

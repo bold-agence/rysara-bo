@@ -250,9 +250,9 @@ export class ReservationFormDialogComponent implements OnInit {
     return options.find(({ id }) => id === this.controls.accommodationId.value);
   });
   /**
-   * Chambre ou studio, pour les libellés du nombre (« Chambres », « Studios concernés ») : celle
-   * de l'hébergement choisi, sinon celle de la réservation modifiée ; plusieurs hébergements d'une
-   * indisponibilité : studios s'ils le sont tous ; rien de choisi : chambres.
+   * Chambre ou studio, pour les libellés du nombre (« Chambres », « Studios concernés ») : la
+   * catégorie de l'hébergement choisi (`GET /admin/accommodations/options`) ; plusieurs
+   * hébergements d'une indisponibilité : studios s'ils le sont tous ; rien de choisi : chambres.
    */
   protected readonly unitCategory = computed((): UnitCategory => {
     const options = this.accommodations() ?? [];
@@ -264,14 +264,7 @@ export class ReservationFormDialogComponent implements OnInit {
         ? 'STUDIO'
         : 'ROOM';
     }
-    const selected = this.selected();
-    const reservation = this.reservation();
-    if (selected?.category) {
-      return selected.category;
-    }
-    return selected && reservation?.accommodation.id === selected.id
-      ? reservation.accommodation.category
-      : null;
+    return this.selected()?.category ?? null;
   });
   /** « Chambres », « Studios ». */
   protected readonly roomsLabel = computed(() => unitsLabel(this.unitCategory()));

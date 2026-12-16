@@ -422,9 +422,10 @@ export async function mockReservations(
         route,
         200,
         MOCK_ACCOMMODATIONS.map(
-          ({ id, slug, nameFr, isPublished, stock, maxAdults, maxChildren }) => ({
+          ({ id, slug, category, nameFr, isPublished, stock, maxAdults, maxChildren }) => ({
             id,
             slug,
+            category,
             nameFr,
             isPublished,
             stock,
@@ -432,17 +433,6 @@ export async function mockReservations(
             maxChildren,
           }),
         ),
-      );
-    }
-    // Liste publique : le back-office n'y lit que la catégorie (chambre ou studio).
-    if (method === 'GET' && path === '/accommodations') {
-      return json(
-        route,
-        200,
-        MOCK_ACCOMMODATIONS.filter(({ isPublished }) => isPublished).map(({ slug, category }) => ({
-          slug,
-          category,
-        })),
       );
     }
     if (method === 'GET' && path === '/extras') {

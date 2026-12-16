@@ -3,7 +3,6 @@ import {
   AccommodationOption,
   MailPreview,
   PublicExtra,
-  PublishedAccommodation,
   ReservationDetail,
   ReservationList,
   ReservationListItem,
@@ -14,6 +13,7 @@ export const TEST_ACCOMMODATIONS: AccommodationOption[] = [
   {
     id: 1,
     slug: 'chambre-jardin',
+    category: 'ROOM',
     nameFr: 'Chambre Jardin',
     isPublished: true,
     stock: 4,
@@ -23,6 +23,7 @@ export const TEST_ACCOMMODATIONS: AccommodationOption[] = [
   {
     id: 2,
     slug: 'suite-terrasse',
+    category: 'ROOM',
     nameFr: 'Suite Terrasse',
     isPublished: true,
     stock: 1,
@@ -32,18 +33,13 @@ export const TEST_ACCOMMODATIONS: AccommodationOption[] = [
   {
     id: 3,
     slug: 'bungalow-ancien',
+    category: 'ROOM',
     nameFr: 'Bungalow ancien',
     isPublished: false,
     stock: 2,
     maxAdults: 2,
     maxChildren: 2,
   },
-];
-
-/** Liste publique de test (`GET /accommodations`) : les hébergements en ligne et leur catégorie. */
-export const TEST_PUBLISHED: PublishedAccommodation[] = [
-  { slug: 'chambre-jardin', category: 'ROOM' },
-  { slug: 'suite-terrasse', category: 'ROOM' },
 ];
 
 /** Services en ligne de test (même forme que `GET /extras`). */
@@ -173,9 +169,6 @@ export function fakeReservationsApi() {
     accommodationOptions: vi
       .fn<ReservationsApi['accommodationOptions']>()
       .mockResolvedValue(TEST_ACCOMMODATIONS),
-    publishedAccommodations: vi
-      .fn<ReservationsApi['publishedAccommodations']>()
-      .mockResolvedValue(TEST_PUBLISHED),
     publicExtras: vi.fn<ReservationsApi['publicExtras']>().mockResolvedValue(TEST_EXTRAS),
     quote: vi.fn<ReservationsApi['quote']>(),
     blockMaintenance: vi.fn<ReservationsApi['blockMaintenance']>().mockResolvedValue(undefined),

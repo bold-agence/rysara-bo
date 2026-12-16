@@ -188,10 +188,12 @@ describe('ReservationFormDialogComponent', () => {
   });
 
   it('names the rooms or studios after the chosen accommodation, options in numbers only', async () => {
-    api.publishedAccommodations.mockResolvedValue([
-      { slug: 'chambre-jardin', category: 'ROOM' },
-      { slug: 'suite-terrasse', category: 'STUDIO' },
-    ]);
+    // Catégorie lue dans GET /admin/accommodations/options.
+    api.accommodationOptions.mockResolvedValue(
+      TEST_ACCOMMODATIONS.map((item) =>
+        item.slug === 'suite-terrasse' ? { ...item, category: 'STUDIO' as const } : item,
+      ),
+    );
     const { host, choose, choices } = await render({
       preset: { kind: 'block', accommodationId: null, from: '2026-12-20', to: '2026-12-21' },
     });
@@ -206,7 +208,12 @@ describe('ReservationFormDialogComponent', () => {
   });
 
   it('labels the rooms field « Studios » for a studio reservation', async () => {
-    api.publishedAccommodations.mockResolvedValue([{ slug: 'suite-terrasse', category: 'STUDIO' }]);
+    // Catégorie lue dans GET /admin/accommodations/options.
+    api.accommodationOptions.mockResolvedValue(
+      TEST_ACCOMMODATIONS.map((item) =>
+        item.slug === 'suite-terrasse' ? { ...item, category: 'STUDIO' as const } : item,
+      ),
+    );
     const { host, choose } = await render();
     const label = () => host.querySelector('label[for="form-roomCount"] .lbl')?.textContent?.trim();
     expect(label()).toBe('Chambres');

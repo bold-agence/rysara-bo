@@ -363,7 +363,12 @@ test('complete manual entry with every field, stored as typed', async () => {
   await page.getByRole('button', { name: /Nouvelle réservation/ }).click();
   const window = dialog(page, 'Nouvelle réservation');
   // Avant le choix : de 1 au plus grand stock de GET /admin/accommodations/options.
-  const options = await admin.json<{ stock: number }[]>('GET', '/admin/accommodations/options');
+  const options = await admin.json<{ stock: number; category: string }[]>(
+    'GET',
+    '/admin/accommodations/options',
+  );
+  // La catégorie (chambre ou studio) vient de cette même liste.
+  expect(options.every(({ category }) => category === 'ROOM' || category === 'STUDIO')).toBe(true);
   const largest = Math.max(...options.map(({ stock }) => stock));
   await expect(window.getByLabel('Chambres').locator('option')).toHaveCount(largest);
   await window.getByLabel('Hébergement').selectOption({ label: family.nameFr });
