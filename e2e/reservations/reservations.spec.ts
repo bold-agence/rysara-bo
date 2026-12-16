@@ -32,11 +32,17 @@ interface AdminAccommodation {
   readonly slug: string;
   readonly nameFr: string;
   readonly isPublished: boolean;
+  readonly category?: 'ROOM' | 'STUDIO';
   readonly stock?: number;
   readonly maxAdults?: number;
   readonly maxChildren?: number;
   readonly minimumNights?: number;
   readonly nightlyRate?: number | null;
+}
+
+/** Libellé du nombre dans la saisie : « Chambres » ou « Studios » selon la catégorie. */
+function roomsLabel(accommodation: AdminAccommodation): string {
+  return accommodation.category === 'STUDIO' ? 'Studios' : 'Chambres';
 }
 
 interface PublicExtra {
@@ -356,13 +362,20 @@ test('complete manual entry with every field, stored as typed', async () => {
   await page.goto('/reservations');
   await page.getByRole('button', { name: /Nouvelle réservation/ }).click();
   const window = dialog(page, 'Nouvelle réservation');
+  // Avant le choix : de 1 au plus grand stock de GET /admin/accommodations/options.
+  const options = await admin.json<{ stock: number }[]>('GET', '/admin/accommodations/options');
+  const largest = Math.max(...options.map(({ stock }) => stock));
+  await expect(window.getByLabel('Chambres').locator('option')).toHaveCount(largest);
   await window.getByLabel('Hébergement').selectOption({ label: family.nameFr });
+  await expect(window.getByLabel(roomsLabel(family)).locator('option')).toHaveCount(
+    family.stock ?? 1,
+  );
   await window.getByLabel('Arrivée', { exact: true }).fill('2027-07-01');
   await window.getByLabel('Départ', { exact: true }).fill('2027-07-04');
   await window.getByLabel('Provenance').selectOption({ label: 'Autre' });
   await window.getByLabel('Préciser').fill('Agence de voyage Teranga');
   await window.getByLabel('Statut').selectOption({ label: 'En attente (option)' });
-  await window.getByLabel('Chambres').selectOption('1');
+  await window.getByLabel(roomsLabel(family)).selectOption('1');
   await window.getByLabel('Adultes').selectOption('2');
   const children = family.maxChildren && family.maxChildren >= 1 ? 1 : 0;
   await window.getByLabel('Enfants').selectOption(String(children));
@@ -442,7 +455,9 @@ test('new reservation, quote in the amount, change, and unavailability alone', a
   await expect(window.getByRole('tab')).toHaveCount(0);
   await window.getByLabel('Hébergement').selectOption({ label: room.nameFr });
   // Chambres : de 1 au stock de l'hébergement (GET /admin/accommodations/options).
-  await expect(window.getByLabel('Chambres').locator('option')).toHaveCount(room.stock ?? 1);
+  await expect(window.getByLabel(roomsLabel(room), { exact: true }).locator('option')).toHaveCount(
+    room.stock ?? 1,
+  );
   await window.getByLabel('Arrivée', { exact: true }).fill('2027-05-03');
   await window.getByLabel('Départ', { exact: true }).fill('2027-05-05');
   // Devis public dans le champ Montant, 400 ms après la dernière saisie ; non envoyé.
@@ -473,7 +488,21 @@ test('new reservation, quote in the amount, change, and unavailability alone', a
   const unavailable = dialog(page, 'Rendre indisponible');
   await expect(unavailable.getByRole('tab')).toHaveCount(0);
   await expect(unavailable.getByLabel('Nom du client')).toHaveCount(0);
+  // Options en nombres seuls ; le libellé dit « chambres » ou « studios » selon l'hébergement.
+  const concerned = (studio: boolean) =>
+    unavailable.getByLabel(
+      studio ? 'Nombre de studios concernés' : 'Nombre de chambres concernées',
+    );
+  await expect(concerned(false).locator('option').first()).toHaveText('1');
+  const studio = accommodations.find((item) => item.isPublished && item.category === 'STUDIO');
+  if (studio) {
+    await unavailable.getByLabel('Hébergement').selectOption({ label: studio.nameFr });
+    await expect(concerned(true).locator('option')).toHaveText(['1']);
+  }
   await unavailable.getByLabel('Hébergement').selectOption({ label: room.nameFr });
+  await expect(concerned(room.category === 'STUDIO').locator('option')).toHaveCount(
+    room.stock ?? 1,
+  );
   await unavailable.getByLabel('Du (1re nuit)').fill('2027-06-01');
   await unavailable.getByLabel('Au (réouverture)').fill('2027-06-03');
   await unavailable.getByLabel('Motif').selectOption({ label: 'Entretien' });

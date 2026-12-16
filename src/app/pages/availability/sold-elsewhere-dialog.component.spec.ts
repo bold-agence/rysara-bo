@@ -82,12 +82,12 @@ describe('SoldElsewhereDialogComponent', () => {
       rows: [{ accommodationId: 1, from: '2026-12-12', to: '2026-12-13', taken: 3 }],
       source: 'WHATSAPP',
     });
-    expect(saved).toEqual([{ result, message: 'Chambre Jardin : 3 prises, 1 nuit' }]);
+    expect(saved).toEqual([{ result, message: 'Chambre Jardin : 3 chambres prises, 1 nuit' }]);
   });
 
   it('asks for the source when « Autre » is chosen, and shows refusals', async () => {
     const { host, settle, button, submit } = await render();
-    button('Une chambre prise de plus : Studio Baobab')?.click();
+    button('Un studio pris de plus : Studio Baobab')?.click();
     const source = host.querySelector<HTMLSelectElement>('#taken-source');
     source!.value = 'OTHER';
     source!.dispatchEvent(new Event('change'));

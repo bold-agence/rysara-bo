@@ -33,6 +33,7 @@ import {
   FormResult,
   ReservationFormDialogComponent,
 } from '../../shared/reservation-form/reservation-form-dialog.component';
+import { DetailSkeletonComponent } from '../../shared/skeleton/detail-skeleton.component';
 
 /** Actualisation tant que l'écran est ouvert et l'onglet visible (choix validé). */
 export const DASHBOARD_REFRESH_MS = 5 * 60_000;
@@ -51,11 +52,16 @@ export const DASHBOARD_RETURN_MIN_MS = 60_000;
  */
 @Component({
   selector: 'ry-dashboard-page',
-  imports: [RouterLink, PageHeaderComponent, ReservationFormDialogComponent],
+  imports: [
+    RouterLink,
+    PageHeaderComponent,
+    ReservationFormDialogComponent,
+    DetailSkeletonComponent,
+  ],
   templateUrl: './dashboard-page.component.html',
   styleUrl: './dashboard-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'fade page dash' },
+  host: { class: 'page dash' },
 })
 export class DashboardPageComponent {
   private readonly api = inject(DashboardApi);
@@ -100,13 +106,22 @@ export class DashboardPageComponent {
   });
 
   protected readonly toProcess = computed(() => {
-    const block = this.dashboard()?.toProcess;
+    const dashboard = this.dashboard();
+    const block = dashboard?.toProcess;
     if (!block) {
       return null;
     }
+    // Catégorie (chambre ou studio) lue dans la grille de la semaine, si elle est envoyée.
+    const grid = dashboard.weekGrid?.accommodations ?? [];
+    const categoryOf = (id: number) => grid.find((item) => item.id === id)?.category;
     return {
       total: block.total,
-      rows: toProcessRows(block.items, this.config.config.siteUrl, this.now().getFullYear()),
+      rows: toProcessRows(
+        block.items,
+        this.config.config.siteUrl,
+        this.now().getFullYear(),
+        categoryOf,
+      ),
     };
   });
 

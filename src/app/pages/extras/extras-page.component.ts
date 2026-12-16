@@ -28,6 +28,9 @@ import { PageHeaderComponent } from '../../shared/page-header/page-header.compon
 import { PagerComponent } from '../../shared/pager/pager.component';
 import { ExtraFormDialogComponent, ExtraSaved } from './extra-form-dialog.component';
 import { ExtrasPreviewComponent } from './extras-preview.component';
+import { SKELETON_ROWS } from '../../core/ui/skeleton';
+import { FadeInDirective } from '../../shared/motion/fade-in.directive';
+import { TabInkDirective } from '../../shared/motion/tab-ink.directive';
 
 /** Fenêtre de suppression : d'abord la confirmation, puis le refus de l'API s'il arrive. */
 interface RemovalState {
@@ -57,11 +60,13 @@ interface RemovalState {
     ExtraFormDialogComponent,
     ExtrasPreviewComponent,
     PagerComponent,
+    TabInkDirective,
+    FadeInDirective,
   ],
   templateUrl: './extras-page.component.html',
   styleUrl: './extras-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'fade page' },
+  host: { class: 'page' },
 })
 export class ExtrasPageComponent {
   private readonly api = inject(ExtrasApi);
@@ -79,6 +84,7 @@ export class ExtrasPageComponent {
   );
 
   protected readonly items = signal<readonly AdminExtra[] | null>(null);
+  protected readonly skeletonRows = SKELETON_ROWS;
   protected readonly loadError = signal<string | null>(null);
   protected readonly actionError = signal<string | null>(null);
   /** Une action en cours (ordre, visibilité, suppression) : les autres attendent sa réponse. */

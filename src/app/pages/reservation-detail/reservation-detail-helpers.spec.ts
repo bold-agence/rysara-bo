@@ -31,7 +31,7 @@ function line(overrides: Partial<ExtraLine> = {}): ExtraLine {
 describe('reservation view', () => {
   it('shows a new website request', () => {
     const view = reservationView(
-      testDetail({ language: 'en', message: '  ', arrivalTime: null }),
+      testDetail({ language: 'en', message: '  ', arrivalTime: '   ' }),
       2026,
     );
     expect(view).toMatchObject({
@@ -55,6 +55,16 @@ describe('reservation view', () => {
       canCancel: false,
       canRemove: false,
     });
+  });
+
+  it('shows the arrival time as typed, never converted', () => {
+    expect(reservationView(testDetail({ arrivalTime: 'vers 14 h' }), 2026).arrivalTime).toBe(
+      'vers 14 h',
+    );
+    expect(reservationView(testDetail({ arrivalTime: '' }), 2026).arrivalTime).toBe('Non précisée');
+    expect(reservationView(testDetail({ arrivalTime: null }), 2026).arrivalTime).toBe(
+      'Non précisée',
+    );
   });
 
   it('shows a manual entry and its typed amount', () => {
@@ -96,6 +106,19 @@ describe('reservation view', () => {
     );
     expect(view.conflict).toBe(
       "Attention : il n'y a pas assez de chambres libres pour confirmer (nuits du 13 déc.).",
+    );
+    const studio = testDetail({
+      availability: {
+        sufficient: false,
+        conflicts: [{ accommodationId: 2, night: '2026-12-13', requested: 1, available: 0 }],
+      },
+    });
+    const studioView = reservationView(
+      { ...studio, accommodation: { ...studio.accommodation, category: 'STUDIO' } },
+      2026,
+    );
+    expect(studioView.conflict).toBe(
+      "Attention : le studio n'est pas libre pour confirmer (nuits du 13 déc.).",
     );
   });
 

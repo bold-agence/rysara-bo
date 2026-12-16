@@ -10,6 +10,7 @@ import {
   MailPreview,
   MaintenanceBlockRequest,
   PublicExtra,
+  PublishedAccommodation,
   Quote,
   QuoteRequest,
   ReservationActionResult,
@@ -110,6 +111,11 @@ export class ReservationsApi {
   /** Tous les hébergements (en ligne ou non) : id, slug, nom. */
   accommodationOptions(): Promise<AccommodationOption[]> {
     return send(this.http.get<AccommodationOption[]>('/admin/accommodations/options'));
+  }
+
+  /** Hébergements en ligne (liste publique) : seulement leur slug et leur catégorie sont lus. */
+  publishedAccommodations(): Promise<PublishedAccommodation[]> {
+    return send(this.http.get<PublishedAccommodation[]>('/accommodations'));
   }
 
   /** Services en ligne (liste publique). */

@@ -55,6 +55,9 @@ import {
   FormResult,
   ReservationFormDialogComponent,
 } from '../../shared/reservation-form/reservation-form-dialog.component';
+import { SKELETON_ROWS } from '../../core/ui/skeleton';
+import { FadeInDirective } from '../../shared/motion/fade-in.directive';
+import { TabInkDirective } from '../../shared/motion/tab-ink.directive';
 
 /** Attente après la dernière lettre tapée avant de chercher. */
 const SEARCH_DELAY_MS = 400;
@@ -75,11 +78,13 @@ const SEARCH_DELAY_MS = 400;
     FilterChipsComponent,
     PagerComponent,
     ReservationFormDialogComponent,
+    TabInkDirective,
+    FadeInDirective,
   ],
   templateUrl: './reservations-page.component.html',
   styleUrl: './reservations-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'fade page' },
+  host: { class: 'page' },
 })
 export class ReservationsPageComponent {
   private readonly api = inject(ReservationsApi);
@@ -96,6 +101,9 @@ export class ReservationsPageComponent {
   });
 
   protected readonly list = signal<ReservationList | null>(null);
+  /** Onglet de la liste affichée : à chaque changement, la liste apparaît en fondu. */
+  protected readonly shownTab = signal<string | null>(null);
+  protected readonly skeletonRows = SKELETON_ROWS;
   protected readonly listError = signal<string | null>(null);
   protected readonly loading = signal(false);
   protected readonly accommodations = signal<readonly AccommodationOption[]>([]);
@@ -172,6 +180,7 @@ export class ReservationsPageComponent {
         return;
       }
       this.list.set(list);
+      this.shownTab.set(filters.status ?? 'ALL');
       this.listError.set(null);
       this.listState.remember({
         references: list.items.map(({ reference }) => reference),

@@ -1,4 +1,5 @@
 import {
+  AnimationCallbackEvent,
   ChangeDetectionStrategy,
   Component,
   OnInit,
@@ -33,11 +34,13 @@ import {
   rowState,
   savedMessage,
   squares,
+  stepLabel,
   takenRow,
   withDates,
 } from '../../core/availability/sold-elsewhere';
 import { toApiError } from '../../core/http/api-error';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { waitForDialogExit } from '../../shared/confirm-dialog/dialog-exit';
 
 /** Ce que la fenêtre a enregistré : lignes recalculées et message de confirmation. */
 export interface SoldElsewhereSaved {
@@ -60,8 +63,14 @@ const OTHER_SOURCE_MAX_LENGTH = 100;
   templateUrl: './sold-elsewhere-dialog.component.html',
   styleUrl: './sold-elsewhere-dialog.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Retirée par le parent : le fondu de fermeture de la fenêtre va à son terme.
+  host: { '(animate.leave)': 'leave($event)' },
 })
 export class SoldElsewhereDialogComponent implements OnInit {
+  protected leave(event: AnimationCallbackEvent): void {
+    waitForDialogExit(event);
+  }
+
   private readonly api = inject(AvailabilityApi);
 
   /** Période proposée (déjà ramenée à aujourd'hui ou après). */
@@ -97,6 +106,8 @@ export class SoldElsewhereDialogComponent implements OnInit {
       squares: squares(row),
       state: rowState(row),
       note: rowNote(row),
+      less: stepLabel(row, -1),
+      more: stepLabel(row, 1),
       nights: nightCountLabel(Math.max(0, nightsBetween(row.from, row.to))),
       changed: isChanged(row),
       minTo: addDays(row.from, 1),

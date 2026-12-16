@@ -67,6 +67,19 @@ describe('UserDetailPageComponent', () => {
     expect(button('Transférer le rôle de superadmin')).toBeDefined();
   });
 
+  it('puts the permissions under both columns, the save button right under the boxes', async () => {
+    const { host } = await render(SUPERADMIN, testSummary());
+    const block = host.querySelector('.permissions-card');
+    expect(block?.querySelector('h2')?.textContent).toBe('Permissions');
+    expect(block?.closest('.columns')).toBeNull();
+    expect(block?.previousElementSibling?.classList.contains('columns')).toBe(true);
+    const form = block?.querySelector('form');
+    expect(
+      form?.lastElementChild?.querySelector('button[type="submit"]')?.textContent?.trim(),
+    ).toBe('Enregistrer les permissions');
+    expect(form?.querySelector('ry-permission-picker')).not.toBeNull();
+  });
+
   it('offers to resend an invitation, and no transfer to an invited person', async () => {
     const { button, settle } = await render(SUPERADMIN, testSummary({ status: 'INVITED' }));
     expect(button('Transférer le rôle de superadmin')).toBeUndefined();

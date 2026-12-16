@@ -238,7 +238,7 @@ test('rooms taken per type: one save for the period', async () => {
   await window.getByRole('button', { name: `Une chambre prise de plus : ${room.nameFr}` }).click();
   await window.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(window).toBeHidden();
-  await expect(page.locator('.toast')).toContainText(`${room.nameFr} : 2 prises, 2 nuits`);
+  await expect(page.locator('.toast')).toContainText(`${room.nameFr} : 2 chambres prises, 2 nuits`);
   for (const date of ['2027-05-17', '2027-05-18']) {
     expect((await night(date)).soldElsewhere).toBe(2);
   }

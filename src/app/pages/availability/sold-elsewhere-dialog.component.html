@@ -109,7 +109,7 @@
           <button
             type="button"
             [disabled]="line.row.taken <= line.row.minimum"
-            [attr.aria-label]="'Une chambre prise de moins : ' + line.row.name"
+            [attr.aria-label]="line.less"
             (click)="step(line.row, -1)"
           >
             <svg
@@ -129,7 +129,7 @@
           <button
             type="button"
             [disabled]="line.row.taken >= line.row.maximum"
-            [attr.aria-label]="'Une chambre prise de plus : ' + line.row.name"
+            [attr.aria-label]="line.more"
             (click)="step(line.row, 1)"
           >
             <svg

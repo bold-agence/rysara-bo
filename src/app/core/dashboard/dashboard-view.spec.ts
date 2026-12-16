@@ -113,6 +113,18 @@ describe('dashboard view', () => {
     expect(manual?.alert).toBe('Plus assez de chambres libres (nuits du 20 déc., 21 déc.)');
   });
 
+  it('says the studio is taken when the week grid gives its category', () => {
+    const item = testToProcess({
+      accommodation: { id: 2, slug: 'studio-baobab', nameFr: 'Studio Baobab', coverPath: null },
+      availability: {
+        sufficient: false,
+        conflicts: [{ accommodationId: 2, night: '2026-12-20', requested: 1, available: 0 }],
+      },
+    });
+    const [row] = toProcessRows([item], SITE, 2026, (id) => (id === 2 ? 'STUDIO' : 'ROOM'));
+    expect(row?.alert).toBe('Studio déjà pris (nuits du 20 déc.)');
+  });
+
   it("puts today's arrivals first, then the coming ones, then the past ones", () => {
     const rows = arrivalRows(
       [
@@ -143,13 +155,27 @@ describe('dashboard view', () => {
       ['mar', '8', false, true],
     ]);
     expect(rows.map(({ extra }) => extra)).toEqual([
-      "Via Booking.com · Heure d'arrivée non précisée",
-      'Arrivée prévue 14 h 30',
+      'Via Booking.com',
+      'Arrivée prévue 14:30',
       'Transfert aéroport → hôtel demandé',
-      'Arrivée prévue 14 h 30',
+      'Arrivée prévue 14:30',
     ]);
     expect(rows[1]?.details).toBe('Chambre Jardin · 1 nuit');
     expect(rows[0]?.link).toEqual({ path: '/reservations/RY-0012' });
+  });
+
+  it('shows the arrival time as typed, never as a number, and nothing when it is empty', () => {
+    const extra = (arrivalTime: string | null, source: 'WEBSITE' | 'PHONE' = 'WEBSITE') =>
+      arrivalRows([testArrival({ arrivalTime, source, sourceLabel: 'Téléphone' })], '2026-12-11')[0]
+        ?.extra;
+    expect(extra('vers 14 h')).toBe('Arrivée prévue vers 14 h');
+    expect(extra('  En fin de journée ')).toBe('Arrivée prévue En fin de journée');
+    expect(extra('')).toBe('');
+    expect(extra('   ')).toBe('');
+    expect(extra(null)).toBe('');
+    expect(extra('', 'PHONE')).toBe('Via Téléphone');
+    expect(extra('vers 14 h', 'PHONE')).toBe('Via Téléphone · Arrivée prévue vers 14 h');
+    expect(extra('vers 14 h')).not.toContain('NaN');
   });
 
   it('writes the unread messages with their link', () => {
@@ -182,11 +208,13 @@ describe('dashboard view', () => {
   });
 
   it('colours each cell like the template and links it to the availability', () => {
-    const room = { nameFr: 'Chambre Jardin', stock: 4 };
-    const studio = { nameFr: 'Studio Baobab', stock: 1 };
+    const room = { nameFr: 'Chambre Jardin', stock: 4, category: 'ROOM' as const };
+    const studio = { nameFr: 'Studio Baobab', stock: 1, category: 'STUDIO' as const };
     const today = '2026-12-11';
-    const cell = (accommodation: typeof room, overrides: Parameters<typeof testCell>[1]) =>
-      weekCell(accommodation, testCell('2026-12-12', overrides), today);
+    const cell = (
+      accommodation: typeof room | typeof studio,
+      overrides: Parameters<typeof testCell>[1],
+    ) => weekCell(accommodation, testCell('2026-12-12', overrides), today);
 
     expect(cell(room, {})).toMatchObject({ kind: 'free', text: '' });
     expect(cell(room, { freeRooms: 2, booked: 1, soldElsewhere: 1 })).toMatchObject({

@@ -10,6 +10,7 @@ import {
   rowState,
   savedMessage,
   squares,
+  stepLabel,
   takenRow,
   withDates,
 } from './sold-elsewhere';
@@ -71,8 +72,17 @@ describe('sold elsewhere (« Chambres prises par type »)', () => {
     expect(requestRows(rows)).toEqual([
       { accommodationId: 1, from: '2026-12-12', to: '2026-12-15', taken: 3 },
     ]);
-    expect(savedMessage(rows)).toBe('Chambre Jardin : 3 prises, 3 nuits');
+    expect(savedMessage(rows)).toBe('Chambre Jardin : 3 chambres prises, 3 nuits');
     expect(savedMessage([{ ...rows[0]!, taken: 4 }])).toBe('Chambre Jardin : complet, 3 nuits');
+    // Studio : accord au masculin.
+    const studio = takenRow(grid.accommodations[1]!, '2026-12-12', '2026-12-13');
+    expect(savedMessage([{ ...studio, original: 1, taken: 0 }])).toBe(
+      'Studio Baobab : aucun studio pris, 1 nuit',
+    );
+    expect(savedMessage([{ ...studio, taken: 1 }])).toBe('Studio Baobab : complet, 1 nuit');
+    expect(stepLabel(studio, 1)).toBe('Un studio pris de plus : Studio Baobab');
+    expect(stepLabel(rows[0]!, -1)).toBe('Une chambre prise de moins : Chambre Jardin');
+    expect(rowNote({ ...studio, minimum: 1 })).toBe('1 réservé ici, déjà compté');
   });
 
   it('names the accommodations and nights of a refusal', () => {

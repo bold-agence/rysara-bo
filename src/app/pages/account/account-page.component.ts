@@ -26,7 +26,7 @@ import { PASSWORD_MIN_LENGTH, newPasswordError } from '../../shared/validation/c
   templateUrl: './account-page.component.html',
   styleUrl: './account-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'fade page' },
+  host: { class: 'page' },
 })
 export class AccountPageComponent {
   protected readonly session = inject(SessionService);

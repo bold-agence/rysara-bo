@@ -1,3 +1,5 @@
+import { AccommodationCategory } from '../accommodations/accommodations.model';
+
 /**
  * Réservations telles que les renvoie rysara-api (src/reservations/reservation-views.ts) : le
  * back-office les affiche sans rien recalculer. Les montants sont en FCFA, entiers ; null = non
@@ -77,7 +79,7 @@ export interface ReservationDetail extends ReservationListItem {
   readonly guest: ReservationGuest & { readonly country: string | null };
   readonly accommodation: ReservationListItem['accommodation'] & {
     readonly nameEn: string;
-    readonly category: string;
+    readonly category: AccommodationCategory;
   };
   readonly otherSource: string | null;
   /** Saisie du back-office (toute source autre que WEBSITE). */
@@ -164,6 +166,17 @@ export interface AccommodationOption {
   /** Capacités PAR chambre (n chambres acceptent n × ces nombres). */
   readonly maxAdults: number;
   readonly maxChildren: number;
+  /**
+   * Chambre ou studio. Absente de `GET /admin/accommodations/options` : complétée par la liste
+   * publique (hébergements en ligne) ou déduite d'un stock > 1 (chambres) ; sinon null.
+   */
+  readonly category?: AccommodationCategory | null;
+}
+
+/** Ce que le back-office lit de `GET /accommodations` (liste publique, hébergements en ligne). */
+export interface PublishedAccommodation {
+  readonly slug: string;
+  readonly category: AccommodationCategory;
 }
 
 /** Service en ligne (`GET /extras`, liste publique). */

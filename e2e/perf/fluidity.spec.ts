@@ -8,7 +8,8 @@
  * Vérifié à chaque passage :
  * - chargement : CLS < 0,05 ;
  * - interactions (saisie, œil du mot de passe, envoi, menu, confirmation, défilement, cases à
- *   cocher, passage de la liste à une fiche, fenêtre de confirmation) : latence de
+ *   cocher, passage de la liste à une fiche, fenêtre de confirmation ; mouvements : fondu entre
+ *   les écrans, trait des onglets, squelettes, panneau des filtres, fenêtres) : latence de
  *   chaque interaction < 200 ms (équivalent INP), aucune tâche > 100 ms, aucune image de plus de
  *   100 ms et moins de 5 % d'images de plus de 33 ms (60 images par seconde visées).
  *
@@ -581,4 +582,59 @@ test('dashboard: load, indicators, lists, week grid, return to the tab', async (
   await expect(page.locator('.cell').first()).toBeVisible();
 
   check(await results(page, 'dashboard'));
+});
+
+test('motion: screens cross-fade, tabs slide, skeletons, filters panel and windows', async ({
+  page,
+}) => {
+  await page.addInitScript(installObservers);
+  await mockApi(page, TEAM_SUPERADMIN);
+  await mockTeam(page, largeTeam(TEAM_SUPERADMIN.id, 30));
+  await mockExtras(page);
+  await mockMessages(page, manyMessages(60));
+  await mockReservations(page, manyReservations(120));
+  await throttle(page);
+  await page.goto('/reservations', { waitUntil: 'load' });
+  await expect(page.locator('a.booking').first()).toBeVisible();
+  await startInteractions(page);
+
+  // Écran à écran par le menu : fondu enchaîné, squelette puis liste. Tablette : menu replié.
+  const menu = page.getByRole('navigation', { name: 'Back-office' }).filter({ visible: true });
+  const openMenu = page.getByRole('button', { name: 'Ouvrir le menu' });
+  for (const [label, row] of [
+    ['Messages', 'a.message'],
+    ['Services', '.extra'],
+    ['Utilisateurs', 'a.user'],
+    ['Réservations', 'a.booking'],
+  ] as const) {
+    if (await openMenu.isVisible()) {
+      await openMenu.click();
+    }
+    await menu.getByRole('link', { name: label }).click();
+    await expect(page.locator(row).first()).toBeVisible();
+  }
+
+  // Onglets : le trait glisse, la liste apparaît en fondu.
+  for (const name of [/À traiter/, /Confirmées/, /Toutes/]) {
+    await page.getByRole('tab', { name }).click();
+    await expect(page.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
+    await page.waitForTimeout(250);
+  }
+
+  // Panneau des filtres : ouverture et fermeture en douceur.
+  const toggle = page.getByRole('button', { name: /^Filtres/ });
+  await toggle.click();
+  await expect(page.getByLabel('Provenance')).toBeVisible();
+  await page.waitForTimeout(250);
+  await toggle.click();
+  await expect(page.getByLabel('Provenance')).toBeHidden();
+
+  // Fenêtre : ouverture puis fermeture en fondu.
+  await page.getByRole('button', { name: /Nouvelle réservation/ }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.waitForTimeout(250);
+  await page.getByRole('button', { name: 'Annuler', exact: true }).click();
+  await expect(page.locator('dialog')).toHaveCount(0);
+
+  check(await results(page, 'motion'));
 });

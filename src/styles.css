@@ -266,6 +266,63 @@ body {
   display: none;
 }
 
+/*
+ * Ouverture et fermeture du panneau en douceur (≈ 160 ms) : fondu, et là où le navigateur sait
+ * animer une hauteur « auto » (interpolate-size), la liste glisse au lieu de sauter. Le panneau
+ * fermé garde `display: none` (hors de l'ordre de tabulation) ; `allow-discrete` le laisse
+ * affiché le temps du fondu de fermeture.
+ */
+@supports (transition-behavior: allow-discrete) {
+  .filters-panel {
+    transition:
+      opacity 0.16s ease-out,
+      display 0.16s allow-discrete;
+  }
+
+  .filters-panel[hidden] {
+    opacity: 0;
+  }
+
+  @starting-style {
+    .filters-panel:not([hidden]) {
+      opacity: 0;
+    }
+  }
+}
+
+@supports (interpolate-size: allow-keywords) and (transition-behavior: allow-discrete) {
+  .filters-panel {
+    interpolate-size: allow-keywords;
+    /* Élément d'une colonne flex : sans cela, il ne descend pas sous la hauteur de son contenu. */
+    min-height: 0;
+    overflow: clip;
+    transition:
+      opacity 0.16s ease-out,
+      height 0.16s ease-out,
+      padding-block 0.16s ease-out,
+      border-block-width 0.16s ease-out,
+      margin-block-start 0.16s ease-out,
+      display 0.16s allow-discrete;
+  }
+
+  /* Fermé : aucune hauteur, et l'écart de la page (24 px) au-dessus est repris. */
+  .filters-panel[hidden] {
+    height: 0;
+    padding-block: 0;
+    border-block-width: 0;
+    margin-block-start: -24px;
+  }
+
+  @starting-style {
+    .filters-panel:not([hidden]) {
+      height: 0;
+      padding-block: 0;
+      border-block-width: 0;
+      margin-block-start: -24px;
+    }
+  }
+}
+
 .filters-panel__field {
   width: 220px;
   max-width: 100%;
@@ -320,4 +377,118 @@ html.is-scroll-locked {
 
 html.is-scroll-locked--gutter {
   scrollbar-gutter: stable;
+}
+
+/*
+ * ── Mouvement
+ * Transitions sobres et courtes : personne n'attend une animation. Préférence « réduire les
+ * animations » : aucune (en bas de ce fichier).
+ */
+
+/*
+ * Changement d'écran (withViewTransitions, core/navigation/view-transitions.ts) : fondu enchaîné
+ * de 200 ms. Les clics passent à travers le fondu vers la nouvelle page.
+ */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.2s;
+  animation-timing-function: ease-out;
+}
+
+/*
+ * Trait de l'onglet actif (TabInkDirective) : un trait de 1 px de large mis à l'échelle de
+ * l'onglet, déplacé par `transform` seulement. Sans mesure (avant le premier affichage), le trait
+ * de l'onglet lui-même (.tab.is-on) reste visible.
+ */
+.tab-ink {
+  position: relative;
+}
+
+.tab-ink--ready .tab.is-on {
+  border-bottom-color: transparent;
+}
+
+.tab-ink--ready::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 2px;
+  background: #000;
+  transform-origin: 0 0;
+  transform: translate(var(--tab-ink-x), calc(var(--tab-ink-y) - 2px)) scaleX(var(--tab-ink-w));
+  pointer-events: none;
+}
+
+.tab-ink--slide::after {
+  transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/*
+ * Squelettes de chargement : les lignes et cartes gardent leur structure réelle (mêmes classes),
+ * le texte est remplacé par des barres grises de la hauteur d'une ligne. Rien ne se décale quand
+ * le contenu arrive (CLS 0). Le bloc pulse doucement (opacité seule).
+ */
+.skeleton {
+  animation: skeleton-pulse 1.2s ease-in-out infinite alternate;
+  pointer-events: none;
+  user-select: none;
+}
+
+@keyframes skeleton-pulse {
+  to {
+    opacity: 0.55;
+  }
+}
+
+/* Barre grise d'une ligne de texte : l'espace insécable lui donne la hauteur de la ligne. */
+.sk {
+  display: inline-block;
+  width: 8em;
+  max-width: 100%;
+  vertical-align: top;
+  background: linear-gradient(#ebe9e5, #ebe9e5) 0 50% / 100% 0.7em no-repeat;
+}
+
+.sk--xs {
+  width: 3em;
+}
+
+.sk--s {
+  width: 5em;
+}
+
+.sk--l {
+  width: 12em;
+}
+
+.sk--full {
+  width: 100%;
+}
+
+/* Pastille, case, initiale : carré gris plein. */
+.sk--box {
+  background-size: 100% 100%;
+}
+
+/* « Réduire les animations » : aucune animation ni transition, nulle part. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }

@@ -50,6 +50,8 @@ import {
   toggleInDraft,
 } from './extras-choice';
 import { reservationView } from './reservation-view';
+import { FadeInDirective } from '../../shared/motion/fade-in.directive';
+import { DetailSkeletonComponent } from '../../shared/skeleton/detail-skeleton.component';
 
 /** Fenêtre ouverte sur la fiche. */
 type DialogKind = 'confirm' | 'decline' | 'cancel' | 'reset' | 'remove' | 'extras' | 'edit';
@@ -90,11 +92,13 @@ const EMAIL_NOT_SENT = "L'e-mail n'est pas parti : prévenez le client autrement
     PageHeaderComponent,
     ConfirmDialogComponent,
     ReservationFormDialogComponent,
+    FadeInDirective,
+    DetailSkeletonComponent,
   ],
   templateUrl: './reservation-detail-page.component.html',
   styleUrl: './reservation-detail-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'fade page' },
+  host: { class: 'page' },
 })
 export class ReservationDetailPageComponent {
   private readonly api = inject(ReservationsApi);

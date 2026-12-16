@@ -11,6 +11,11 @@
   align-self: flex-start;
 }
 
+/* Permissions : sous les colonnes, sur toute la largeur. */
+.permissions-card {
+  margin-top: 28px;
+}
+
 .permissions {
   padding: 20px 20px 24px;
   display: flex;

@@ -5,7 +5,7 @@
  * - chiffres : ceux de `GET /admin/dashboard`, tels quels (aucun calcul dans le back-office) ;
  * - « À traiter » : « Ouvrir » mène à la fiche ; « Confirmer » ouvre la fiche, fenêtre de
  *   confirmation ouverte, et la demande confirmée quitte la liste au retour ;
- * - arrivées : celle du jour en tête, marquée « Aujourd'hui », lien vers sa fiche ;
+ * - arrivées : celle du jour en tête (bloc de date, sans étiquette), lien vers sa fiche ;
  * - messages non lus : un message envoyé par le formulaire public apparaît, lien vers le message ;
  * - grille de la semaine : 7 cases par hébergement, un clic ouvre Disponibilités à cette nuit ;
  * - blocs masqués sans leur permission (réservations en lecture seule : ni messages, ni grille,
@@ -246,8 +246,10 @@ test("arrivals: today's first, marked, linked to the fiche", async () => {
   const first = page.locator('a.arrival').first();
   await expect(first).toHaveClass(/is-today/);
   const row = page.locator('a.arrival', { hasText: 'Test Arrivee' });
-  await expect(row).toContainText("Aujourd'hui");
+  await expect(row.locator('.arrival__tag')).toHaveCount(0);
+  await expect(row).toContainText("(arrivée aujourd'hui)");
   await expect(row).toContainText('Via Téléphone');
+  await expect(row).not.toContainText('NaN');
   await row.click();
   await expect(page).toHaveURL(new RegExp(`/reservations/${arrival}$`));
 });

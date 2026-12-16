@@ -12,6 +12,6 @@ import { PageHeaderComponent } from '../../shared/page-header/page-header.compon
   templateUrl: './forbidden-page.component.html',
   styleUrl: './forbidden-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'fade page' },
+  host: { class: 'page' },
 })
 export class ForbiddenPageComponent {}

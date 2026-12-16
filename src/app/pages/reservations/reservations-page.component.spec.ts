@@ -100,6 +100,25 @@ describe('ReservationsPageComponent', () => {
     ]);
   });
 
+  it('shows grey rows in place of the list while it loads, then the list', async () => {
+    let answer: (list: ReturnType<typeof testList>) => void = () => undefined;
+    api.list.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const { host, settle } = await render();
+    const skeleton = host.querySelector('.bookings .skeleton');
+    expect(skeleton?.getAttribute('aria-hidden')).toBe('true');
+    expect(skeleton?.querySelectorAll('.row.booking')).toHaveLength(10);
+    expect(host.querySelector('.bookings .sr-only')?.textContent).toBe(
+      'Chargement des réservations…',
+    );
+    expect(host.querySelector('a.booking')).toBeNull();
+    answer(testList([testListItem()]));
+    await settle();
+    expect(host.querySelector('.bookings .skeleton')).toBeNull();
+    expect(host.querySelectorAll('a.booking')).toHaveLength(1);
+    // Trait glissant sous l'onglet actif.
+    expect(host.querySelector('[role="tablist"]')?.classList).toContain('tab-ink');
+  });
+
   it('reads the filters of the address and keeps them there', async () => {
     const { host, router, settle } = await render(
       '/reservations?status=PENDING&accommodation=2&q=diop&page=2',

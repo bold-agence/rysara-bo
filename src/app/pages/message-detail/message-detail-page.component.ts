@@ -35,6 +35,7 @@ import { BadgesService } from '../../core/navigation/badges.service';
 import { ToastService } from '../../core/ui/toast.service';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
+import { DetailSkeletonComponent } from '../../shared/skeleton/detail-skeleton.component';
 
 /** Fenêtre ouverte : aperçu de la réponse, ou suppression. */
 type DialogKind = 'send' | 'remove';
@@ -69,11 +70,11 @@ const ID = /^[1-9]\d{0,9}$/;
  */
 @Component({
   selector: 'ry-message-detail-page',
-  imports: [RouterLink, PageHeaderComponent, ConfirmDialogComponent],
+  imports: [RouterLink, PageHeaderComponent, ConfirmDialogComponent, DetailSkeletonComponent],
   templateUrl: './message-detail-page.component.html',
   styleUrl: './message-detail-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'fade page' },
+  host: { class: 'page' },
 })
 export class MessageDetailPageComponent {
   private readonly api = inject(MessagesApi);

@@ -15,7 +15,7 @@ import { takeLinkToken } from '../../shared/validation/link-token';
   templateUrl: './reset-password-page.component.html',
   styleUrl: './reset-password-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'fade auth-page' },
+  host: { class: 'auth-page' },
 })
 export class ResetPasswordPageComponent {
   private readonly api = inject(AuthApi);

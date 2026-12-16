@@ -53,7 +53,8 @@ export function reservationView(reservation: ReservationDetail, currentYear: num
     checkOut: mediumDate(reservation.checkOut),
     nights: nightsLabel(reservation.nights),
     guests: guestsLabel(reservation),
-    arrivalTime: reservation.arrivalTime ?? 'Non précisée',
+    // Texte libre du client, affiché tel quel (jamais converti en heure).
+    arrivalTime: reservation.arrivalTime?.trim() || 'Non précisée',
     language: language[0]!.toUpperCase() + language.slice(1),
     amount: amountLabel(reservation.amount),
     /** Montant saisi à la main qui diffère des tarifs : « D'après les tarifs : … ». */
@@ -71,7 +72,7 @@ export function reservationView(reservation: ReservationDetail, currentYear: num
     doneText: doneText(reservation),
     resetLabel: isSite ? 'Remettre en « nouvelle »' : 'Remettre en attente',
     conflict: conflicts
-      ? `Attention : il n'y a pas assez de chambres libres pour confirmer (nuits du ${conflictNights(
+      ? `Attention : ${reservation.accommodation.category === 'STUDIO' ? "le studio n'est pas libre" : "il n'y a pas assez de chambres libres"} pour confirmer (nuits du ${conflictNights(
           reservation.availability?.conflicts ?? [],
           currentYear,
         )}).`

@@ -12,6 +12,7 @@ export const MOCK_ACCOMMODATIONS = [
   {
     id: 1,
     slug: 'chambre-jardin',
+    category: 'ROOM' as const,
     nameFr: 'Chambre Jardin',
     nameEn: 'Garden Room',
     isPublished: true,
@@ -22,6 +23,7 @@ export const MOCK_ACCOMMODATIONS = [
   {
     id: 2,
     slug: 'suite-terrasse',
+    category: 'ROOM' as const,
     nameFr: 'Suite Terrasse',
     nameEn: 'Terrace Suite',
     isPublished: true,
@@ -32,6 +34,7 @@ export const MOCK_ACCOMMODATIONS = [
   {
     id: 3,
     slug: 'studio-patio',
+    category: 'STUDIO' as const,
     nameFr: 'Studio Patio',
     nameEn: 'Patio Studio',
     isPublished: true,
@@ -42,6 +45,7 @@ export const MOCK_ACCOMMODATIONS = [
   {
     id: 4,
     slug: 'bungalow-ancien',
+    category: 'ROOM' as const,
     nameFr: 'Bungalow ancien',
     nameEn: 'Old bungalow',
     isPublished: false,
@@ -263,7 +267,7 @@ function detailOf(seed: Seed, index: number) {
       slug: accommodation.slug,
       nameFr: accommodation.nameFr,
       nameEn: accommodation.nameEn,
-      category: 'ROOM',
+      category: accommodation.category,
     },
     checkIn: seed.checkIn,
     checkOut: addDays(seed.checkIn, seed.nights),
@@ -428,6 +432,17 @@ export async function mockReservations(
             maxChildren,
           }),
         ),
+      );
+    }
+    // Liste publique : le back-office n'y lit que la catégorie (chambre ou studio).
+    if (method === 'GET' && path === '/accommodations') {
+      return json(
+        route,
+        200,
+        MOCK_ACCOMMODATIONS.filter(({ isPublished }) => isPublished).map(({ slug, category }) => ({
+          slug,
+          category,
+        })),
       );
     }
     if (method === 'GET' && path === '/extras') {

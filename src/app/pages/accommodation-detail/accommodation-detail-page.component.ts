@@ -53,6 +53,9 @@ import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dial
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { AmenityListComponent } from './amenity-list.component';
 import { PhotoGridComponent } from './photo-grid.component';
+import { FadeInDirective } from '../../shared/motion/fade-in.directive';
+import { TabInkDirective } from '../../shared/motion/tab-ink.directive';
+import { DetailSkeletonComponent } from '../../shared/skeleton/detail-skeleton.component';
 
 /** Libellés des champs de texte, par langue (comme le template). */
 const TEXT_LABELS: Readonly<Record<Lang, Readonly<Record<TextKey, string>>>> = {
@@ -106,11 +109,14 @@ function range(min: number, max: number): number[] {
     ConfirmDialogComponent,
     AmenityListComponent,
     PhotoGridComponent,
+    TabInkDirective,
+    FadeInDirective,
+    DetailSkeletonComponent,
   ],
   templateUrl: './accommodation-detail-page.component.html',
   styleUrl: './accommodation-detail-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'fade page' },
+  host: { class: 'page' },
 })
 export class AccommodationDetailPageComponent implements LeaveGuarded {
   private readonly api = inject(AccommodationsApi);

@@ -38,6 +38,9 @@ import { MessageList, MessageSubject } from '../../core/messages/messages.model'
 import { FilterChipsComponent } from '../../shared/filter-chips/filter-chips.component';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { PagerComponent } from '../../shared/pager/pager.component';
+import { SKELETON_ROWS } from '../../core/ui/skeleton';
+import { FadeInDirective } from '../../shared/motion/fade-in.directive';
+import { TabInkDirective } from '../../shared/motion/tab-ink.directive';
 
 /** Attente après la dernière lettre tapée avant de chercher. */
 const SEARCH_DELAY_MS = 400;
@@ -53,11 +56,18 @@ const SEARCH_DELAY_MS = 400;
  */
 @Component({
   selector: 'ry-messages-page',
-  imports: [RouterLink, PageHeaderComponent, FilterChipsComponent, PagerComponent],
+  imports: [
+    RouterLink,
+    PageHeaderComponent,
+    FilterChipsComponent,
+    PagerComponent,
+    TabInkDirective,
+    FadeInDirective,
+  ],
   templateUrl: './messages-page.component.html',
   styleUrl: './messages-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'fade page' },
+  host: { class: 'page' },
 })
 export class MessagesPageComponent {
   private readonly api = inject(MessagesApi);
@@ -70,6 +80,9 @@ export class MessagesPageComponent {
   });
 
   protected readonly list = signal<MessageList | null>(null);
+  /** Dossier de la liste affichée : à chaque changement, la liste apparaît en fondu. */
+  protected readonly shownFolder = signal<boolean | null>(null);
+  protected readonly skeletonRows = SKELETON_ROWS;
   protected readonly listError = signal<string | null>(null);
   protected readonly loading = signal(false);
 
@@ -147,6 +160,7 @@ export class MessagesPageComponent {
         return;
       }
       this.list.set(list);
+      this.shownFolder.set(filters.archived);
       this.listError.set(null);
       this.listState.remember({
         ids: list.items.map(({ id }) => id),

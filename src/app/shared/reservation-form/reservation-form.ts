@@ -1,4 +1,5 @@
 import { FormControl, FormGroup } from '@angular/forms';
+import { UnitCategory, unitCount, unitNoun } from '../../core/accommodations/units';
 import { BatchDetail, UpdateBatchRequest } from '../../core/availability/availability.model';
 import {
   AccommodationOption,
@@ -27,7 +28,10 @@ export const OTHER_SOURCE_MAX_LENGTH = 100;
 export const ARRIVAL_TIME_MAX_LENGTH = 50;
 export const NOTE_MAX_LENGTH = 2000;
 export const BLOCK_NOTE_MAX_LENGTH = 255;
-/** Chambres d'une réservation ou d'une indisponibilité : 1 à 20 (limite de l'API). */
+/**
+ * Chambres d'une réservation ou d'une indisponibilité : 1 à 20 (limite de l'API, contrôle avant
+ * envoi). La liste proposée, elle, va au stock de l'hébergement (stayLimits).
+ */
 export const MAX_ROOMS = 20;
 /** Plafond d'un montant (limite de l'API, attrape une faute de frappe). */
 export const MAX_AMOUNT = 1_000_000_000;
@@ -455,7 +459,10 @@ export const MAX_GUESTS = 20;
 
 /** Plafonds de la saisie pour l'hébergement choisi. */
 export interface StayLimits {
-  /** Chambres : le stock de l'hébergement (1 pour un studio). */
+  /**
+   * Chambres : le stock de l'hébergement (1 pour un studio) ; sans hébergement choisi, le plus
+   * grand stock des hébergements de l'API.
+   */
   readonly rooms: number;
   /** Personnes : capacité par chambre × chambres demandées. */
   readonly adults: number;
@@ -463,17 +470,17 @@ export interface StayLimits {
 }
 
 /**
- * Plafonds lus dans `GET /admin/accommodations/options` (stock, capacités par chambre). Sans
- * hébergement choisi, ou sans ces champs, les limites générales de l'API.
+ * Plafonds lus dans `GET /admin/accommodations/options` (stock, capacités par chambre).
+ * Chambres : de 1 au stock de l'hébergement choisi ; sans hébergement choisi, de 1 au plus grand
+ * stock des `options` (jamais un nombre écrit en dur ; 1 tant que la liste n'est pas arrivée).
+ * Personnes sans hébergement choisi, ou sans ces champs : les limites générales de l'API.
  */
 export function stayLimits(
   option: Pick<AccommodationOption, 'stock' | 'maxAdults' | 'maxChildren'> | undefined,
   roomCount: number,
+  options: readonly Pick<AccommodationOption, 'stock'>[] = [],
 ): StayLimits {
-  const rooms =
-    option && Number.isInteger(option.stock) && option.stock >= 1
-      ? Math.min(option.stock, MAX_ROOMS)
-      : MAX_ROOMS;
+  const rooms = stockOf(option) ?? Math.max(1, ...options.map((item) => stockOf(item) ?? 1));
   const count = Math.min(Math.max(1, Number.isInteger(roomCount) ? roomCount : 1), rooms);
   const perRoom = (value: number | undefined, min: number) =>
     value !== undefined && Number.isInteger(value) && value >= min ? value * count : MAX_GUESTS;
@@ -484,28 +491,43 @@ export function stayLimits(
   };
 }
 
+/** Stock utilisable d'un hébergement (entier ≥ 1, au plus la limite de l'API), sinon null. */
+function stockOf(option: Pick<AccommodationOption, 'stock'> | undefined): number | null {
+  return option && Number.isInteger(option.stock) && option.stock >= 1
+    ? Math.min(option.stock, MAX_ROOMS)
+    : null;
+}
+
 /** Choix d'une liste : de `min` à `max`, plus la valeur actuelle si elle dépasse (modification). */
 export function numberChoices(min: number, max: number, current: number): number[] {
   const values = Array.from({ length: Math.max(0, max - min + 1) }, (_, index) => min + index);
   return Number.isInteger(current) && current > max ? [...values, current] : values;
 }
 
-/** Valeurs au-dessus des plafonds de l'hébergement (nouvelle saisie). */
+/** Valeurs au-dessus des plafonds de l'hébergement (nouvelle saisie), accordées à sa catégorie. */
 export function limitErrors(
   value: Pick<ReservationFormValue, 'kind' | 'roomCount' | 'adults' | 'children'>,
   limits: StayLimits,
+  category: UnitCategory = null,
 ): Partial<Record<FormField, string>> {
   const errors: Partial<Record<FormField, string>> = {};
   if (value.roomCount > limits.rooms) {
-    errors.roomCount = `Au plus ${limits.rooms} ${limits.rooms > 1 ? 'chambres' : 'chambre'} pour cet hébergement.`;
+    errors.roomCount = `Au plus ${unitCount(limits.rooms, category)} pour cet hébergement.`;
   }
+  // « ces chambres », « cette chambre », « ce studio ».
+  const these =
+    value.roomCount > 1
+      ? `ces ${unitNoun(category, 2)}`
+      : category === 'STUDIO'
+        ? 'ce studio'
+        : 'cette chambre';
   if (value.kind === 'reservation') {
     if (value.adults > limits.adults) {
-      errors.adults = `Au plus ${limits.adults} ${limits.adults > 1 ? 'adultes' : 'adulte'} pour ${value.roomCount > 1 ? 'ces chambres' : 'cette chambre'}.`;
+      errors.adults = `Au plus ${limits.adults} ${limits.adults > 1 ? 'adultes' : 'adulte'} pour ${these}.`;
     }
     if (value.children > limits.children) {
       errors.children = limits.children
-        ? `Au plus ${limits.children} ${limits.children > 1 ? 'enfants' : 'enfant'} pour ${value.roomCount > 1 ? 'ces chambres' : 'cette chambre'}.`
+        ? `Au plus ${limits.children} ${limits.children > 1 ? 'enfants' : 'enfant'} pour ${these}.`
         : "Pas d'enfant dans cet hébergement.";
     }
   }

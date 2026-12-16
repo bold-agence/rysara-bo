@@ -4,7 +4,7 @@
       <a class="lnk" routerLink="/users">Tous les utilisateurs</a>
     </ry-page-header>
 
-    <div class="columns">
+    <div class="columns" ryFadeIn>
       <div class="main-column">
         <section class="card" aria-labelledby="profile-title">
           <h2 class="h2 card__title" id="profile-title">Profil</h2>
@@ -39,72 +39,6 @@
               <dd>{{ createdAt() }}</dd>
             </div>
           </dl>
-        </section>
-
-        <section class="card" aria-labelledby="permissions-title">
-          <h2 class="h2 card__title" id="permissions-title">Permissions</h2>
-          <div class="permissions">
-            @if (person.isSuperadmin) {
-              <p class="permissions__text">Le superadmin a toutes les permissions.</p>
-            } @else if (!catalog()) {
-              <p class="form-error permissions__error" role="alert">
-                Les permissions n'ont pas pu être chargées. {{ catalogError() }}
-              </p>
-              <button
-                type="button"
-                class="btn btn-o permissions__button"
-                [disabled]="catalogPending()"
-                [attr.aria-busy]="catalogPending()"
-                (click)="loadCatalog()"
-              >
-                Réessayer
-              </button>
-            } @else if (canManage()) {
-              <form class="permissions__form" (submit)="$event.preventDefault(); savePermissions()">
-                <ry-permission-picker
-                  idPrefix="user-permission"
-                  legend="Permissions de la personne"
-                  [hideLegend]="true"
-                  [groups]="groups()"
-                  [selected]="selection()"
-                  [actor]="actor()"
-                  [disabled]="saving()"
-                  (changed)="change($event)"
-                />
-                @if (saveError(); as message) {
-                  <p class="form-error permissions__error" role="alert">{{ message }}</p>
-                }
-                <div class="permissions__actions">
-                  <button
-                    type="submit"
-                    class="btn permissions__button"
-                    [disabled]="!dirty() || saving()"
-                    [attr.aria-busy]="saving()"
-                  >
-                    Enregistrer les permissions
-                  </button>
-                  @if (dirty()) {
-                    <button type="button" class="lnk" [disabled]="saving()" (click)="resetDraft()">
-                      Annuler les changements
-                    </button>
-                  }
-                </div>
-              </form>
-            } @else if (ownedGroups().length) {
-              <dl class="owned">
-                @for (group of ownedGroups(); track group.module) {
-                  <div class="owned__group">
-                    <dt class="owned__title">{{ group.title }}</dt>
-                    @for (permission of group.permissions; track permission.code) {
-                      <dd class="owned__item">{{ permission.label }}</dd>
-                    }
-                  </div>
-                }
-              </dl>
-            } @else {
-              <p class="permissions__text">Aucune permission.</p>
-            }
-          </div>
         </section>
       </div>
 
@@ -203,6 +137,73 @@
         }
       </section>
     </div>
+
+    <!-- Pleine largeur sous les deux colonnes : la même grille que « Inviter une personne ». -->
+    <section class="card permissions-card" aria-labelledby="permissions-title" ryFadeIn>
+      <h2 class="h2 card__title" id="permissions-title">Permissions</h2>
+      <div class="permissions">
+        @if (person.isSuperadmin) {
+          <p class="permissions__text">Le superadmin a toutes les permissions.</p>
+        } @else if (!catalog()) {
+          <p class="form-error permissions__error" role="alert">
+            Les permissions n'ont pas pu être chargées. {{ catalogError() }}
+          </p>
+          <button
+            type="button"
+            class="btn btn-o permissions__button"
+            [disabled]="catalogPending()"
+            [attr.aria-busy]="catalogPending()"
+            (click)="loadCatalog()"
+          >
+            Réessayer
+          </button>
+        } @else if (canManage()) {
+          <form class="permissions__form" (submit)="$event.preventDefault(); savePermissions()">
+            <ry-permission-picker
+              idPrefix="user-permission"
+              legend="Permissions de la personne"
+              [hideLegend]="true"
+              [groups]="groups()"
+              [selected]="selection()"
+              [actor]="actor()"
+              [disabled]="saving()"
+              (changed)="change($event)"
+            />
+            @if (saveError(); as message) {
+              <p class="form-error permissions__error" role="alert">{{ message }}</p>
+            }
+            <div class="permissions__actions">
+              <button
+                type="submit"
+                class="btn permissions__button"
+                [disabled]="!dirty() || saving()"
+                [attr.aria-busy]="saving()"
+              >
+                Enregistrer les permissions
+              </button>
+              @if (dirty()) {
+                <button type="button" class="lnk" [disabled]="saving()" (click)="resetDraft()">
+                  Annuler les changements
+                </button>
+              }
+            </div>
+          </form>
+        } @else if (ownedGroups().length) {
+          <dl class="owned">
+            @for (group of ownedGroups(); track group.module) {
+              <div class="owned__group">
+                <dt class="owned__title">{{ group.title }}</dt>
+                @for (permission of group.permissions; track permission.code) {
+                  <dd class="owned__item">{{ permission.label }}</dd>
+                }
+              </div>
+            }
+          </dl>
+        } @else {
+          <p class="permissions__text">Aucune permission.</p>
+        }
+      </div>
+    </section>
 
     @if (dialog() === 'disable') {
       <ry-confirm-dialog
@@ -306,4 +307,6 @@
       <button type="button" class="btn btn-o detail__retry" (click)="load(id())">Réessayer</button>
     }
   }
+} @else {
+  <ry-detail-skeleton label="Chargement de la fiche…" />
 }

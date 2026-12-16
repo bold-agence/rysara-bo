@@ -190,9 +190,38 @@ describe('ReservationLookupsService', () => {
     const first = lookups.accommodations();
     const second = lookups.accommodations();
     http.expectOne('/admin/accommodations/options').flush([]);
+    http.expectOne('/accommodations').flush([]);
     expect(await first).toEqual([]);
     expect(await second).toEqual([]);
     expect(await lookups.accommodations()).toEqual([]);
+  });
+
+  it('adds the category of each accommodation, read in the public list', async () => {
+    const option = (slug: string, stock: number) => ({
+      id: stock,
+      slug,
+      nameFr: slug,
+      isPublished: true,
+      stock,
+      maxAdults: 2,
+      maxChildren: 0,
+    });
+    const pending = lookups.accommodations();
+    http
+      .expectOne('/admin/accommodations/options')
+      .flush([option('studio-imran', 1), option('chambre-standard', 4), option('masque', 1)]);
+    http
+      .expectOne('/accommodations')
+      .flush([{ slug: 'studio-imran', category: 'STUDIO', name: { fr: 'Studio', en: 'Studio' } }]);
+    // Masqué et d'une seule unité : catégorie inconnue ; stock > 1 : des chambres.
+    expect((await pending).map(({ category }) => category)).toEqual(['STUDIO', 'ROOM', null]);
+  });
+
+  it('still gives the accommodations when the public list fails', async () => {
+    const pending = lookups.accommodations();
+    http.expectOne('/admin/accommodations/options').flush([]);
+    http.expectOne('/accommodations').flush(null, { status: 500, statusText: 'Error' });
+    expect(await pending).toEqual([]);
   });
 
   it('asks again after a failure', async () => {

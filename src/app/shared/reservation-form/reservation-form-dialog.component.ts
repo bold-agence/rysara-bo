@@ -1,4 +1,5 @@
 import {
+  AnimationCallbackEvent,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
@@ -11,6 +12,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
+import { UnitCategory, agree, unitNoun, unitsLabel } from '../../core/accommodations/units';
 import { AvailabilityApi } from '../../core/availability/availability-api';
 import { BatchDetail } from '../../core/availability/availability.model';
 import { ApiError, toApiError } from '../../core/http/api-error';
@@ -54,6 +56,7 @@ import {
   todayInDakar,
   updateRequest,
 } from './reservation-form';
+import { waitForDialogExit } from '../confirm-dialog/dialog-exit';
 
 /** Ce que la fenêtre a enregistré. */
 export type FormResult =
@@ -99,7 +102,8 @@ function quoteKey(value: ReservationFormValue): string {
  * réservation », « Modifier l'indisponibilité » :
  * - hébergements de `GET /admin/accommodations/options` : à la saisie, seulement ceux en ligne ;
  *   à la modification, aussi l'hébergement actuel s'il est hors ligne ; chambres de 1 au stock de
- *   l'hébergement, adultes et enfants jusqu'à sa capacité (par chambre × chambres) ;
+ *   l'hébergement (avant le choix : au plus grand stock de la liste), adultes et enfants jusqu'à
+ *   sa capacité (par chambre × chambres) ;
  * - montant : le champ montre le devis de l'API, redemandé 400 ms après un changement
  *   d'hébergement, de dates, de chambres ou de personnes. Laissé tel quel, aucun montant n'est
  *   envoyé (l'API le fixe à l'enregistrement) ; tapé à la main, ce montant est envoyé ; vidé, le
@@ -117,8 +121,14 @@ function quoteKey(value: ReservationFormValue): string {
   templateUrl: './reservation-form-dialog.component.html',
   styleUrl: './reservation-form-dialog.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Retirée par le parent : le fondu de fermeture de la fenêtre va à son terme.
+  host: { '(animate.leave)': 'leave($event)' },
 })
 export class ReservationFormDialogComponent implements OnInit {
+  protected leave(event: AnimationCallbackEvent): void {
+    waitForDialogExit(event);
+  }
+
   private readonly api = inject(ReservationsApi);
   private readonly availability = inject(AvailabilityApi);
   private readonly lookups = inject(ReservationLookupsService);
@@ -239,9 +249,40 @@ export class ReservationFormDialogComponent implements OnInit {
     }
     return options.find(({ id }) => id === this.controls.accommodationId.value);
   });
+  /**
+   * Chambre ou studio, pour les libellés du nombre (« Chambres », « Studios concernés ») : celle
+   * de l'hébergement choisi, sinon celle de la réservation modifiée ; plusieurs hébergements d'une
+   * indisponibilité : studios s'ils le sont tous ; rien de choisi : chambres.
+   */
+  protected readonly unitCategory = computed((): UnitCategory => {
+    const options = this.accommodations() ?? [];
+    const batch = this.batch();
+    if (batch && batch.accommodations.length > 1) {
+      const ids = batch.accommodations.map(({ id }) => id);
+      const chosen = options.filter(({ id }) => ids.includes(id));
+      return chosen.length && chosen.every(({ category }) => category === 'STUDIO')
+        ? 'STUDIO'
+        : 'ROOM';
+    }
+    const selected = this.selected();
+    const reservation = this.reservation();
+    if (selected?.category) {
+      return selected.category;
+    }
+    return selected && reservation?.accommodation.id === selected.id
+      ? reservation.accommodation.category
+      : null;
+  });
+  /** « Chambres », « Studios ». */
+  protected readonly roomsLabel = computed(() => unitsLabel(this.unitCategory()));
+  /** « Nombre de chambres concernées », « Nombre de studios concernés ». */
+  protected readonly blockRoomsLabel = computed(() => {
+    const category = this.unitCategory();
+    return `Nombre de ${unitNoun(category, 2)} ${agree('concerned', category, 2)}`;
+  });
   protected readonly limits = computed(() => {
     this.value();
-    return stayLimits(this.selected(), this.controls.roomCount.value);
+    return stayLimits(this.selected(), this.controls.roomCount.value, this.accommodations() ?? []);
   });
   protected readonly roomChoices = computed(() =>
     numberChoices(1, this.limits().rooms, this.controls.roomCount.value),
@@ -331,10 +372,15 @@ export class ReservationFormDialogComponent implements OnInit {
 
   /** Hébergement ou chambres changés : chambres et personnes ramenées aux plafonds. */
   private clampToLimits(): void {
-    if (this.isEdit() || this.batchStarted()) {
+    // Plafonds connus seulement avec la liste des hébergements (rappelé à son arrivée).
+    if (this.isEdit() || this.batchStarted() || this.accommodations() === null) {
       return;
     }
-    const limits = stayLimits(this.selected(), this.controls.roomCount.value);
+    const limits = stayLimits(
+      this.selected(),
+      this.controls.roomCount.value,
+      this.accommodations() ?? [],
+    );
     const { roomCount, adults, children } = this.controls;
     if (roomCount.value > limits.rooms) {
       roomCount.setValue(limits.rooms);
@@ -399,7 +445,7 @@ export class ReservationFormDialogComponent implements OnInit {
     const isNew = !this.isEdit() && !batch;
     const errors = {
       ...formErrors(value),
-      ...(isNew ? limitErrors(value, this.limits()) : {}),
+      ...(isNew ? limitErrors(value, this.limits(), this.unitCategory()) : {}),
       ...(batch ? batchErrors(batch, value, this.today) : {}),
     };
     this.fieldErrors.set(errors);

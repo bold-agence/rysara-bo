@@ -107,7 +107,7 @@ describe('AvailabilityPageComponent', () => {
     });
     const number = host.querySelector<HTMLButtonElement>('.bk-nb');
     expect(number?.getAttribute('aria-label')).toBe(
-      'Chambre Jardin · nuit du ven. 11 déc. 2026 · 4 à vendre sur 4 · cliquer : une chambre vendue',
+      'Chambre Jardin · nuit du ven. 11 déc. 2026 · 4 à vendre sur 4 · cliquer : 1 chambre vendue ailleurs',
     );
     number?.click();
     await settle();

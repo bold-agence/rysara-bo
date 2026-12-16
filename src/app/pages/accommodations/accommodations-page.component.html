@@ -86,7 +86,7 @@
     }
   </section>
 } @else if (!loadError()) {
-  <section class="rooms" aria-label="Liste des hébergements" aria-busy="true">
+  <section class="rooms skeleton" aria-label="Liste des hébergements" aria-busy="true">
     @for (placeholder of [1, 2, 3, 4]; track placeholder) {
       <div class="card room room--placeholder" aria-hidden="true"></div>
     }

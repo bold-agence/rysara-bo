@@ -10,7 +10,7 @@
     <button type="button" class="btn btn-o btn-sm" (click)="load()">Réessayer</button>
   </div>
 } @else if (form(); as form) {
-  <div role="tablist" aria-label="Parties des paramètres" class="tabs-scroll view-tabs">
+  <div role="tablist" aria-label="Parties des paramètres" class="tabs-scroll view-tabs" ryTabInk>
     <button
       type="button"
       role="tab"
@@ -47,6 +47,7 @@
     id="settings-panel"
     role="tabpanel"
     class="panel"
+    [ryFadeIn]="view()"
     [attr.aria-labelledby]="view() === 'email' ? 'settings-tab-email' : 'settings-tab-hotel'"
   >
     @if (view() === 'hotel') {
@@ -137,7 +138,7 @@
       </div>
     } @else {
       <section class="card letter" aria-label="E-mail de confirmation d'une réservation">
-        <div role="tablist" aria-label="Langue de l'e-mail" class="lang-tabs">
+        <div role="tablist" aria-label="Langue de l'e-mail" class="lang-tabs" ryTabInk>
           <button
             type="button"
             role="tab"
@@ -174,6 +175,7 @@
           id="settings-lang-panel"
           role="tabpanel"
           class="letter__body"
+          [ryFadeIn]="lang()"
           [attr.aria-labelledby]="lang() === 'Fr' ? 'settings-lang-fr' : 'settings-lang-en'"
         >
           <div class="letter__edit" [attr.lang]="lang() === 'En' ? 'en' : null">
@@ -367,5 +369,5 @@
     </ry-confirm-dialog>
   }
 } @else {
-  <p class="muted" aria-live="polite">Chargement des paramètres…</p>
+  <ry-detail-skeleton label="Chargement des paramètres…" [header]="false" />
 }

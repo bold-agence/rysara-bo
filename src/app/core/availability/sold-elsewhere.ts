@@ -1,3 +1,4 @@
+import { agree, oneUnit, unitCount, unitNoun } from '../accommodations/units';
 import { ApiError } from '../http/api-error';
 import { conflictNights } from '../reservations/reservation-labels';
 import {
@@ -7,7 +8,7 @@ import {
   nightCountLabel,
   nightsBetween,
 } from './availability-dates';
-import { GridAccommodation, SoldElsewhereRow } from './availability.model';
+import { AccommodationCategory, GridAccommodation, SoldElsewhereRow } from './availability.model';
 
 /**
  * « Chambres prises par type » (comme le template) : pour chaque hébergement et SA période, le
@@ -18,6 +19,8 @@ import { GridAccommodation, SoldElsewhereRow } from './availability.model';
 export interface TakenRow {
   readonly id: number;
   readonly name: string;
+  /** Chambre ou studio : accord des libellés (« 1 studio pris »). */
+  readonly category: AccommodationCategory;
   readonly stock: number;
   readonly from: string;
   readonly to: string;
@@ -60,6 +63,7 @@ export function takenRow(
   return {
     id: accommodation.id,
     name: accommodation.nameFr,
+    category: accommodation.category,
     stock,
     from,
     to,
@@ -106,14 +110,19 @@ export function rowState(row: TakenRow): string {
   return row.taken === 0 ? `Aucune prise · ${free}` : free;
 }
 
-/** « 2 réservées ici, déjà comptées » */
+/** « 2 réservées ici, déjà comptées » ; studio : « 1 réservé ici, déjà compté » */
 export function rowNote(row: TakenRow): string | null {
   if (!row.minimum) {
     return null;
   }
-  return row.minimum > 1
-    ? `${row.minimum} réservées ici, déjà comptées`
-    : '1 réservée ici, déjà comptée';
+  const counted = row.category === 'STUDIO' ? 'compté' : 'comptée';
+  return `${row.minimum} ${agree('booked', row.category, row.minimum)} ici, déjà ${counted}${row.minimum > 1 ? 's' : ''}`;
+}
+
+/** Boutons −/+ : « Une chambre prise de plus : Chambre Jardin », « Un studio pris de moins : … ». */
+export function stepLabel(row: Pick<TakenRow, 'name' | 'category'>, delta: 1 | -1): string {
+  const unit = oneUnit(row.category, 'taken');
+  return `${unit.charAt(0).toUpperCase()}${unit.slice(1)} de ${delta > 0 ? 'plus' : 'moins'} : ${row.name}`;
 }
 
 /** Erreur de dates avant l'envoi (lignes changées seulement), sinon null. */
@@ -153,7 +162,10 @@ export function requestRows(rows: readonly TakenRow[]): SoldElsewhereRow[] {
     .map(({ id, from, to, taken }) => ({ accommodationId: id, from, to, taken }));
 }
 
-/** Message de confirmation : « Chambre Standard : 2 prises, 3 nuits · Suite : complet, 1 nuit ». */
+/**
+ * Message de confirmation : « Chambre Standard : 2 chambres prises, 3 nuits · Suite : complet,
+ * 1 nuit » ; studio : « Studio Imran : complet, 2 nuits » ou « aucun studio pris ».
+ */
 export function savedMessage(rows: readonly TakenRow[]): string {
   const changed = rows.filter(isChanged);
   if (!changed.length) {
@@ -162,7 +174,11 @@ export function savedMessage(rows: readonly TakenRow[]): string {
   return changed
     .map((row) => {
       const state =
-        row.taken >= row.stock ? 'complet' : `${row.taken} ${row.taken > 1 ? 'prises' : 'prise'}`;
+        row.taken >= row.stock
+          ? 'complet'
+          : row.taken
+            ? unitCount(row.taken, row.category, 'taken')
+            : `${row.category === 'STUDIO' ? 'aucun' : 'aucune'} ${unitNoun(row.category)} ${agree('taken', row.category)}`;
       return `${row.name} : ${state}, ${nightCountLabel(nightsBetween(row.from, row.to))}`;
     })
     .join(' · ');

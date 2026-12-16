@@ -1,4 +1,12 @@
 import {
+  UnitCategory,
+  agree,
+  oneUnit,
+  theUnit,
+  unitCount,
+  unitNoun,
+} from '../accommodations/units';
+import {
   arrowRange,
   dayParts,
   isWeekend,
@@ -110,10 +118,10 @@ function takenOf(cell: NightCell): number {
   return cell.booked + cell.soldElsewhere;
 }
 
-function pillOf(cell: NightCell, at: string): GridCell['pill'] {
+function pillOf(cell: NightCell, at: string, category: UnitCategory): GridCell['pill'] {
   const taken = takenOf(cell);
   const parts = [
-    taken ? plural(taken, 'chambre réservée', 'chambres réservées') : '',
+    taken ? unitCount(taken, category, 'booked') : '',
     cell.pending ? `${cell.pending} en attente` : '',
     cell.maintenance ? plural(cell.maintenance, 'indisponible', 'indisponibles') : '',
   ].filter(Boolean);
@@ -158,11 +166,11 @@ export function gridRows(
         statusTitle: `${at} · ${state}${editable ? ` : ${hint}` : ''}`,
         canToggle: editable,
         free: cell.freeRooms,
-        freeTitle: `${at} · ${cell.freeRooms} à vendre sur ${accommodation.stock}${canSell ? ' · cliquer : une chambre vendue' : ''}`,
+        freeTitle: `${at} · ${cell.freeRooms} à vendre sur ${accommodation.stock}${canSell ? ` · cliquer : ${unitCount(1, accommodation.category, 'sold')} ailleurs` : ''}`,
         canSell,
         canUndo: editable && cell.soldElsewhere > 0,
-        undoTitle: `Remettre une chambre en vente · ${at}`,
-        pill: pillOf(cell, at),
+        undoTitle: `Remettre ${oneUnit(accommodation.category)} en vente · ${at}`,
+        pill: pillOf(cell, at, accommodation.category),
         price,
       };
     });
@@ -237,15 +245,20 @@ export type EntryAction =
   | { readonly kind: 'batch'; readonly batchId: string };
 
 interface EntryContext {
-  readonly accommodation: Pick<GridAccommodation, 'id' | 'stock'>;
+  readonly accommodation: Pick<GridAccommodation, 'id' | 'stock' | 'category'>;
   readonly today: string;
   readonly rights: Pick<AvailabilityRights, 'edit'>;
   readonly sourceLabel: LabelOf;
   readonly reasonLabel: LabelOf;
 }
 
-function roomsSuffix(quantity: number | null, stock: number): string {
-  return stock > 1 && quantity ? ` · ${plural(quantity, 'chambre', 'chambres')}` : '';
+function roomsSuffix(
+  quantity: number | null,
+  accommodation: Pick<GridAccommodation, 'stock' | 'category'>,
+): string {
+  return accommodation.stock > 1 && quantity
+    ? ` · ${unitCount(quantity, accommodation.category)}`
+    : '';
 }
 
 /** Action d'une indisponibilité : seulement avec availability.edit, et pas sur un lot terminé. */
@@ -272,13 +285,13 @@ export function nightItem(entry: CellEntry, context: EntryContext): EntryItem {
       key: entry.reference,
       swatch: confirmed ? 'site' : 'wait',
       label: `${entry.guestName}${confirmed ? '' : ' · en attente'}`,
-      sub: `${entry.reference}${roomsSuffix(entry.rooms, context.accommodation.stock)} · ${arrowRange(entry.checkIn, entry.checkOut)}`,
+      sub: `${entry.reference}${roomsSuffix(entry.rooms, context.accommodation)} · ${arrowRange(entry.checkIn, entry.checkOut)}`,
       open: { kind: 'reservation', reference: entry.reference },
     };
   }
   const key = `${entry.batchId}|${context.accommodation.id}`;
   const range = arrowRange(entry.from, entry.to);
-  const suffix = roomsSuffix(entry.quantity, context.accommodation.stock);
+  const suffix = roomsSuffix(entry.quantity, context.accommodation);
   const open = blockAction(entry, context);
   switch (entry.type) {
     case 'SOLD_ELSEWHERE':
@@ -330,23 +343,30 @@ export function nightDetail(
   rights: AvailabilityRights,
 ): NightDetail {
   const stock = accommodation.stock;
+  const category = accommodation.category;
   const isPast = cell.night < grid.today;
   const taken = Math.min(takenOf(cell), stock);
   const blocked = cell.closed ? stock - taken : Math.min(cell.maintenance, stock - taken);
   const free = cell.freeRooms;
   const parts = [
-    taken ? plural(taken, 'réservée', 'réservées') : '',
+    taken ? `${taken} ${agree('booked', category, taken)}` : '',
     blocked ? plural(blocked, 'indisponible', 'indisponibles') : '',
   ]
     .filter(Boolean)
     .join(', ');
   let summary: string;
   if (free) {
-    summary = `${plural(free, 'chambre libre', 'chambres libres')} sur ${stock}${parts ? ` · ${parts}` : ''}`;
+    summary = `${unitCount(free, category, 'free')} sur ${stock}${parts ? ` · ${parts}` : ''}`;
   } else if (!taken) {
-    summary = stock > 1 ? `Indisponible : les ${stock} chambres sont bloquées` : 'Indisponible';
+    summary =
+      stock > 1
+        ? `Indisponible : les ${unitCount(stock, category)} sont ${agree('blocked', category, stock)}`
+        : 'Indisponible';
   } else if (!blocked) {
-    summary = stock > 1 ? `Complet : les ${stock} chambres sont prises` : 'Complet';
+    summary =
+      stock > 1
+        ? `Complet : les ${unitCount(stock, category)} sont ${agree('taken', category, stock)}`
+        : 'Complet';
   } else {
     summary = `Complet : ${parts}`;
   }
@@ -363,7 +383,7 @@ export function nightDetail(
     emptyText =
       !rights.seeReservations && cell.booked + cell.pending > 0
         ? "Les réservations ne s'affichent qu'avec une permission sur les réservations."
-        : 'Aucune réservation cette nuit : toutes les chambres sont libres.';
+        : `Aucune réservation cette nuit : ${allFree(accommodation)}.`;
   }
   const full = free === 0 || isPast;
   return {
@@ -377,10 +397,10 @@ export function nightDetail(
     ),
     summary,
     waitNote: cell.pending
-      ? `${cell.pending} ${cell.pending > 1 ? 'demandes en attente ne bloquent' : 'demande en attente ne bloque'} pas encore de chambre.`
+      ? `${cell.pending} ${cell.pending > 1 ? 'demandes en attente ne bloquent' : 'demande en attente ne bloque'} pas encore de ${unitNoun(category)}.`
       : null,
     overbookedNote: cell.overbooked
-      ? 'Plus de chambres prises que le stock : vérifiez les réservations de cette nuit.'
+      ? `Plus de ${unitNoun(category, 2)} ${agree('taken', category, 2)} que le stock : vérifiez les réservations de cette nuit.`
       : null,
     items,
     emptyText,
@@ -389,6 +409,15 @@ export function nightDetail(
     canBlock: rights.edit,
     canCreate: rights.createReservation,
   };
+}
+
+/** « toutes les chambres sont libres », « la chambre est libre », « le studio est libre ». */
+function allFree(accommodation: Pick<GridAccommodation, 'stock' | 'category'>): string {
+  const { stock, category } = accommodation;
+  if (stock > 1) {
+    return `toutes les ${unitNoun(category, stock)} sont ${agree('free', category, stock)}`;
+  }
+  return `${theUnit(category)} est ${agree('free', category)}`;
 }
 
 /** Libellé d'une option de l'API (`sources`, `reasons`) ; code inconnu ou null : « ». */
@@ -464,7 +493,7 @@ function monthItem(
         ...shared,
         from: entry.from,
         source: channelLabel(entry, context.sourceLabel),
-        who: quantity > 1 ? `${quantity} chambres prises` : '1 chambre prise',
+        who: unitCount(quantity, accommodation.category, 'taken'),
         period,
       };
     }

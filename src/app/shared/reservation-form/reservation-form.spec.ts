@@ -238,11 +238,23 @@ describe('reservation form', () => {
       expect(stayLimits(room, 3)).toEqual({ rooms: 4, adults: 6, children: 3 });
       // Plus de chambres que le stock : capacité de ce que l'hébergement peut donner.
       expect(stayLimits(studio, 3)).toEqual({ rooms: 1, adults: 2, children: 0 });
-      expect(stayLimits(undefined, 2)).toEqual({
-        rooms: MAX_ROOMS,
+      expect(stayLimits(undefined, 2, [room, studio])).toEqual({
+        rooms: 4,
         adults: MAX_GUESTS,
         children: MAX_GUESTS,
       });
+    });
+
+    it('offers, before any choice, 1 to the largest stock of the API list', () => {
+      expect(stayLimits(undefined, 1, [studio, room]).rooms).toBe(4);
+      expect(stayLimits(undefined, 1, [studio, { stock: 6 }]).rooms).toBe(6);
+      // Stock illisible ignoré ; jamais au-delà de la limite de l'API.
+      expect(stayLimits(undefined, 1, [studio, { stock: 2.5 }, { stock: 0 }]).rooms).toBe(1);
+      expect(stayLimits(undefined, 1, [{ stock: 99 }]).rooms).toBe(MAX_ROOMS);
+      // Liste pas encore arrivée : 1 seulement, aucun nombre écrit en dur.
+      expect(stayLimits(undefined, 1).rooms).toBe(1);
+      // Hébergement choisi : son stock, pas le plus grand.
+      expect(stayLimits(studio, 1, [studio, room]).rooms).toBe(1);
     });
 
     it('builds the choices, with the current value of an older reservation', () => {

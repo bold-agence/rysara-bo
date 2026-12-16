@@ -37,6 +37,8 @@ import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dial
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { PasswordFieldComponent } from '../../shared/password-field/password-field.component';
 import { PermissionPickerComponent } from '../../shared/permission-picker/permission-picker.component';
+import { FadeInDirective } from '../../shared/motion/fade-in.directive';
+import { DetailSkeletonComponent } from '../../shared/skeleton/detail-skeleton.component';
 
 /** Action confirmée dans une fenêtre. */
 type DialogKind = 'disable' | 'enable' | 'delete' | 'transfer';
@@ -72,11 +74,13 @@ const RETRYABLE = new Set<ApiError['code']>([
     PermissionPickerComponent,
     ConfirmDialogComponent,
     PasswordFieldComponent,
+    FadeInDirective,
+    DetailSkeletonComponent,
   ],
   templateUrl: './user-detail-page.component.html',
   styleUrl: './user-detail-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'fade page' },
+  host: { class: 'page' },
 })
 export class UserDetailPageComponent {
   private readonly api = inject(UsersApi);

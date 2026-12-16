@@ -10,7 +10,7 @@
   </button>
 </ry-page-header>
 
-<div role="tablist" aria-label="Vues de l'écran Services" class="tabs-scroll view-tabs">
+<div role="tablist" aria-label="Vues de l'écran Services" class="tabs-scroll view-tabs" ryTabInk>
   <button
     type="button"
     role="tab"
@@ -41,6 +41,7 @@
   id="extras-panel"
   role="tabpanel"
   class="panel"
+  [ryFadeIn]="items() ? view() : null"
   [attr.aria-labelledby]="view() === 'preview' ? 'extras-tab-preview' : 'extras-tab-list'"
 >
   @if (loadError(); as message) {
@@ -49,8 +50,23 @@
       <button type="button" class="btn btn-o btn-sm" (click)="load()">Réessayer</button>
     </div>
   } @else if (!items()) {
-    <section class="card extras" aria-label="Services proposés" aria-busy="true">
-      <p class="extras__empty">Chargement des services…</p>
+    <p class="sr-only" aria-live="polite">Chargement des services…</p>
+    <section class="card extras skeleton" aria-hidden="true">
+      @for (line of skeletonRows; track line) {
+        <div class="row extra">
+          <span class="extra__order">
+            <span class="extra__arrow extra__arrow--skeleton"></span>
+            <span class="extra__arrow extra__arrow--skeleton"></span>
+          </span>
+          <span class="extra__names">
+            <span class="extra__fr"><span class="sk sk--l">&nbsp;</span></span>
+            <span class="extra__en"><span class="sk sk--full">&nbsp;</span></span>
+          </span>
+          <span class="extra__price"><span class="sk">&nbsp;</span></span>
+          <span class="extra__online"><span class="sk sk--s">&nbsp;</span></span>
+          <span class="extra__actions"><span class="sk">&nbsp;</span></span>
+        </div>
+      }
     </section>
   } @else if (view() === 'preview') {
     <ry-extras-preview [extras]="items() ?? []" />

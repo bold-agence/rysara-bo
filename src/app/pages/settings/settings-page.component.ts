@@ -44,6 +44,9 @@ import {
   viewOf,
   viewToParams,
 } from './settings-form';
+import { FadeInDirective } from '../../shared/motion/fade-in.directive';
+import { TabInkDirective } from '../../shared/motion/tab-ink.directive';
+import { DetailSkeletonComponent } from '../../shared/skeleton/detail-skeleton.component';
 
 /** Champ de l'e-mail où une variable est insérée : le dernier qui a eu le focus. */
 type InsertTarget = 'subject' | 'letter';
@@ -60,11 +63,17 @@ type InsertTarget = 'subject' | 'letter';
  */
 @Component({
   selector: 'ry-settings-page',
-  imports: [PageHeaderComponent, ConfirmDialogComponent],
+  imports: [
+    PageHeaderComponent,
+    ConfirmDialogComponent,
+    TabInkDirective,
+    FadeInDirective,
+    DetailSkeletonComponent,
+  ],
   templateUrl: './settings-page.component.html',
   styleUrl: './settings-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'fade page' },
+  host: { class: 'page' },
 })
 export class SettingsPageComponent implements LeaveGuarded {
   private readonly api = inject(SettingsApi);

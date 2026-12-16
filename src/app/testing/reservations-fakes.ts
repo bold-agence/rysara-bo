@@ -3,6 +3,7 @@ import {
   AccommodationOption,
   MailPreview,
   PublicExtra,
+  PublishedAccommodation,
   ReservationDetail,
   ReservationList,
   ReservationListItem,
@@ -37,6 +38,12 @@ export const TEST_ACCOMMODATIONS: AccommodationOption[] = [
     maxAdults: 2,
     maxChildren: 2,
   },
+];
+
+/** Liste publique de test (`GET /accommodations`) : les hébergements en ligne et leur catégorie. */
+export const TEST_PUBLISHED: PublishedAccommodation[] = [
+  { slug: 'chambre-jardin', category: 'ROOM' },
+  { slug: 'suite-terrasse', category: 'ROOM' },
 ];
 
 /** Services en ligne de test (même forme que `GET /extras`). */
@@ -166,6 +173,9 @@ export function fakeReservationsApi() {
     accommodationOptions: vi
       .fn<ReservationsApi['accommodationOptions']>()
       .mockResolvedValue(TEST_ACCOMMODATIONS),
+    publishedAccommodations: vi
+      .fn<ReservationsApi['publishedAccommodations']>()
+      .mockResolvedValue(TEST_PUBLISHED),
     publicExtras: vi.fn<ReservationsApi['publicExtras']>().mockResolvedValue(TEST_EXTRAS),
     quote: vi.fn<ReservationsApi['quote']>(),
     blockMaintenance: vi.fn<ReservationsApi['blockMaintenance']>().mockResolvedValue(undefined),

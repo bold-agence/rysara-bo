@@ -1,6 +1,6 @@
 <ry-page-header label="Accès au back-office" heading="Utilisateurs" />
 
-<div role="tablist" aria-label="Parties de l'écran" class="tabs-scroll view-tabs">
+<div role="tablist" aria-label="Parties de l'écran" class="tabs-scroll view-tabs" ryTabInk>
   <button
     type="button"
     role="tab"
@@ -34,6 +34,7 @@
   <div
     id="users-panel"
     role="tabpanel"
+    [ryFadeIn]="view()"
     [attr.aria-labelledby]="view() === 'team' ? 'users-tab-team' : 'users-tab-invite'"
   >
     @if (view() === 'team') {
@@ -109,4 +110,19 @@
       />
     }
   </div>
+} @else {
+  <p class="sr-only" aria-live="polite">Chargement de l'équipe…</p>
+  <section class="card team skeleton" aria-hidden="true">
+    @for (line of skeletonRows; track line) {
+      <div class="row user">
+        <span class="user__initial user__initial--skeleton"></span>
+        <span class="user__who">
+          <span class="user__name"><span class="sk">&nbsp;</span></span>
+          <span class="user__email"><span class="sk sk--l">&nbsp;</span></span>
+          <span class="user__small"><span class="sk sk--l">&nbsp;</span></span>
+        </span>
+        <span class="user__status"><span class="sk sk--s">&nbsp;</span></span>
+      </div>
+    }
+  </section>
 }

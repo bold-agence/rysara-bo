@@ -19,6 +19,9 @@ import { UserSummary } from '../../core/users/users.model';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { PagerComponent } from '../../shared/pager/pager.component';
 import { InvitePanelComponent } from './invite-panel.component';
+import { SKELETON_ROWS } from '../../core/ui/skeleton';
+import { FadeInDirective } from '../../shared/motion/fade-in.directive';
+import { TabInkDirective } from '../../shared/motion/tab-ink.directive';
 
 /** Ligne de la liste. */
 interface UserRow {
@@ -60,11 +63,18 @@ export function usersViewFromParams(params: Params): { view: UsersView; page: nu
  */
 @Component({
   selector: 'ry-users-page',
-  imports: [RouterLink, PageHeaderComponent, PagerComponent, InvitePanelComponent],
+  imports: [
+    RouterLink,
+    PageHeaderComponent,
+    PagerComponent,
+    InvitePanelComponent,
+    TabInkDirective,
+    FadeInDirective,
+  ],
   templateUrl: './users-page.component.html',
   styleUrl: './users-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'fade page' },
+  host: { class: 'page' },
 })
 export class UsersPageComponent {
   private readonly api = inject(UsersApi);
@@ -79,6 +89,7 @@ export class UsersPageComponent {
   protected readonly pagerUnit = ['personne', 'personnes'] as const;
 
   protected readonly ready = signal(false);
+  protected readonly skeletonRows = SKELETON_ROWS;
   protected readonly users = signal<readonly UserSummary[]>([]);
   protected readonly listError = signal<string | null>(null);
   protected readonly listPending = signal(false);
