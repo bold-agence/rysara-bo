@@ -1,3 +1,11 @@
+/** Lignes par page des listes (Réservations, Messages, Utilisateurs, Services). */
+export const LIST_PAGE_SIZE = 10;
+
+/** Page d'un paramètre d'adresse (`?page=2`) : chiffres seulement, sinon 1. */
+export function pageFromParam(raw: unknown): number {
+  return typeof raw === 'string' && /^\d{1,6}$/.test(raw) ? Math.max(1, Number(raw)) : 1;
+}
+
 /**
  * Numéros proposés par une pagination : la première et la dernière page, la page courante et ses
  * voisines ; les autres sont remplacées par « … » (null).

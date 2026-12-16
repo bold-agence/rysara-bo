@@ -62,7 +62,11 @@
       @if (rows().length) {
         <ul class="extras__list">
           @for (row of rows(); track row.extra.id) {
-            <li class="row extra" [class.is-hidden]="!row.extra.isPublished">
+            <li
+              class="row extra"
+              [class.is-hidden]="!row.extra.isPublished"
+              [attr.data-extra-id]="row.extra.id"
+            >
               <span class="extra__order">
                 <button
                   type="button"
@@ -131,11 +135,18 @@
       } @else {
         <p class="extras__empty">Aucun service. Cliquez sur « + Ajouter un service ».</p>
       }
+      <ry-pager
+        [page]="page()"
+        [total]="total()"
+        [unit]="pagerUnit"
+        label="Pages des services"
+        (pageChange)="goToPage($event)"
+      />
     </section>
     @if (rows().length) {
       <p class="extras__count" aria-live="polite">
-        {{ onlineCount() }} en ligne sur {{ rows().length }} : seuls les services en ligne
-        apparaissent à l'étape 1 de la réservation.
+        {{ onlineCount() }} en ligne sur {{ total() }} : seuls les services en ligne apparaissent à
+        l'étape 1 de la réservation.
       </p>
     }
   }

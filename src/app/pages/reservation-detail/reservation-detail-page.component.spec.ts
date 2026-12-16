@@ -219,6 +219,30 @@ describe('ReservationDetailPageComponent', () => {
     expect(api.decline).toHaveBeenCalledWith('RY-0001', 'CAPACITY_EXCEEDED', { sendEmail: false });
   });
 
+  it('declines a pending manual entry too, the e-mail unchecked by default', async () => {
+    const manual = testDetail({ source: 'PHONE', sourceLabel: 'Téléphone' });
+    const { button, submit, host, settle, dialog } = await render(manual);
+    button('Refuser').click();
+    await settle();
+    expect(dialog()?.querySelector('h2')?.textContent).toContain('Refuser la réservation de');
+    expect(api.declinePreview).toHaveBeenLastCalledWith('RY-0001', 'FULLY_BOOKED');
+    const send = host().querySelector<HTMLInputElement>('#mail-send')!;
+    expect(send.checked).toBe(false);
+    expect(host().querySelector('#mail-subject')).toBeNull();
+    send.click();
+    await settle();
+    const subject = host().querySelector<HTMLInputElement>('#mail-subject')!;
+    subject.value = 'Votre réservation';
+    subject.dispatchEvent(new Event('input'));
+    api.decline.mockResolvedValue({ ...testDetail({ status: 'DECLINED' }), emailSent: true });
+    await submit();
+    expect(api.decline).toHaveBeenCalledWith(
+      'RY-0001',
+      'FULLY_BOOKED',
+      expect.objectContaining({ sendEmail: true, subject: 'Votre réservation' }),
+    );
+  });
+
   it('cancels without e-mail and says so', async () => {
     const { button, dialog, submit, toast, settle } = await render(
       testDetail({ status: 'CONFIRMED' }),
@@ -244,8 +268,7 @@ describe('ReservationDetailPageComponent', () => {
 
   it('deletes a manual entry and goes back to the list', async () => {
     const manual = testDetail({ source: 'PHONE', sourceLabel: 'Téléphone' });
-    const { button, submit, host, settle } = await render(manual);
-    expect(host().textContent).not.toContain('Refuser');
+    const { button, submit, settle } = await render(manual);
     button('Supprimer').click();
     await settle();
     await submit();

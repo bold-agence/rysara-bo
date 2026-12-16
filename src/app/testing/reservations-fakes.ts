@@ -128,7 +128,7 @@ export function testList(
 ): ReservationList {
   return {
     page: 1,
-    perPage: 25,
+    perPage: 10,
     total: items.length,
     counts: { ALL: items.length, PENDING: items.length, CONFIRMED: 0, DECLINED: 0, CANCELLED: 0 },
     items,

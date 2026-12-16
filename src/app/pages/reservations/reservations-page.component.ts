@@ -61,7 +61,7 @@ const SEARCH_DELAY_MS = 400;
 
 /**
  * Liste des réservations, comme l'écran « Réservations » du template : recherche, provenance,
- * onglets par statut avec leurs nombres, lignes vers la fiche, pages de 25. Ajouts : filtres par
+ * onglets par statut avec leurs nombres, lignes vers la fiche, pages de 10. Ajouts : filtres par
  * hébergement et par période (séjours qui la chevauchent), dans le style du template.
  *
  * Les filtres vivent dans l'adresse ; la liste est redemandée à l'API à chaque changement, les

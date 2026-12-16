@@ -191,20 +191,20 @@ describe('UsersPageComponent', () => {
     expect(host.querySelector('a.user')).toBeNull();
   });
 
-  it('shows 25 people per page, with the shared pager', async () => {
+  it('shows 10 people per page, with the shared pager', async () => {
     api.list.mockResolvedValue(
       Array.from({ length: 30 }, (_, index) =>
         testSummary({ id: index + 2, lastName: `Personne ${index + 2}`, canManage: false }),
       ),
     );
-    const { host, fixture, router } = await render('/users?page=2');
-    expect(host.querySelectorAll('a.user')).toHaveLength(5);
-    expect(host.querySelector('.pager__range')?.textContent).toBe('26–30 sur 30 personnes');
+    const { host, fixture, router } = await render('/users?page=3');
+    expect(host.querySelectorAll('a.user')).toHaveLength(10);
+    expect(host.querySelector('.pager__range')?.textContent).toBe('21–30 sur 30 personnes');
     host.querySelector<HTMLButtonElement>('[aria-label="Page 1"]')?.click();
     // Page 1 : adresse sans « page ».
     await vi.waitFor(() => expect(router.url).toBe('/users'));
     await fixture.whenStable();
-    expect(host.querySelectorAll('a.user')).toHaveLength(25);
+    expect(host.querySelectorAll('a.user')).toHaveLength(10);
   });
 
   it('reads the tab and the page of the address', () => {

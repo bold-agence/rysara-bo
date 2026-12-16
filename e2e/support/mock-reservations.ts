@@ -369,7 +369,7 @@ function listOf(reservations: MockReservation[], params: URLSearchParams) {
   const status = params.get('status');
   const filtered = status ? base.filter((item) => item.status === status) : base;
   const page = Number(params.get('page') ?? 1);
-  const perPage = Number(params.get('perPage') ?? 25);
+  const perPage = Number(params.get('perPage') ?? 10);
   const counts = Object.fromEntries([
     ['ALL', base.length],
     ...STATUSES.map((value) => [value, base.filter((item) => item.status === value).length]),

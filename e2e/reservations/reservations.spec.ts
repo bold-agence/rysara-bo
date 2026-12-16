@@ -308,7 +308,15 @@ test('manual entry: cancel without e-mail, back to pending, delete', async () =>
   const page = pages.superadmin;
   await openReservation(page, manual);
   await expect(page.locator('.detail__meta .badge')).toHaveText('En attente');
-  await expect(page.getByRole('button', { name: 'Refuser' })).toHaveCount(0);
+  // En attente : « Refuser » aussi ; sans adresse, aucun e-mail ne part.
+  await page.getByRole('button', { name: 'Refuser', exact: true }).click();
+  const decline = dialog(page, 'Refuser la réservation de Ousmane Ba');
+  await expect(decline).toContainText(
+    "Le client n'a pas d'adresse e-mail : aucun e-mail ne partira.",
+  );
+  await expect(decline.getByRole('button', { name: 'Refuser sans e-mail' })).toBeVisible();
+  await decline.getByRole('button', { name: 'Annuler', exact: true }).click();
+  await expect(decline).toBeHidden();
 
   await page.locator('.decision').getByRole('button', { name: 'Annuler', exact: true }).click();
   const cancel = dialog(page, 'Annuler le séjour de Ousmane Ba ?');
@@ -402,6 +410,26 @@ test('complete manual entry with every field, stored as typed', async () => {
     arrivalTime: 'Vers 15 h',
     internalNote: 'Acompte attendu par Wave.',
   });
+
+  // Saisie en attente avec une adresse : refus comme une demande du site (motif, aperçu de
+  // l'e-mail), mais case « Envoyer l'e-mail au client » décochée par défaut.
+  await page.getByRole('button', { name: 'Refuser', exact: true }).click();
+  const decline = dialog(page, 'Refuser la réservation de Ndèye Sall');
+  await expect(decline).toContainText('E-mail au client · anglais');
+  await expect(decline.getByLabel("Envoyer l'e-mail au client")).not.toBeChecked();
+  await decline
+    .getByLabel('Motif')
+    .selectOption({ label: 'Dates non disponibles (travaux, fermeture)' });
+  await decline.getByLabel("Envoyer l'e-mail au client").check();
+  await expect(decline.getByLabel('Objet')).not.toHaveValue('');
+  await expect(decline.getByLabel('Message')).not.toHaveValue('');
+  await decline.getByLabel("Envoyer l'e-mail au client").uncheck();
+  await decline.getByRole('button', { name: 'Refuser sans e-mail' }).click();
+  await expect(decline).toBeHidden();
+  await expect(page.locator('.detail__meta .badge')).toHaveText('Refusée');
+  expect(
+    (await admin.json<StoredReservation>('GET', `/admin/reservations/${reference}`)).status,
+  ).toBe('DECLINED');
 });
 
 test('new reservation, quote in the amount, change, and unavailability alone', async () => {

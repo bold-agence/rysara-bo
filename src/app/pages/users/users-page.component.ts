@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { SessionService } from '../../core/auth/session.service';
+import { LIST_PAGE_SIZE, pageFromParam } from '../../core/format/page-items';
 import { toApiError } from '../../core/http/api-error';
 import { PermissionCatalog } from '../../core/users/permission-catalog';
 import { PermissionCatalogService } from '../../core/users/permission-catalog.service';
@@ -35,23 +36,22 @@ interface UserRow {
 }
 
 /** Personnes par page. */
-export const USERS_PER_PAGE = 25;
+export const USERS_PER_PAGE = LIST_PAGE_SIZE;
 
 /** Onglet de l'écran : l'équipe, ou l'invitation (`?vue=inviter`). */
 export type UsersView = 'team' | 'invite';
 
 /** Onglet et page lus dans l'adresse (une valeur incorrecte est ignorée). */
 export function usersViewFromParams(params: Params): { view: UsersView; page: number } {
-  const raw = typeof params['page'] === 'string' ? params['page'] : '';
   return {
     view: params['vue'] === 'inviter' ? 'invite' : 'team',
-    page: /^\d{1,6}$/.test(raw) ? Math.max(1, Number(raw)) : 1,
+    page: pageFromParam(params['page']),
   };
 }
 
 /**
  * Utilisateurs : l'équipe (rôle, accès, statut), chaque ligne menant à la fiche de la personne
- * (« Mon compte » pour sa propre ligne), 25 par page, et l'onglet « Inviter une personne » (formulaire
+ * (« Mon compte » pour sa propre ligne), 10 par page, et l'onglet « Inviter une personne » (formulaire
  * et cases des permissions en pleine largeur). Onglet et page gardés dans l'adresse
  * (`/users?vue=inviter`, `/users?page=2`).
  *

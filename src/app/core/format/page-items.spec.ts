@@ -1,4 +1,4 @@
-import { pageItems, pageRangeLabel, pagesFor } from './page-items';
+import { LIST_PAGE_SIZE, pageFromParam, pageItems, pageRangeLabel, pagesFor } from './page-items';
 
 describe('page items', () => {
   it('keeps the first, last, current and neighbouring pages', () => {
@@ -15,5 +15,20 @@ describe('page items', () => {
     expect(pageRangeLabel(2, 73, 25, unit)).toBe('26–50 sur 73 réservations');
     expect(pageRangeLabel(1, 1, 25, unit)).toBe('1–1 sur 1 réservation');
     expect(pageRangeLabel(1, 0, 25, unit)).toBe('');
+  });
+
+  it('lists 10 rows per page', () => {
+    expect(LIST_PAGE_SIZE).toBe(10);
+  });
+
+  it('reads the page of the address, 1 when it is missing or invalid', () => {
+    expect(pageFromParam('3')).toBe(3);
+    expect(pageFromParam(undefined)).toBe(1);
+    expect(pageFromParam('0')).toBe(1);
+    expect(pageFromParam('-2')).toBe(1);
+    expect(pageFromParam('2.5')).toBe(1);
+    expect(pageFromParam('x')).toBe(1);
+    expect(pageFromParam('9999999')).toBe(1);
+    expect(pageFromParam(['2'])).toBe(1);
   });
 });

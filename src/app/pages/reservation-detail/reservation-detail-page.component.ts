@@ -74,8 +74,9 @@ const EMAIL_NOT_SENT = "L'e-mail n'est pas parti : prévenez le client autrement
  * Fiche d'une réservation (`/reservations/RY-0001`, aussi ouverte par les liens des e-mails de
  * l'API) : séjour, client, montant et services de l'API, demandes du client, note interne.
  *
- * Avec reservations.manage : confirmer ou refuser (e-mail au client relu et modifiable avant
- * l'envoi), annuler (sans e-mail : l'API n'en a pas encore), remettre en attente, modifier,
+ * Avec reservations.manage : confirmer ou refuser, demande du site comme saisie en attente (motif
+ * du refus, e-mail au client relu et modifiable avant l'envoi, coché d'office pour une demande du
+ * site), annuler (sans e-mail : l'API n'en a pas encore), remettre en attente, modifier,
  * changer les services, supprimer une saisie manuelle. Avec reservations.view seul : lecture.
  *
  * Après un refus de l'API (statut changé entre-temps, chambres prises…), le message traduit

@@ -77,7 +77,8 @@ describe('reservation view', () => {
       amountNote: 'Saisi à la main',
       mode: 'manual-new',
       resetLabel: 'Remettre en attente',
-      canDecline: false,
+      // Une saisie en attente se refuse aussi (motif et e-mail), comme une demande du site.
+      canDecline: true,
       canCancel: true,
       canRemove: true,
     });

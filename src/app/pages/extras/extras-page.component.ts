@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
@@ -11,11 +19,13 @@ import {
   viewToParams,
 } from '../../core/extras/extra-form';
 import { ExtrasApi } from '../../core/extras/extras-api';
+import { LIST_PAGE_SIZE, pageFromParam, pagesFor } from '../../core/format/page-items';
 import { AdminExtra } from '../../core/extras/extras.model';
 import { toApiError } from '../../core/http/api-error';
 import { ToastService } from '../../core/ui/toast.service';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
+import { PagerComponent } from '../../shared/pager/pager.component';
 import { ExtraFormDialogComponent, ExtraSaved } from './extra-form-dialog.component';
 import { ExtrasPreviewComponent } from './extras-preview.component';
 
@@ -30,8 +40,10 @@ interface RemovalState {
  * Écran « Services » du template, en deux onglets (choix validé, gardé dans l'adresse :
  * `?vue=apercu`) :
  * - « Services » : la liste pleine largeur, une ligne par service (noms, précision, prix de
- *   l'API, case « En ligne », « Modifier », « Supprimer »), flèches ↑ / ↓ d'ordre enregistrées
- *   tout de suite ;
+ *   l'API, case « En ligne », « Modifier », « Supprimer »), 10 par page (`?page=2`) ; flèches
+ *   ↑ / ↓ d'ordre enregistrées tout de suite, d'une page à l'autre : monter le premier service
+ *   d'une page l'envoie à la fin de la précédente (et inversement), la page suit le service et
+ *   le focus reste sur sa flèche ;
  * - « Aperçu sur le site » : la rubrique de l'étape 1 de la réservation, sans total.
  *
  * Un service ajouté arrive masqué (défaut de l'API) ; « Supprimer » demande confirmation et, si
@@ -44,6 +56,7 @@ interface RemovalState {
     ConfirmDialogComponent,
     ExtraFormDialogComponent,
     ExtrasPreviewComponent,
+    PagerComponent,
   ],
   templateUrl: './extras-page.component.html',
   styleUrl: './extras-page.component.css',
@@ -55,10 +68,15 @@ export class ExtrasPageComponent {
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly injector = inject(Injector);
 
   protected readonly view = toSignal(this.route.queryParams.pipe(map(viewFromParams)), {
     initialValue: 'list' as ExtrasView,
   });
+  private readonly requestedPage = toSignal(
+    this.route.queryParams.pipe(map((params) => pageFromParam(params['page']))),
+    { initialValue: 1 },
+  );
 
   protected readonly items = signal<readonly AdminExtra[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
@@ -74,13 +92,21 @@ export class ExtrasPageComponent {
   protected readonly full = computed(() => (this.items()?.length ?? 0) >= EXTRA_LIMITS.maxExtras);
   protected readonly maxExtras = EXTRA_LIMITS.maxExtras;
 
+  protected readonly pagerUnit = ['service', 'services'] as const;
+  protected readonly total = computed(() => this.items()?.length ?? 0);
+  /** Page affichée (ramenée à la dernière si l'adresse va plus loin). */
+  protected readonly page = computed(() =>
+    Math.min(this.requestedPage(), pagesFor(this.total(), LIST_PAGE_SIZE)),
+  );
+  /** Lignes de la page ; premier et dernier comptés sur toute la liste (ordre global). */
   protected readonly rows = computed(() => {
     const items = this.items() ?? [];
-    return items.map((extra, index) => ({
+    const start = (this.page() - 1) * LIST_PAGE_SIZE;
+    return items.slice(start, start + LIST_PAGE_SIZE).map((extra, offset) => ({
       extra,
       price: extraPrice(extra),
-      first: index === 0,
-      last: index === items.length - 1,
+      first: start + offset === 0,
+      last: start + offset === items.length - 1,
     }));
   });
   protected readonly onlineCount = computed(
@@ -98,6 +124,19 @@ export class ExtrasPageComponent {
     } catch (error) {
       this.loadError.set(toApiError(error).message);
     }
+  }
+
+  protected goToPage(page: number): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { page: page > 1 ? page : null },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  /** Page où se trouve la position `index` (0 = premier service). */
+  private pageOf(index: number): number {
+    return Math.floor(index / LIST_PAGE_SIZE) + 1;
   }
 
   protected show(view: ExtrasView): void {
@@ -126,6 +165,8 @@ export class ExtrasPageComponent {
     this.editing.set(undefined);
     if (created) {
       this.items.update((items) => [...(items ?? []), extra]);
+      // Ajouté en fin de liste : sa page s'affiche.
+      this.goToPage(this.pageOf(this.total() - 1));
       this.toast.show(
         `Service « ${extra.nameFr} » ajouté, masqué : cochez « En ligne » pour l'afficher sur le site`,
       );
@@ -144,17 +185,24 @@ export class ExtrasPageComponent {
     }
     const index = items.findIndex(({ id }) => id === extra.id);
     const next = moveInOrder(items, index, delta);
+    const target = this.pageOf(index + delta);
     this.busy.set(true);
     this.actionError.set(null);
     this.items.set(next);
+    if (target !== this.page()) {
+      // Changement de page : la page suit le service.
+      this.goToPage(target);
+    }
     try {
       this.items.set(await this.api.reorder(next.map(({ id }) => id)));
       this.toast.show(`${extra.nameFr} déplacé en position ${index + delta + 1}`);
     } catch (error) {
       this.items.set(items);
+      this.goToPage(this.pageOf(index));
       this.actionError.set(toApiError(error).message);
     } finally {
       this.busy.set(false);
+      this.focusArrow(extra.id, delta);
     }
   }
 
@@ -228,6 +276,25 @@ export class ExtrasPageComponent {
   private replace(extra: AdminExtra): void {
     this.items.update((items) =>
       (items ?? []).map((candidate) => (candidate.id === extra.id ? extra : candidate)),
+    );
+  }
+
+  /**
+   * Après un déplacement (bouton grisé pendant l'envoi, ou ligne passée sur une autre page) : le
+   * focus revient sur la même flèche du service, ou sur l'autre si elle est grisée (bout de liste).
+   */
+  private focusArrow(id: number, delta: -1 | 1): void {
+    afterNextRender(
+      () => {
+        const arrows = [
+          ...document.querySelectorAll<HTMLButtonElement>(`[data-extra-id="${id}"] .extra__arrow`),
+        ];
+        const [up, down] = arrows;
+        const wanted = delta < 0 ? up : down;
+        const other = delta < 0 ? down : up;
+        (wanted && !wanted.disabled ? wanted : other)?.focus();
+      },
+      { injector: this.injector },
     );
   }
 }

@@ -1,5 +1,6 @@
 import { Params } from '@angular/router';
 import { FilterChip, searchChip } from '../format/filter-chip';
+import { LIST_PAGE_SIZE } from '../format/page-items';
 import { SUBJECTS, SUBJECT_LABELS } from './message-labels';
 import { MessageQuery, MessageSubject } from './messages.model';
 
@@ -17,7 +18,7 @@ export interface MessageFilters {
 }
 
 /** Messages par page (défaut de l'API). */
-export const PER_PAGE = 25;
+export const PER_PAGE = LIST_PAGE_SIZE;
 
 /** Recherche : 100 caractères au plus (limite de l'API). */
 export const SEARCH_MAX_LENGTH = 100;

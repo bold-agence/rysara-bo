@@ -6,6 +6,8 @@
  * - réponse : modèle non modifié refusé sous le champ, aperçu exact, e-mail lu dans Mailpit,
  *   historique ; modèle en anglais pour un message en anglais ;
  * - marquer non lu, archiver, supprimer (archivé seulement, avec confirmation) ;
+ * - réponse à un message archivé : l'aperçu prévient qu'il reviendra dans la boîte de réception ;
+ *   à la confirmation il y est remis, puis la réponse part (e-mail lu dans Mailpit) ;
  * - personne avec messages.read seulement : lecture seule.
  *
  * Données en @example.com.
@@ -308,6 +310,41 @@ test('mark unread, then archive and delete with confirmation', async () => {
   await expect(page.locator('.toast')).toContainText('Message supprimé');
   const gone = await admin.request('GET', `/admin/messages/${ids.other}`);
   expect(gone.status).toBe(404);
+});
+
+test('replying to an archived message puts it back in the inbox first', async () => {
+  test.setTimeout(120_000);
+  const page = pages.superadmin;
+  await admin.json('POST', `/admin/messages/${ids.stay}/archive`, {});
+  await page.goto(`/messages/${ids.stay}`);
+  await expect(page.getByRole('button', { name: 'Remettre dans la boîte' })).toBeVisible();
+  // La carte « Répondre » reste affichée sur un message archivé.
+  const body = page.getByRole('textbox', { name: 'Message' });
+  await expect(body).toHaveValue(/^Dear Anna,/);
+  const written = 'The garden room is free on those dates.';
+  await body.fill(`${await body.inputValue()}\n\n${written}`);
+  const subject = `Your stay · ${STAY.fullName} · archived`;
+  await page.getByLabel('Objet').fill(subject);
+  await page.getByRole('button', { name: 'Envoyer la réponse' }).click();
+  const preview = page.getByRole('dialog', { name: `Envoyer la réponse à ${STAY.fullName} ?` });
+  await expect(preview.locator('.dialog__warning')).toHaveText(
+    'Ce message est archivé. En envoyant cette réponse, il reviendra dans la boîte de réception.',
+  );
+
+  const since = new Date();
+  await preview.getByRole('button', { name: 'Envoyer la réponse' }).click();
+  await expect(preview).toBeHidden({ timeout: SENT_EMAIL_TIMEOUT });
+  await expect(page.locator('.toast')).toContainText(
+    `Réponse envoyée à ${STAY.fullName} · message remis dans la boîte de réception`,
+  );
+  await expect(page.getByRole('button', { name: 'Archiver' })).toBeVisible();
+  const message = await stored(ids.stay);
+  expect(message.isArchived).toBe(false);
+  expect(message.replies).toEqual([expect.objectContaining({ subject, emailStatus: 'SENT' })]);
+  const mail = await waitForMail(STAY.email, subject, since);
+  expect(mail.Text).toContain(written);
+  await page.goto('/messages');
+  await expect(page.locator('a.message', { hasText: STAY.fullName })).toBeVisible();
 });
 
 test('messages.read alone: reading only', async () => {

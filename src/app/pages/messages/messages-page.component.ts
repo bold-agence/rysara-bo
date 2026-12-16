@@ -45,7 +45,7 @@ const SEARCH_DELAY_MS = 400;
 /**
  * Liste des messages du formulaire de contact, comme l'écran « Messages » du template : « N non
  * lus » dans l'en-tête, onglets Boîte de réception / Archivés avec leurs nombres, lignes vers le
- * message (point noir et nom en gras : non lu ; « Répondu »), pages de 25. Ajout validé : une barre
+ * message (point noir et nom en gras : non lu ; « Répondu »), pages de 10. Ajout validé : une barre
  * sous les onglets (recherche, sujet, non lus seulement).
  *
  * Les filtres vivent dans l'adresse ; la liste est redemandée à l'API à chaque changement, les

@@ -80,7 +80,8 @@ export function reservationView(reservation: ReservationDetail, currentYear: num
     /** Actions absentes, expliquées (règles de l'API) ; null s'il n'y a rien à dire. */
     unavailable: unavailableText(reservation),
     canConfirm: isActionAllowed('confirm', reservation),
-    canDecline: isActionAllowed('decline', reservation) && isSite,
+    /** Toute réservation en attente, saisie comprise (l'API le permet), e-mail proposé. */
+    canDecline: isActionAllowed('decline', reservation),
     canCancel: isActionAllowed('cancel', reservation),
     canReset: isActionAllowed('resetToPending', reservation),
     canUpdate: isActionAllowed('update', reservation),

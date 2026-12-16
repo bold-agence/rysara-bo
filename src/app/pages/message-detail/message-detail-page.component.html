@@ -238,6 +238,12 @@
           (confirmed)="confirmDialog()"
           (dismissed)="closeDialog()"
         >
+          @if (m.archived) {
+            <p class="dialog__warning" role="note">
+              Ce message est archivé. En envoyant cette réponse, il reviendra dans la boîte de
+              réception.
+            </p>
+          }
           <dl class="mail">
             <div class="mail__row">
               <dt class="lbl">À</dt>

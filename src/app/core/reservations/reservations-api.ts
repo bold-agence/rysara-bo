@@ -29,7 +29,7 @@ import {
 export class ReservationsApi {
   private readonly http = inject(HttpClient);
 
-  /** Plus récentes d'abord, 25 par page par défaut. */
+  /** Plus récentes d'abord, 10 par page (LIST_PAGE_SIZE). */
   list(query: ReservationQuery): Promise<ReservationList> {
     let params = new HttpParams();
     for (const [key, value] of Object.entries(query)) {
