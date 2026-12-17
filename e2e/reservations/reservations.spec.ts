@@ -13,7 +13,7 @@
  *
  * Tout passe par l'API de test. Données en @example.com, séjours en 2027.
  */
-import { Browser, BrowserContext, Page } from '@playwright/test';
+import { Browser, BrowserContext, Locator, Page } from '@playwright/test';
 import { ApiSession } from '../support/api-session';
 import { SUPERADMIN, loginAs, superadminPassword, uniqueEmail } from '../support/auth';
 import { E2E } from '../support/env';
@@ -78,6 +78,28 @@ interface StoredReservation {
 
 interface Created {
   readonly reference: string;
+}
+
+/** Photo principale de l'hébergement, telle que la fiche admin la renvoie. */
+interface ReservationPhoto {
+  readonly accommodation: {
+    readonly nameFr: string;
+    readonly photo: { readonly path: string; readonly altFr: string | null } | null;
+  };
+}
+
+/** Vérifie la photo d'une fiche ou d'une ligne : adresse du site + chemin, texte FR ; rien si null. */
+async function expectPhoto(scope: Locator, { accommodation }: ReservationPhoto): Promise<void> {
+  const img = scope.locator('img');
+  if (!accommodation.photo) {
+    await expect(img).toHaveCount(0);
+    return;
+  }
+  const alt = accommodation.photo.altFr?.trim() || `${accommodation.nameFr}, photo principale`;
+  await expect(img).toHaveCount(1);
+  await expect(img).toHaveAttribute('alt', alt);
+  const src = (await img.getAttribute('src')) ?? '';
+  expect(src.endsWith(accommodation.photo.path), src).toBe(true);
 }
 
 const GUEST = {
@@ -198,6 +220,9 @@ test('the e-mail link opens the fiche of the request', async () => {
   // Montant calculé par l'API, jamais par le back-office.
   await expect(page.locator('main')).toContainText(/\d\sFCFA/);
   await expect(page).toHaveTitle('Fiche réservation · Back-office Rysara');
+  // Photo de l'hébergement renvoyée par l'API, ou rien du tout (pas de cadre vide).
+  const stored = await admin.json<ReservationPhoto>('GET', `/admin/reservations/${website}`);
+  await expectPhoto(page.locator('.stay'), stored);
 });
 
 test('list: tabs, search kept in the address, menu badge', async () => {
@@ -206,6 +231,9 @@ test('list: tabs, search kept in the address, menu badge', async () => {
   await expect(page.getByRole('heading', { level: 1, name: 'Réservations' })).toBeVisible();
   await expect(page.locator('a.booking', { hasText: website })).toBeVisible();
   await expect(page.locator('a.booking', { hasText: manual })).toBeVisible();
+  // Vignette des cartes sur écran étroit : présente dans la ligne, montrée sous 760 px.
+  const stored = await admin.json<ReservationPhoto>('GET', `/admin/reservations/${website}`);
+  await expectPhoto(page.locator('a.booking', { hasText: website }), stored);
   const pending = (await admin.json<{ pendingReservations: number }>('GET', '/admin/badges'))
     .pendingReservations;
   await expect(page.locator('.side__nav .count')).toHaveText(String(pending));

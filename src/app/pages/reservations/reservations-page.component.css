@@ -119,6 +119,11 @@
   white-space: nowrap;
 }
 
+/* Vignette de l'hébergement : seulement dans les cartes (écran étroit), comme le template. */
+.booking__img {
+  display: none;
+}
+
 /* Petit écran : cartes du template (référence · provenance et statut, nom, séjour, montant). */
 @container bookings (max-width: 760px) {
   .booking--head {
@@ -192,5 +197,26 @@
     text-align: right;
     font-weight: 500;
     font-size: 13px;
+  }
+
+  /* Avec photo : vignette carrée à gauche de la carte ; sans photo, pas de colonne vide. */
+  .booking--photo {
+    grid-template-columns: 72px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'img ref status'
+      'img client client'
+      'img acc acc'
+      'img dates amount';
+  }
+
+  .booking__img {
+    grid-area: img;
+    display: block;
+    align-self: start;
+    width: 72px;
+    height: 72px;
+    margin-right: 4px;
+    object-fit: cover;
+    background: #f4f2ee;
   }
 }

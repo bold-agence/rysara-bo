@@ -4,8 +4,11 @@
  * services, devis et aperçus d'e-mails. Données inventées (@example.com), séjours en décembre 2026.
  * S'ajoute à mockApi() : les autres adresses (session, préflight CORS) restent traitées par lui.
  * Les montants sont écrits ici comme l'API les renverrait : le back-office ne calcule rien.
+ * Photo principale : chemin `/assets/…` servi par serveSitePhotos() ; une sans texte alternatif
+ * (repli sur le nom) et une sans photo (rien d'affiché).
  */
 import { Page } from '@playwright/test';
+import { serveSitePhotos } from './mock-accommodations';
 import { API_PATTERN, MockUser, json } from './mock-api';
 
 export const MOCK_ACCOMMODATIONS = [
@@ -15,6 +18,11 @@ export const MOCK_ACCOMMODATIONS = [
     category: 'ROOM' as const,
     nameFr: 'Chambre Jardin',
     nameEn: 'Garden Room',
+    photo: {
+      path: '/assets/chambre-standard.webp',
+      altFr: 'Chambre Jardin, lit double',
+      altEn: 'Garden Room, double bed',
+    },
     isPublished: true,
     stock: 4,
     maxAdults: 2,
@@ -26,6 +34,7 @@ export const MOCK_ACCOMMODATIONS = [
     category: 'ROOM' as const,
     nameFr: 'Suite Terrasse',
     nameEn: 'Terrace Suite',
+    photo: { path: '/assets/chambre-deluxe.webp', altFr: null, altEn: null },
     isPublished: true,
     stock: 1,
     maxAdults: 3,
@@ -37,6 +46,11 @@ export const MOCK_ACCOMMODATIONS = [
     category: 'STUDIO' as const,
     nameFr: 'Studio Patio',
     nameEn: 'Patio Studio',
+    photo: {
+      path: '/assets/chambre-plateau.webp',
+      altFr: 'Studio Patio, coin cuisine',
+      altEn: 'Patio Studio, kitchenette',
+    },
     isPublished: true,
     stock: 1,
     maxAdults: 2,
@@ -48,6 +62,7 @@ export const MOCK_ACCOMMODATIONS = [
     category: 'ROOM' as const,
     nameFr: 'Bungalow ancien',
     nameEn: 'Old bungalow',
+    photo: null,
     isPublished: false,
     stock: 2,
     maxAdults: 2,
@@ -268,6 +283,7 @@ function detailOf(seed: Seed, index: number) {
       nameFr: accommodation.nameFr,
       nameEn: accommodation.nameEn,
       category: accommodation.category,
+      photo: accommodation.photo,
     },
     checkIn: seed.checkIn,
     checkOut: addDays(seed.checkIn, seed.nights),
@@ -409,6 +425,7 @@ export async function mockReservations(
   page: Page,
   reservations: MockReservation[] = demoReservations(),
 ): Promise<void> {
+  await serveSitePhotos(page);
   await page.route(API_PATTERN, (route) => {
     const request = route.request();
     const url = new URL(request.url());

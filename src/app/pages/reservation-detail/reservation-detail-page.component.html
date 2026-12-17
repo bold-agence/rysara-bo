@@ -105,36 +105,49 @@
           <div class="detail__conflict" role="alert">{{ conflict }}</div>
         }
 
-        <dl class="detail__stay">
-          <div class="detail__fact">
-            <dt class="lbl">Hébergement</dt>
-            <dd>{{ d.accommodation }}</dd>
-          </div>
-          <div class="detail__fact">
-            <dt class="lbl">Séjour</dt>
-            <dd>{{ d.nights }}</dd>
-          </div>
-          <div class="detail__fact">
-            <dt class="lbl">Arrivée</dt>
-            <dd>{{ d.checkIn }}</dd>
-          </div>
-          <div class="detail__fact">
-            <dt class="lbl">Départ</dt>
-            <dd>{{ d.checkOut }}</dd>
-          </div>
-          <div class="detail__fact">
-            <dt class="lbl">Invités</dt>
-            <dd>{{ d.guests }}</dd>
-          </div>
-          <div class="detail__fact">
-            <dt class="lbl">Heure d'arrivée</dt>
-            <dd>{{ d.arrivalTime }}</dd>
-          </div>
-          <div class="detail__fact">
-            <dt class="lbl">Langue des e-mails</dt>
-            <dd>{{ d.language }}</dd>
-          </div>
-        </dl>
+        <!-- Photo à côté du séjour ; pleine largeur quand elle ne tient plus à côté (template). -->
+        <div class="stay">
+          @if (photo(); as photo) {
+            <img
+              class="stay__img"
+              [src]="photo.src"
+              [alt]="photo.alt"
+              width="220"
+              height="165"
+              decoding="async"
+            />
+          }
+          <dl class="detail__stay">
+            <div class="detail__fact">
+              <dt class="lbl">Hébergement</dt>
+              <dd>{{ d.accommodation }}</dd>
+            </div>
+            <div class="detail__fact">
+              <dt class="lbl">Séjour</dt>
+              <dd>{{ d.nights }}</dd>
+            </div>
+            <div class="detail__fact">
+              <dt class="lbl">Arrivée</dt>
+              <dd>{{ d.checkIn }}</dd>
+            </div>
+            <div class="detail__fact">
+              <dt class="lbl">Départ</dt>
+              <dd>{{ d.checkOut }}</dd>
+            </div>
+            <div class="detail__fact">
+              <dt class="lbl">Invités</dt>
+              <dd>{{ d.guests }}</dd>
+            </div>
+            <div class="detail__fact">
+              <dt class="lbl">Heure d'arrivée</dt>
+              <dd>{{ d.arrivalTime }}</dd>
+            </div>
+            <div class="detail__fact">
+              <dt class="lbl">Langue des e-mails</dt>
+              <dd>{{ d.language }}</dd>
+            </div>
+          </dl>
+        </div>
 
         <div class="detail__money">
           <div class="detail__extras">

@@ -140,7 +140,18 @@
       <ul class="bookings__list" [ryFadeIn]="shownTab()">
         @for (row of rows(); track row.reference) {
           <li>
-            <a class="row booking" [routerLink]="row.link">
+            <a class="row booking" [class.booking--photo]="row.photo" [routerLink]="row.link">
+              @if (row.photo; as photo) {
+                <img
+                  class="booking__img"
+                  [src]="photo.src"
+                  [alt]="photo.alt"
+                  width="72"
+                  height="72"
+                  loading="lazy"
+                  decoding="async"
+                />
+              }
               <span class="booking__ref">{{ row.reference }}</span>
               <span class="booking__client">
                 <span class="booking__name">{{ row.client }}</span>
