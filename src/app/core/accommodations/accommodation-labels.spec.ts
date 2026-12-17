@@ -1,6 +1,7 @@
 import { testPhoto, testRoom, testStudio } from '../../testing/accommodations-fakes';
 import {
   coverOf,
+  mainPhotoView,
   moveInOrder,
   photoUrl,
   priceLabel,
@@ -43,5 +44,19 @@ describe('accommodation labels', () => {
     expect(moveInOrder([1, 2, 3], 2, -2)).toEqual([3, 1, 2]);
     expect(moveInOrder([1, 2, 3], 0, -1)).toEqual([1, 2, 3]);
     expect(moveInOrder([1, 2, 3], 2, 1)).toEqual([1, 2, 3]);
+  });
+
+  it('builds the main photo of a reservation like the accommodations pages', () => {
+    const site = 'https://www.example.com';
+    expect(mainPhotoView(site, null, 'Studio')).toBeNull();
+    expect(
+      mainPhotoView(site, { path: '/assets/rooms/a.webp', altFr: 'Lit double' }, 'Studio'),
+    ).toEqual({ src: 'https://www.example.com/assets/rooms/a.webp', alt: 'Lit double' });
+    expect(mainPhotoView(site, { path: '/assets/rooms/a.webp', altFr: '  ' }, 'Studio')?.alt).toBe(
+      'Studio, photo principale',
+    );
+    expect(mainPhotoView(site, { path: '/assets/rooms/a.webp', altFr: null }, 'Studio')?.alt).toBe(
+      'Studio, photo principale',
+    );
   });
 });

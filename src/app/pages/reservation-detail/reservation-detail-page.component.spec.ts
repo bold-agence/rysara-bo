@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { SessionService } from '../../core/auth/session.service';
+import { RuntimeConfigService } from '../../core/config/runtime-config.service';
 import { ApiError } from '../../core/http/api-error';
 import { BadgesService } from '../../core/navigation/badges.service';
 import { ReservationListStateService } from '../../core/reservations/reservation-list-state.service';
@@ -60,6 +61,12 @@ describe('ReservationDetailPageComponent', () => {
         { provide: ReservationsApi, useValue: api },
         { provide: SessionService, useValue: fakeReservationSession(permissions) },
         { provide: BadgesService, useValue: badges },
+        {
+          provide: RuntimeConfigService,
+          useValue: {
+            config: { apiUrl: 'https://api.example.com/api', siteUrl: 'https://www.example.com' },
+          },
+        },
       ],
     });
     if (remembered) {
@@ -97,6 +104,22 @@ describe('ReservationDetailPageComponent', () => {
     expect(host().textContent).toContain('RY-0001 · reçue le 8 déc.');
     expect(host().textContent).toContain('135 000 FCFA');
     expect(host().textContent).toContain('Confirmer le séjour');
+  });
+
+  it('shows the photo of the accommodation beside the stay, and nothing without one', async () => {
+    const { host } = await render();
+    const img = host().querySelector<HTMLImageElement>('.stay img.stay__img');
+    expect(img?.getAttribute('src')).toBe(
+      'https://www.example.com/assets/rooms/chambre-jardin.webp',
+    );
+    expect(img?.getAttribute('alt')).toBe('Chambre Jardin, lit double');
+    TestBed.resetTestingModule();
+    const base = testDetail();
+    const without = await render(
+      testDetail({ accommodation: { ...base.accommodation, photo: null } }),
+    );
+    expect(without.host().querySelector('.stay img')).toBeNull();
+    expect(without.host().querySelector('.stay .detail__stay')).not.toBeNull();
   });
 
   it('says when the reservation does not exist', async () => {

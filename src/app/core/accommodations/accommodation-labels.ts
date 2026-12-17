@@ -23,6 +23,31 @@ export function photoUrl(siteUrl: string, path: string): string {
   return `${siteUrl}${path}`;
 }
 
+/** Image prête à afficher : adresse sur le site et texte alternatif en français. */
+export interface PhotoView {
+  readonly src: string;
+  readonly alt: string;
+}
+
+/**
+ * Photo principale d'un hébergement (réservations) : adresse construite comme dans Hébergements,
+ * texte alternatif français, sinon « Nom, photo principale » (comme la fiche hébergement) ; null
+ * sans photo (rien n'est affiché, pas de cadre vide).
+ */
+export function mainPhotoView(
+  siteUrl: string,
+  photo: { readonly path: string; readonly altFr: string | null } | null,
+  name: string,
+): PhotoView | null {
+  if (!photo) {
+    return null;
+  }
+  return {
+    src: photoUrl(siteUrl, photo.path),
+    alt: photo.altFr?.trim() || `${name}, photo principale`,
+  };
+}
+
 /** Fiche de l'hébergement sur le site public (en ligne seulement : masquée, elle renvoie 404). */
 export function publicPageUrl(siteUrl: string, slug: string): string {
   return `${siteUrl}/accommodation/${encodeURIComponent(slug)}`;

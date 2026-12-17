@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { SessionService } from '../../core/auth/session.service';
+import { RuntimeConfigService } from '../../core/config/runtime-config.service';
 import { ApiError } from '../../core/http/api-error';
 import { BadgesService } from '../../core/navigation/badges.service';
 import { ReservationListStateService } from '../../core/reservations/reservation-list-state.service';
@@ -41,6 +42,7 @@ describe('ReservationsPageComponent', () => {
             sourceLabel: 'Téléphone',
             guest: { id: 5, firstName: null, lastName: 'Ba', email: null, phone: null },
             amount: null,
+            accommodation: { id: 2, slug: 'studio', nameFr: 'Studio', photo: null },
           }),
           testListItem({ id: 3, reference: 'RY-0003', status: 'CONFIRMED' }),
         ],
@@ -59,6 +61,12 @@ describe('ReservationsPageComponent', () => {
         { provide: ReservationsApi, useValue: api },
         { provide: SessionService, useValue: fakeReservationSession(permissions) },
         { provide: BadgesService, useValue: fakeBadges() },
+        {
+          provide: RuntimeConfigService,
+          useValue: {
+            config: { apiUrl: 'https://api.example.com/api', siteUrl: 'https://www.example.com' },
+          },
+        },
       ],
     });
     const harness = await RouterTestingHarness.create();
@@ -98,6 +106,19 @@ describe('ReservationsPageComponent', () => {
       'RY-0002',
       'RY-0003',
     ]);
+  });
+
+  it('shows the photo of the accommodation in the row, and nothing without one', async () => {
+    const { host } = await render();
+    const rows = [...host.querySelectorAll<HTMLAnchorElement>('a.booking')];
+    const img = rows[0]?.querySelector<HTMLImageElement>('img.booking__img');
+    expect(img?.getAttribute('src')).toBe(
+      'https://www.example.com/assets/rooms/chambre-jardin.webp',
+    );
+    expect(img?.getAttribute('alt')).toBe('Chambre Jardin, lit double');
+    expect(rows[0]?.classList).toContain('booking--photo');
+    expect(rows[1]?.querySelector('img')).toBeNull();
+    expect(rows[1]?.classList).not.toContain('booking--photo');
   });
 
   it('shows grey rows in place of the list while it loads, then the list', async () => {

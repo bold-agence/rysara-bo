@@ -10,7 +10,7 @@
  *
  * L'API est simulée (e2e/support/mock-api.ts). Lancement : `npm run flex`.
  */
-import { Page, expect, test } from '@playwright/test';
+import { Locator, Page, expect, test } from '@playwright/test';
 import { LANDSCAPES, WIDTHS, overflowingElements, settle, sweep } from '../support/layout';
 import { MockUser, mockApi } from '../support/mock-api';
 import { ALL_PERMISSIONS, demoTeam, mockTeam, summary } from '../support/mock-team';
@@ -261,6 +261,54 @@ test('reservations screens, from 320 to 2560 px', async ({ page }) => {
     problems.push(...(await sweep(page, `${path} (fenêtre « ${button} »)`)));
   }
   expect(problems, problems.join('\n')).toEqual([]);
+});
+
+test('reservation photo: thumbnail on narrow cards, beside the stay, nothing without one', async ({
+  page,
+}) => {
+  const [first, second, ...rest] = demoReservations();
+  await mockApi(page, LONG_USER);
+  await mockReservations(page, [
+    first!,
+    { ...second!, accommodation: { ...second!.accommodation, photo: null } },
+    ...rest,
+  ]);
+  const size = (locator: Locator) =>
+    locator.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      return { width: Math.round(box.width), height: Math.round(box.height) };
+    });
+
+  // Liste large : pas de vignette (colonnes du tableau) ; cartes étroites : 72 × 72 à gauche.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, '/reservations');
+  const rows = page.locator('a.booking');
+  await expect(rows.first()).toBeVisible();
+  await expect(rows.first().locator('img.booking__img')).toBeHidden();
+  await page.setViewportSize({ width: 375, height: 800 });
+  await settle(page);
+  const thumbnail = rows.first().locator('img.booking__img');
+  await expect(thumbnail).toBeVisible();
+  await expect(thumbnail).toHaveAttribute('alt', 'Suite Terrasse, photo principale');
+  expect(await size(thumbnail)).toEqual({ width: 72, height: 72 });
+  await expect(rows.nth(1).locator('img')).toHaveCount(0);
+
+  // Fiche : 220 px en 4/3 à côté du séjour, jamais étirée à la hauteur des informations ;
+  // pleine largeur en 16/9 quand la carte du séjour est étroite (comme le template).
+  await page.setViewportSize({ width: 1920, height: 800 });
+  await open(page, `/reservations/${first!.reference}`);
+  const photo = page.locator('.stay img.stay__img');
+  await expect(photo).toBeVisible();
+  expect(await size(photo)).toEqual({ width: 220, height: 165 });
+  await page.setViewportSize({ width: 375, height: 800 });
+  await settle(page);
+  const narrow = await size(photo);
+  const stay = await size(page.locator('.stay .detail__stay'));
+  expect(narrow.width).toBe(stay.width);
+  expect(Math.abs(narrow.height - (narrow.width * 9) / 16)).toBeLessThanOrEqual(1);
+  await open(page, `/reservations/${second!.reference}`);
+  await expect(page.locator('.stay .detail__stay')).toBeVisible();
+  await expect(page.locator('.stay img')).toHaveCount(0);
 });
 
 test('messages screens, from 320 to 2560 px', async ({ page }) => {

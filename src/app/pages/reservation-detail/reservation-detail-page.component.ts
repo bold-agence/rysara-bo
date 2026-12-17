@@ -10,7 +10,9 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { mainPhotoView } from '../../core/accommodations/accommodation-labels';
 import { SessionService } from '../../core/auth/session.service';
+import { RuntimeConfigService } from '../../core/config/runtime-config.service';
 import { ApiError, toApiError } from '../../core/http/api-error';
 import { BadgesService } from '../../core/navigation/badges.service';
 import { DECLINE_REASONS, conflictNights } from '../../core/reservations/reservation-labels';
@@ -102,6 +104,7 @@ const EMAIL_NOT_SENT = "L'e-mail n'est pas parti : prévenez le client autrement
 })
 export class ReservationDetailPageComponent {
   private readonly api = inject(ReservationsApi);
+  private readonly runtimeConfig = inject(RuntimeConfigService);
   private readonly lookups = inject(ReservationLookupsService);
   private readonly listState = inject(ReservationListStateService);
   private readonly session = inject(SessionService);
@@ -160,6 +163,13 @@ export class ReservationDetailPageComponent {
   protected readonly view = computed(() => {
     const reservation = this.reservation();
     return reservation ? reservationView(reservation, new Date().getUTCFullYear()) : null;
+  });
+  /** Photo de l'hébergement à côté du séjour (comme le template) ; null : rien. */
+  protected readonly photo = computed(() => {
+    const accommodation = this.reservation()?.accommodation;
+    return accommodation?.photo
+      ? mainPhotoView(this.runtimeConfig.config.siteUrl, accommodation.photo, accommodation.nameFr)
+      : null;
   });
   protected readonly noteDirty = computed(
     () => this.noteDraft().trim() !== (this.reservation()?.internalNote ?? ''),

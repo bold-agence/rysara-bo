@@ -11,7 +11,9 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
+import { mainPhotoView } from '../../core/accommodations/accommodation-labels';
 import { SessionService } from '../../core/auth/session.service';
+import { RuntimeConfigService } from '../../core/config/runtime-config.service';
 import { panelFilterCount } from '../../core/format/filter-chip';
 import { toApiError } from '../../core/http/api-error';
 import { BadgesService } from '../../core/navigation/badges.service';
@@ -88,6 +90,7 @@ const SEARCH_DELAY_MS = 400;
 })
 export class ReservationsPageComponent {
   private readonly api = inject(ReservationsApi);
+  private readonly runtimeConfig = inject(RuntimeConfigService);
   private readonly lookups = inject(ReservationLookupsService);
   private readonly listState = inject(ReservationListStateService);
   private readonly session = inject(SessionService);
@@ -126,8 +129,12 @@ export class ReservationsPageComponent {
 
   protected readonly rows = computed(() => {
     const year = new Date().getUTCFullYear();
-    return (this.list()?.items ?? []).map((item) => ({
+    const items = this.list()?.items ?? [];
+    const siteUrl = items.length ? this.runtimeConfig.config.siteUrl : '';
+    return items.map((item) => ({
       reference: item.reference,
+      // Vignette des cartes sur écran étroit (comme le template) ; null : aucune image.
+      photo: mainPhotoView(siteUrl, item.accommodation.photo, item.accommodation.nameFr),
       link: ['/reservations', item.reference],
       client: guestName(item.guest),
       received: receivedLabel(item, year),

@@ -30,6 +30,17 @@ export interface ReservationGuest {
   readonly phone: string | null;
 }
 
+/**
+ * Photo principale de l'hébergement (couverture, sinon la première) : même chemin et mêmes textes
+ * alternatifs que les photos de la fiche hébergement ; null s'il n'a pas de photo.
+ */
+export interface ReservationPhoto {
+  /** Chemin `/assets/…` sur le site. */
+  readonly path: string;
+  readonly altFr: string | null;
+  readonly altEn: string | null;
+}
+
 /** Une ligne de la liste. */
 export interface ReservationListItem {
   readonly id: number;
@@ -39,7 +50,12 @@ export interface ReservationListItem {
   /** « Booking.com », « Site »… ou le texte de la source « Autre ». */
   readonly sourceLabel: string;
   readonly guest: ReservationGuest;
-  readonly accommodation: { readonly id: number; readonly slug: string; readonly nameFr: string };
+  readonly accommodation: {
+    readonly id: number;
+    readonly slug: string;
+    readonly nameFr: string;
+    readonly photo: ReservationPhoto | null;
+  };
   /** Première nuit (AAAA-MM-JJ). */
   readonly checkIn: string;
   /** Jour du départ (exclu). */

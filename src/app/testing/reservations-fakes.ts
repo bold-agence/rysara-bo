@@ -82,7 +82,16 @@ export function testListItem(overrides: Partial<ReservationListItem> = {}): Rese
       email: 'aminata.diop@example.com',
       phone: '+221 70 000 00 00',
     },
-    accommodation: { id: 1, slug: 'chambre-jardin', nameFr: 'Chambre Jardin' },
+    accommodation: {
+      id: 1,
+      slug: 'chambre-jardin',
+      nameFr: 'Chambre Jardin',
+      photo: {
+        path: '/assets/rooms/chambre-jardin.webp',
+        altFr: 'Chambre Jardin, lit double',
+        altEn: 'Garden Room, double bed',
+      },
+    },
     checkIn: '2026-12-12',
     checkOut: '2026-12-15',
     nights: 3,
