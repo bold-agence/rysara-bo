@@ -58,6 +58,13 @@ import { DetailSkeletonComponent } from '../../shared/skeleton/detail-skeleton.c
 /** Fenêtre ouverte sur la fiche. */
 type DialogKind = 'confirm' | 'decline' | 'cancel' | 'reset' | 'remove' | 'extras' | 'edit';
 
+/** Fenêtres avec l'e-mail au client relu avant l'envoi. */
+type MailKind = Extract<DialogKind, 'confirm' | 'decline' | 'cancel'>;
+
+function isMailKind(kind: DialogKind | null): kind is MailKind {
+  return kind === 'confirm' || kind === 'decline' || kind === 'cancel';
+}
+
 /** Erreurs qui laissent la fenêtre ouverte : on peut corriger et réessayer. */
 const RETRYABLE = new Set<ApiError['code']>([
   'VALIDATION_FAILED',
@@ -68,11 +75,15 @@ const RETRYABLE = new Set<ApiError['code']>([
   'UNKNOWN_ERROR',
 ]);
 
-/** Message quand l'API dit qu'aucun e-mail n'est parti alors qu'il était demandé. */
 /** Jours d'un service à la journée incorrects (contrôle avant l'envoi). */
 const DAYS_ERROR = `Indiquez entre 1 et ${MAX_EXTRA_DAYS} jours, ou laissez vide (inconnu).`;
 
+/** Message quand l'API dit qu'aucun e-mail n'est parti alors qu'il était demandé. */
 const EMAIL_NOT_SENT = "L'e-mail n'est pas parti : prévenez le client autrement.";
+
+/** Refus 409 INVALID_RESERVATION_STATUS d'une demande passée en EXPIRED entre-temps. */
+const EXPIRED_REFUSAL =
+  'Cette demande a expiré : le séjour est passé sans réponse. Elle ne peut plus être confirmée, refusée, annulée ni modifiée ; seule la note interne reste modifiable.';
 
 /**
  * Fiche d'une réservation (`/reservations/RY-0001`, aussi ouverte par les liens des e-mails de
@@ -80,11 +91,15 @@ const EMAIL_NOT_SENT = "L'e-mail n'est pas parti : prévenez le client autrement
  *
  * Avec reservations.manage : confirmer ou refuser, demande du site comme saisie en attente (motif
  * du refus, e-mail au client relu et modifiable avant l'envoi, coché d'office pour une demande du
- * site), annuler (sans e-mail : l'API n'en a pas encore), remettre en attente, modifier,
- * changer les services, supprimer une saisie manuelle. Avec reservations.view seul : lecture.
+ * site), annuler (même fenêtre d'e-mail que le refus), remettre en attente, modifier, changer les
+ * services, supprimer une saisie manuelle. Avec reservations.view seul : lecture.
  *
- * Après un refus de l'API (statut changé entre-temps, chambres prises…), le message traduit
- * s'affiche et la fiche est rechargée.
+ * Demande expirée (EXPIRED, posée chaque nuit par l'API) : aucune action sur la réservation,
+ * seulement « Demande expirée : le séjour est passé sans réponse. », « Écrire au client » (pour
+ * s'excuser ou proposer d'autres dates) et « Supprimer » pour une saisie ; la note reste modifiable.
+ *
+ * Après un refus de l'API (statut changé entre-temps, chambres prises, demande expirée…), le
+ * message traduit s'affiche et la fiche est rechargée.
  */
 @Component({
   selector: 'ry-reservation-detail-page',
@@ -136,7 +151,7 @@ export class ReservationDetailPageComponent {
   protected readonly dialogPending = signal(false);
   protected readonly dialogError = signal<string | null>(null);
 
-  /** Fenêtre d'e-mail (confirmer, refuser). */
+  /** Fenêtre d'e-mail (confirmer, refuser, annuler). */
   protected readonly preview = signal<MailPreview | null>(null);
   protected readonly previewPending = signal(false);
   protected readonly previewError = signal<string | null>(null);
@@ -278,7 +293,8 @@ export class ReservationDetailPageComponent {
     this.notice.set(null);
     this.dialogError.set(null);
     this.dialog.set(kind);
-    if (kind === 'confirm' || kind === 'decline') {
+    if (isMailKind(kind)) {
+      // Coché d'office pour une demande du site, décoché pour une saisie manuelle.
       const reservation = this.reservation();
       this.sendEmail.set(reservation?.source === 'WEBSITE');
       this.declineReason.set('FULLY_BOOKED');
@@ -309,7 +325,7 @@ export class ReservationDetailPageComponent {
   protected async loadPreview(): Promise<void> {
     const reservation = this.reservation();
     const kind = this.dialog();
-    if (!reservation || (kind !== 'confirm' && kind !== 'decline')) {
+    if (!reservation || !isMailKind(kind)) {
       return;
     }
     this.previewPending.set(true);
@@ -318,7 +334,9 @@ export class ReservationDetailPageComponent {
       const preview =
         kind === 'confirm'
           ? await this.api.confirmationPreview(reservation.reference)
-          : await this.api.declinePreview(reservation.reference, this.declineReason());
+          : kind === 'decline'
+            ? await this.api.declinePreview(reservation.reference, this.declineReason())
+            : await this.api.cancellationPreview(reservation.reference);
       if (this.dialog() !== kind) {
         return;
       }
@@ -342,8 +360,8 @@ export class ReservationDetailPageComponent {
     void this.loadPreview();
   }
 
-  protected confirmLabel(kind: 'confirm' | 'decline'): string {
-    const verb = kind === 'confirm' ? 'Confirmer' : 'Refuser';
+  protected confirmLabel(kind: MailKind): string {
+    const verb = { confirm: 'Confirmer', decline: 'Refuser', cancel: 'Annuler le séjour' }[kind];
     return this.sendEmail() ? `${verb} et envoyer` : `${verb} sans e-mail`;
   }
 
@@ -395,7 +413,7 @@ export class ReservationDetailPageComponent {
     if (!reservation || !kind || this.dialogPending() || this.previewPending()) {
       return;
     }
-    if ((kind === 'confirm' || kind === 'decline') && !this.preview()) {
+    if (isMailKind(kind) && !this.preview()) {
       return;
     }
     this.dialogPending.set(true);
@@ -418,6 +436,12 @@ export class ReservationDetailPageComponent {
         this.closeAll();
         this.panelError.set(this.describe(apiError));
         await this.afterRefusal(apiError);
+        if (
+          apiError.code === 'INVALID_RESERVATION_STATUS' &&
+          this.reservation()?.status === 'EXPIRED'
+        ) {
+          this.panelError.set(EXPIRED_REFUSAL);
+        }
       }
     }
   }
@@ -439,9 +463,7 @@ export class ReservationDetailPageComponent {
         );
         return true;
       case 'cancel':
-        this.setReservation(await this.api.cancel(reference));
-        this.toast.show('Séjour annulé · dates libérées');
-        void this.badges.load();
+        this.afterAction(await this.api.cancel(reference, email), 'Séjour annulé · dates libérées');
         return true;
       case 'reset':
         this.setReservation(await this.api.resetToPending(reference));
@@ -535,7 +557,7 @@ export class ReservationDetailPageComponent {
     };
     this.subjectError.set(message('subject'));
     this.bodyError.set(message('body'));
-    this.sendError.set(kind === 'confirm' || kind === 'decline' ? message('sendEmail') : null);
+    this.sendError.set(isMailKind(kind) ? message('sendEmail') : null);
     const extraErrors: Record<string, string> = {};
     if (kind === 'extras') {
       for (const [field, code] of Object.entries(error.fields)) {

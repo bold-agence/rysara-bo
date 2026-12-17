@@ -76,7 +76,7 @@ export const API_ERROR_MESSAGES = {
   RESERVATION_NOT_FOUND: 'Réservation introuvable.',
   INVALID_REFERENCE: 'Cette référence de réservation est incorrecte.',
   INVALID_RESERVATION_STATUS:
-    "Cette action n'est pas possible dans l'état actuel de la réservation.",
+    "Cette action n'est pas possible dans l'état actuel de la réservation (traitée entre-temps, ou demande expirée).",
   STAY_OVER: 'Ce séjour est terminé : il ne peut plus être modifié.',
   WEBSITE_RESERVATION: 'Une demande du site ne se supprime pas : refusez-la ou annulez-la.',
   GUEST_EMAIL_TAKEN: 'Cette adresse e-mail est déjà celle d’un autre client.',

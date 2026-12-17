@@ -37,7 +37,13 @@ export const EMPTY_FILTERS: ReservationFilters = {
   page: 1,
 };
 
-const STATUSES: readonly ReservationStatus[] = ['PENDING', 'CONFIRMED', 'DECLINED', 'CANCELLED'];
+const STATUSES: readonly ReservationStatus[] = [
+  'PENDING',
+  'CONFIRMED',
+  'DECLINED',
+  'CANCELLED',
+  'EXPIRED',
+];
 const DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
 function text(value: unknown): string | null {

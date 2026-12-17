@@ -1,7 +1,7 @@
 import { ReservationSource, ReservationStatus } from './reservations.model';
 import { ReservationAction, isActionAllowed, normalizeReference } from './reservation-rules';
 
-const STATUSES: ReservationStatus[] = ['PENDING', 'CONFIRMED', 'DECLINED', 'CANCELLED'];
+const STATUSES: ReservationStatus[] = ['PENDING', 'CONFIRMED', 'DECLINED', 'CANCELLED', 'EXPIRED'];
 
 function allowedStatuses(action: ReservationAction, source: ReservationSource): string[] {
   return STATUSES.filter((status) => isActionAllowed(action, { status, source }));
@@ -19,6 +19,23 @@ describe('reservation rules', () => {
       'CANCELLED',
     ]);
     expect(allowedStatuses('update', 'BOOKING')).toEqual(['PENDING', 'CONFIRMED']);
+  });
+
+  it('leaves no action on an expired request, except deleting a manual entry', () => {
+    const actions: ReservationAction[] = [
+      'confirm',
+      'decline',
+      'cancel',
+      'resetToPending',
+      'update',
+    ];
+    for (const source of ['WEBSITE', 'PHONE'] as const) {
+      for (const action of actions) {
+        expect(isActionAllowed(action, { status: 'EXPIRED', source })).toBe(false);
+      }
+    }
+    expect(isActionAllowed('remove', { status: 'EXPIRED', source: 'PHONE' })).toBe(true);
+    expect(isActionAllowed('remove', { status: 'EXPIRED', source: 'WEBSITE' })).toBe(false);
   });
 
   it('only deletes a manual entry', () => {

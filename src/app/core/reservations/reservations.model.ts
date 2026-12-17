@@ -6,7 +6,11 @@ import { AccommodationCategory } from '../accommodations/accommodations.model';
  * renseigné ou sur devis.
  */
 
-export type ReservationStatus = 'PENDING' | 'CONFIRMED' | 'DECLINED' | 'CANCELLED';
+/**
+ * EXPIRED : demande restée en attente après sa date d'arrivée, passée ainsi chaque nuit par l'API
+ * (sans e-mail). Plus aucune action ensuite, sauf la note interne (et la suppression d'une saisie).
+ */
+export type ReservationStatus = 'PENDING' | 'CONFIRMED' | 'DECLINED' | 'CANCELLED' | 'EXPIRED';
 
 export type ReservationSource =
   'WEBSITE' | 'BOOKING' | 'AIRBNB' | 'WHATSAPP' | 'PHONE' | 'EMAIL' | 'WALK_IN' | 'OTHER';

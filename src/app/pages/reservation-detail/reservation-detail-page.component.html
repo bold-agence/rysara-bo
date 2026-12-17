@@ -368,19 +368,18 @@
       @case ('cancel') {
         <ry-confirm-dialog
           dialogId="cancel-dialog"
-          kicker="Réservation"
-          confirmLabel="Annuler le séjour"
           [open]="true"
+          [wide]="true"
+          [kicker]="'E-mail au client · ' + d.languageName"
           [heading]="'Annuler le séjour de ' + d.client + ' ?'"
-          [pending]="dialogPending()"
-          [error]="dialogError()"
+          [confirmLabel]="confirmLabel('cancel')"
+          [pending]="dialogPending() || previewPending() || !preview()"
+          [error]="dialogError() ?? previewError()"
           (confirmed)="run()"
           (dismissed)="close()"
         >
-          <p class="dialog__text">
-            Les dates redeviennent libres dans les disponibilités. Le client n'est pas prévenu par
-            e-mail.
-          </p>
+          <p class="dialog__text">Les dates redeviennent libres dans les disponibilités.</p>
+          <ng-container *ngTemplateOutlet="mail" />
         </ry-confirm-dialog>
       }
       @case ('reset') {

@@ -36,6 +36,9 @@ describe('ReservationDetailPageComponent', () => {
     api.declinePreview.mockImplementation((_reference, reason) =>
       Promise.resolve(testPreview({ subject: `Refus ${reason}` })),
     );
+    api.cancellationPreview.mockResolvedValue(
+      testPreview({ subject: 'Annulation de votre réservation RY-0001' }),
+    );
   });
 
   async function render(
@@ -266,17 +269,138 @@ describe('ReservationDetailPageComponent', () => {
     );
   });
 
-  it('cancels without e-mail and says so', async () => {
-    const { button, dialog, submit, toast, settle } = await render(
+  it('cancels a website stay with the e-mail read and edited before sending', async () => {
+    const { button, dialog, host, submit, toast, settle } = await render(
       testDetail({ status: 'CONFIRMED' }),
     );
     button('Annuler le séjour').click();
     await settle();
-    expect(dialog()?.textContent).toContain("Le client n'est pas prévenu par e-mail.");
-    api.cancel.mockResolvedValue(testDetail({ status: 'CANCELLED' }));
+    expect(api.cancellationPreview).toHaveBeenCalledWith('RY-0001');
+    expect(dialog()?.textContent).toContain('Les dates redeviennent libres');
+    expect(host().querySelector<HTMLInputElement>('#mail-send')?.checked).toBe(true);
+    expect(host().querySelector<HTMLInputElement>('#mail-subject')?.value).toBe(
+      'Annulation de votre réservation RY-0001',
+    );
+    const submitButton = dialog()?.querySelector('button[type="submit"]');
+    expect(submitButton?.textContent?.trim()).toBe('Annuler le séjour et envoyer');
+    const subject = host().querySelector<HTMLInputElement>('#mail-subject')!;
+    subject.value = 'Annulation de votre séjour';
+    subject.dispatchEvent(new Event('input'));
+    api.cancel.mockResolvedValue({ ...testDetail({ status: 'CANCELLED' }), emailSent: true });
     await submit();
-    expect(api.cancel).toHaveBeenCalledWith('RY-0001');
+    expect(api.cancel).toHaveBeenCalledWith('RY-0001', {
+      sendEmail: true,
+      subject: 'Annulation de votre séjour',
+      body: 'Bonjour Aminata,\n\nVotre séjour est confirmé.',
+    });
+    expect(toast).toHaveBeenCalledWith('Séjour annulé · dates libérées · e-mail envoyé au client');
+  });
+
+  it('cancels a manual entry without e-mail by default', async () => {
+    const manual = testDetail({ source: 'PHONE', sourceLabel: 'Téléphone' });
+    const { button, dialog, host, submit, toast, settle } = await render(manual);
+    button('Annuler').click();
+    await settle();
+    expect(host().querySelector<HTMLInputElement>('#mail-send')?.checked).toBe(false);
+    expect(host().querySelector('#mail-subject')).toBeNull();
+    expect(dialog()?.querySelector('button[type="submit"]')?.textContent?.trim()).toBe(
+      'Annuler le séjour sans e-mail',
+    );
+    api.cancel.mockResolvedValue({
+      ...testDetail({ ...manual, status: 'CANCELLED' }),
+      emailSent: false,
+    });
+    await submit();
+    expect(api.cancel).toHaveBeenCalledWith('RY-0001', { sendEmail: false });
     expect(toast).toHaveBeenCalledWith('Séjour annulé · dates libérées');
+    expect(host().querySelector('.banner--notice')).toBeNull();
+  });
+
+  it('says when the client of a cancelled stay has no e-mail', async () => {
+    api.cancellationPreview.mockResolvedValue(testPreview({ to: null, canSend: false }));
+    const { button, dialog, host, submit, settle } = await render(
+      testDetail({ status: 'CONFIRMED' }),
+    );
+    button('Annuler le séjour').click();
+    await settle();
+    expect(dialog()?.textContent).toContain("Pas d'adresse e-mail");
+    expect(dialog()?.textContent).toContain(
+      "Le client n'a pas d'adresse e-mail : aucun e-mail ne partira.",
+    );
+    expect(host().querySelector('#mail-send')).toBeNull();
+    api.cancel.mockResolvedValue({ ...testDetail({ status: 'CANCELLED' }), emailSent: false });
+    await submit();
+    expect(api.cancel).toHaveBeenCalledWith('RY-0001', { sendEmail: false });
+  });
+
+  it('warns when the cancellation e-mail did not leave', async () => {
+    const { button, submit, host, settle } = await render(testDetail({ status: 'CONFIRMED' }));
+    button('Annuler le séjour').click();
+    await settle();
+    api.cancel.mockResolvedValue({ ...testDetail({ status: 'CANCELLED' }), emailSent: false });
+    await submit();
+    expect(host().querySelector('.banner--notice')?.textContent).toBe(
+      "Séjour annulé · dates libérées. L'e-mail n'est pas parti : prévenez le client autrement.",
+    );
+  });
+
+  it('shows an expired request without any action, the note still editable', async () => {
+    const expired = testDetail({ status: 'EXPIRED' });
+    const { host, button, settle, toast } = await render(expired);
+    const decision = host().querySelector('.decision')!;
+    expect(decision.textContent).toContain('Demande expirée : le séjour est passé sans réponse.');
+    // Aucun bouton d'action ; « Écrire au client » reste (s'excuser, proposer d'autres dates).
+    expect(decision.querySelectorAll('button')).toHaveLength(0);
+    const links = [...decision.querySelectorAll('a')];
+    expect(links.map((link) => link.textContent?.trim())).toEqual(['Écrire au client']);
+    expect(links[0]?.getAttribute('href')).toBe('mailto:aminata.diop@example.com');
+    expect(host().querySelector('.detail__meta .badge')?.className).toBe('badge badge--expired');
+    expect(host().querySelector('.detail__meta .badge')?.textContent).toBe('Expirée');
+    expect(host().textContent).not.toContain('Modifier les services');
+    const note = host().querySelector<HTMLTextAreaElement>('#note')!;
+    note.value = 'Client injoignable';
+    note.dispatchEvent(new Event('input'));
+    await settle();
+    api.updateNote.mockResolvedValue({ ...expired, internalNote: 'Client injoignable' });
+    button('Enregistrer la note').click();
+    await settle();
+    expect(api.updateNote).toHaveBeenCalledWith('RY-0001', 'Client injoignable');
+    expect(toast).toHaveBeenCalledWith('Note enregistrée');
+  });
+
+  it('still deletes an expired manual entry, like the API', async () => {
+    const { host } = await render(
+      testDetail({ status: 'EXPIRED', source: 'PHONE', sourceLabel: 'Téléphone' }),
+    );
+    const buttons = [...host().querySelectorAll('.decision button')].map((item) =>
+      item.textContent?.trim(),
+    );
+    expect(buttons).toEqual(['Supprimer']);
+  });
+
+  it('explains a refusal on a request that expired in the meantime', async () => {
+    const { button, submit, host, settle, dialog } = await render();
+    button('Confirmer le séjour').click();
+    await settle();
+    api.confirm.mockRejectedValue(new ApiError(409, 'INVALID_RESERVATION_STATUS'));
+    api.get.mockResolvedValue(testDetail({ status: 'EXPIRED' }));
+    await submit();
+    expect(dialog()).toBeNull();
+    expect(host().querySelector('.banner')?.textContent).toBe(
+      'Cette demande a expiré : le séjour est passé sans réponse. Elle ne peut plus être confirmée, refusée, annulée ni modifiée ; seule la note interne reste modifiable.',
+    );
+    expect(host().querySelector('.decision')?.querySelectorAll('button')).toHaveLength(0);
+  });
+
+  it('keeps the general message for another status refusal', async () => {
+    const { button, submit, host, settle } = await render(testDetail({ status: 'CONFIRMED' }));
+    button('Remettre en « nouvelle »').click();
+    await settle();
+    api.resetToPending.mockRejectedValue(new ApiError(409, 'INVALID_RESERVATION_STATUS'));
+    await submit();
+    expect(host().querySelector('.banner')?.textContent).toBe(
+      "Cette action n'est pas possible dans l'état actuel de la réservation (traitée entre-temps, ou demande expirée).",
+    );
   });
 
   it('puts a handled request back to « nouvelle »', async () => {

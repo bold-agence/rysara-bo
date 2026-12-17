@@ -71,6 +71,8 @@ export function reservationView(reservation: ReservationDetail, currentYear: num
     actionTitle: mode === 'done' ? 'Suivi' : 'Votre réponse',
     doneText: doneText(reservation),
     resetLabel: isSite ? 'Remettre en « nouvelle »' : 'Remettre en attente',
+    /** Demande expirée : aucune action sur la réservation (écrire au client et la note restent). */
+    expired: reservation.status === 'EXPIRED',
     conflict: conflicts
       ? `Attention : ${reservation.accommodation.category === 'STUDIO' ? "le studio n'est pas libre" : "il n'y a pas assez de chambres libres"} pour confirmer (nuits du ${conflictNights(
           reservation.availability?.conflicts ?? [],
@@ -93,6 +95,9 @@ export function reservationView(reservation: ReservationDetail, currentYear: num
 export type ReservationView = ReturnType<typeof reservationView>;
 
 function unavailableText(reservation: ReservationDetail): string | null {
+  if (reservation.status === 'EXPIRED') {
+    return null;
+  }
   const isSite = reservation.source === 'WEBSITE';
   const reasons = [
     isActionAllowed('update', reservation)
@@ -114,6 +119,8 @@ function doneText(reservation: ReservationDetail): string {
       return 'Demande refusée.';
     case 'CANCELLED':
       return 'Séjour annulé : les dates sont de nouveau libres.';
+    case 'EXPIRED':
+      return 'Demande expirée : le séjour est passé sans réponse.';
     case 'PENDING':
       return '';
   }

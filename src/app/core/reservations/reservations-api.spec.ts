@@ -46,7 +46,27 @@ describe('ReservationsApi', () => {
       '/admin/reservations/RY-0001/decline',
       { reason: 'FULLY_BOOKED', ...email },
     ],
-    ['cancel', () => api.cancel('RY-0001'), 'POST', '/admin/reservations/RY-0001/cancel', {}],
+    [
+      'cancel',
+      () => api.cancel('RY-0001', email),
+      'POST',
+      '/admin/reservations/RY-0001/cancel',
+      email,
+    ],
+    [
+      'cancel without e-mail',
+      () => api.cancel('RY-0001', { sendEmail: false }),
+      'POST',
+      '/admin/reservations/RY-0001/cancel',
+      { sendEmail: false },
+    ],
+    [
+      'cancellation preview',
+      () => api.cancellationPreview('RY-0001'),
+      'GET',
+      '/admin/reservations/RY-0001/cancel-preview',
+      null,
+    ],
     [
       'reset',
       () => api.resetToPending('RY-0001'),

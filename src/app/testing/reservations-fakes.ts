@@ -142,7 +142,14 @@ export function testList(
     page: 1,
     perPage: 10,
     total: items.length,
-    counts: { ALL: items.length, PENDING: items.length, CONFIRMED: 0, DECLINED: 0, CANCELLED: 0 },
+    counts: {
+      ALL: items.length,
+      PENDING: items.length,
+      CONFIRMED: 0,
+      DECLINED: 0,
+      CANCELLED: 0,
+      EXPIRED: 0,
+    },
     items,
     ...overrides,
   };
@@ -170,6 +177,7 @@ export function fakeReservationsApi() {
     updateNote: vi.fn<ReservationsApi['updateNote']>(),
     confirmationPreview: vi.fn<ReservationsApi['confirmationPreview']>(),
     declinePreview: vi.fn<ReservationsApi['declinePreview']>(),
+    cancellationPreview: vi.fn<ReservationsApi['cancellationPreview']>(),
     confirm: vi.fn<ReservationsApi['confirm']>(),
     decline: vi.fn<ReservationsApi['decline']>(),
     cancel: vi.fn<ReservationsApi['cancel']>(),

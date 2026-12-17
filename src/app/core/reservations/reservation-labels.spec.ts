@@ -8,6 +8,7 @@ import {
   nightsLabel,
   receivedLabel,
   shortDate,
+  STATUS_TABS,
   statusLabel,
   stayRange,
 } from './reservation-labels';
@@ -21,6 +22,16 @@ describe('reservation labels', () => {
     expect(statusLabel({ status: 'CONFIRMED', source: 'WEBSITE' })).toBe('Confirmée');
     expect(statusLabel({ status: 'DECLINED', source: 'WEBSITE' })).toBe('Refusée');
     expect(statusLabel({ status: 'CANCELLED', source: 'BOOKING' })).toBe('Annulée');
+    expect(statusLabel({ status: 'EXPIRED', source: 'WEBSITE' })).toBe('Expirée');
+    expect(STATUS_TABS.map((tab) => tab.label)).toEqual([
+      'Toutes',
+      'À traiter',
+      'Confirmées',
+      'Refusées',
+      'Annulées',
+      'Expirées',
+    ]);
+    expect(STATUS_TABS.at(-1)?.status).toBe('EXPIRED');
   });
 
   it('writes the amounts of the API without computing anything', () => {

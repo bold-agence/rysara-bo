@@ -212,6 +212,12 @@ body {
   color: #757575;
 }
 
+/* Demande expirée (passée sans réponse) : grise comme l'annulée, en pointillés. */
+.badge--expired {
+  border: 1px dashed #757575;
+  color: #757575;
+}
+
 /*
  * Listes filtrables (Réservations, Messages), même disposition : la ligne du titre garde le titre
  * et l'action principale ; dessous, avant le trait (`.page-tools` de ry-page-header), la

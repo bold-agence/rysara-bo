@@ -93,9 +93,13 @@ export class ReservationsApi {
     );
   }
 
-  /** Sans e-mail : l'API n'en a pas encore pour l'annulation. */
-  cancel(reference: string): Promise<ReservationDetail> {
-    return send(this.http.post<ReservationDetail>(`${path(reference)}/cancel`, {}));
+  cancellationPreview(reference: string): Promise<MailPreview> {
+    return send(this.http.get<MailPreview>(`${path(reference)}/cancel-preview`));
+  }
+
+  /** E-mail d'annulation facultatif : l'API n'en envoie aucun sans `sendEmail: true`. */
+  cancel(reference: string, email: EmailChoice): Promise<ReservationActionResult> {
+    return send(this.http.post<ReservationActionResult>(`${path(reference)}/cancel`, email));
   }
 
   resetToPending(reference: string): Promise<ReservationDetail> {

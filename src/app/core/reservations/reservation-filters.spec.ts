@@ -32,6 +32,10 @@ describe('reservation filters', () => {
     });
   });
 
+  it('reads the expired tab of the address', () => {
+    expect(filtersFromParams({ status: 'EXPIRED' }).status).toBe('EXPIRED');
+  });
+
   it('ignores wrong values instead of sending them to the API', () => {
     expect(
       filtersFromParams({

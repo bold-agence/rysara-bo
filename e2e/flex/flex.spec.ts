@@ -240,7 +240,12 @@ test('reservations screens, from 320 to 2560 px', async ({ page }) => {
   await expect(page.locator('a.booking').first()).toBeVisible();
   problems.push(...(await sweep(page, 'réservations')));
 
-  for (const path of ['/reservations/RY-1000', '/reservations/RY-1003', '/reservations/RY-9999']) {
+  for (const path of [
+    '/reservations/RY-1000',
+    '/reservations/RY-1003',
+    '/reservations/RY-1008',
+    '/reservations/RY-9999',
+  ]) {
     await open(page, path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     problems.push(...(await sweep(page, path)));
