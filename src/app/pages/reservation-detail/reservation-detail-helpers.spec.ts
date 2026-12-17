@@ -138,6 +138,25 @@ describe('reservation view', () => {
     expect(cancelled.canUpdate).toBe(false);
   });
 
+  it('shows an expired request without any action', () => {
+    for (const source of ['WEBSITE', 'PHONE'] as const) {
+      const expired = reservationView(testDetail({ status: 'EXPIRED', source }), 2026);
+      expect(expired).toMatchObject({
+        mode: 'done',
+        expired: true,
+        status: 'Expirée',
+        statusClass: 'badge badge--expired',
+        doneText: 'Demande expirée : le séjour est passé sans réponse.',
+        unavailable: null,
+        canConfirm: false,
+        canDecline: false,
+        canCancel: false,
+        canReset: false,
+        canUpdate: false,
+      });
+    }
+  });
+
   it('writes the service lines of the API', () => {
     const view = reservationView(
       testDetail({

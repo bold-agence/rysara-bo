@@ -45,8 +45,11 @@ describe('ReservationsPageComponent', () => {
             accommodation: { id: 2, slug: 'studio', nameFr: 'Studio', photo: null },
           }),
           testListItem({ id: 3, reference: 'RY-0003', status: 'CONFIRMED' }),
+          testListItem({ id: 4, reference: 'RY-0004', status: 'EXPIRED' }),
         ],
-        { counts: { ALL: 3, PENDING: 2, CONFIRMED: 1, DECLINED: 0, CANCELLED: 0 } },
+        {
+          counts: { ALL: 4, PENDING: 2, CONFIRMED: 1, DECLINED: 0, CANCELLED: 0, EXPIRED: 1 },
+        },
       ),
     );
   });
@@ -89,6 +92,7 @@ describe('ReservationsPageComponent', () => {
       '/reservations/RY-0001',
       '/reservations/RY-0002',
       '/reservations/RY-0003',
+      '/reservations/RY-0004',
     ]);
     expect(rows[0]?.textContent).toContain('Aminata Diop');
     expect(rows[0]?.textContent).toContain('reçue le 8 déc.');
@@ -100,11 +104,21 @@ describe('ReservationsPageComponent', () => {
     const tabs = [...host.querySelectorAll('[role="tab"]')].map((tab) =>
       tab.textContent?.replace(/\s+/g, ' ').trim(),
     );
-    expect(tabs).toEqual(['Toutes 3', 'À traiter 2', 'Confirmées 1', 'Refusées 0', 'Annulées 0']);
+    expect(rows[3]?.querySelector('.badge')?.className).toBe('badge badge--expired');
+    expect(rows[3]?.querySelector('.badge')?.textContent).toBe('Expirée');
+    expect(tabs).toEqual([
+      'Toutes 4',
+      'À traiter 2',
+      'Confirmées 1',
+      'Refusées 0',
+      'Annulées 0',
+      'Expirées 1',
+    ]);
     expect(TestBed.inject(ReservationListStateService).last()?.references).toEqual([
       'RY-0001',
       'RY-0002',
       'RY-0003',
+      'RY-0004',
     ]);
   });
 
@@ -154,6 +168,12 @@ describe('ReservationsPageComponent', () => {
     host.querySelectorAll<HTMLButtonElement>('[role="tab"]')[2]?.click();
     await settle();
     expect(router.url).toBe('/reservations?status=CONFIRMED&accommodation=2&q=diop');
+    host.querySelectorAll<HTMLButtonElement>('[role="tab"]')[5]?.click();
+    await settle();
+    expect(router.url).toBe('/reservations?status=EXPIRED&accommodation=2&q=diop');
+    expect(api.list).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'EXPIRED' }));
+    host.querySelectorAll<HTMLButtonElement>('[role="tab"]')[2]?.click();
+    await settle();
     const source = host.querySelector<HTMLSelectElement>('#filter-source')!;
     source.value = 'PHONE';
     source.dispatchEvent(new Event('change'));

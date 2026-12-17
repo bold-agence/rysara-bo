@@ -206,8 +206,18 @@ test('reservations screens without a template equivalent', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Claire Dubois' })).toBeVisible();
   await shoot('reservation-confirmed');
   await page.getByRole('button', { name: 'Annuler le séjour' }).click();
+  // Aperçu de l'e-mail d'annulation chargé avant la capture.
+  await expect(page.getByRole('dialog').locator('.mail__to')).toBeVisible();
   await shoot('reservation-dialog-cancel', 'dialog');
   await page.keyboard.press('Escape');
+
+  // Demande expirée : aucune action, le texte de suivi et « Écrire au client » ; onglet « Expirées ».
+  await page.goto('/reservations/RY-1008');
+  await expect(page.locator('.decision')).toContainText('Demande expirée');
+  await shoot('reservation-expired');
+  await page.goto('/reservations?status=EXPIRED');
+  await expect(page.locator('a.booking')).toHaveCount(1);
+  await shoot('reservations-expired');
 
   await page.goto('/reservations');
   await page.getByRole('button', { name: /Nouvelle réservation/ }).click();

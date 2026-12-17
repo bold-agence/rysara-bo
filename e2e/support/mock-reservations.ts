@@ -112,7 +112,7 @@ export const RESERVATIONS_READER: MockUser & { id: number } = {
   permissions: ['reservations.view'],
 };
 
-type Status = 'PENDING' | 'CONFIRMED' | 'DECLINED' | 'CANCELLED';
+type Status = 'PENDING' | 'CONFIRMED' | 'DECLINED' | 'CANCELLED' | 'EXPIRED';
 const SOURCE_LABELS: Record<string, string> = {
   WEBSITE: 'Site',
   BOOKING: 'Booking.com',
@@ -242,6 +242,18 @@ const SEEDS: Seed[] = [
     adults: 2,
     amount: 255000,
   },
+  {
+    // Demande du site restée sans réponse après son arrivée : passée en EXPIRED par l'API.
+    firstName: 'Ibrahima',
+    lastName: 'Gaye',
+    status: 'EXPIRED',
+    source: 'WEBSITE',
+    accommodation: 3,
+    checkIn: '2026-12-02',
+    nights: 2,
+    adults: 2,
+    amount: 170000,
+  },
 ];
 
 function addDays(iso: string, days: number): string {
@@ -367,7 +379,7 @@ export function manyReservations(size: number): MockReservation[] {
   });
 }
 
-const STATUSES: Status[] = ['PENDING', 'CONFIRMED', 'DECLINED', 'CANCELLED'];
+const STATUSES: Status[] = ['PENDING', 'CONFIRMED', 'DECLINED', 'CANCELLED', 'EXPIRED'];
 
 /** Liste filtrée et paginée, comme `GET /admin/reservations`. */
 function listOf(reservations: MockReservation[], params: URLSearchParams) {
@@ -403,20 +415,22 @@ function listOf(reservations: MockReservation[], params: URLSearchParams) {
   };
 }
 
-function preview(item: MockReservation, kind: 'confirm' | 'decline') {
+function preview(item: MockReservation, kind: 'confirm' | 'decline' | 'cancel') {
   const name = item.guest.firstName ?? item.guest.lastName;
   return {
     to: item.guest.email,
     canSend: item.guest.email !== null,
     language: item.language,
-    subject:
-      kind === 'confirm'
-        ? `Votre séjour au Rysara Hôtel est confirmé (${item.reference})`
-        : `Votre demande de réservation ${item.reference} au Rysara Hôtel`,
-    body:
-      kind === 'confirm'
-        ? `Bonjour ${name},\n\nNous avons le plaisir de confirmer votre séjour en ${item.accommodation.nameFr}, du ${item.checkIn} au ${item.checkOut}.\n\nÀ très bientôt,\nL'équipe du Rysara Hôtel`
-        : `Bonjour ${name},\n\nNous sommes désolés : nous ne pouvons pas accueillir votre demande aux dates choisies.\n\nL'équipe du Rysara Hôtel`,
+    subject: {
+      confirm: `Votre séjour au Rysara Hôtel est confirmé (${item.reference})`,
+      decline: `Votre demande de réservation ${item.reference} au Rysara Hôtel`,
+      cancel: `Annulation de votre réservation ${item.reference} au Rysara Hôtel`,
+    }[kind],
+    body: {
+      confirm: `Bonjour ${name},\n\nNous avons le plaisir de confirmer votre séjour en ${item.accommodation.nameFr}, du ${item.checkIn} au ${item.checkOut}.\n\nÀ très bientôt,\nL'équipe du Rysara Hôtel`,
+      decline: `Bonjour ${name},\n\nNous sommes désolés : nous ne pouvons pas accueillir votre demande aux dates choisies.\n\nL'équipe du Rysara Hôtel`,
+      cancel: `Bonjour ${name},\n\nVotre réservation ${item.reference} en ${item.accommodation.nameFr}, du ${item.checkIn} au ${item.checkOut}, est annulée.\n\nL'équipe du Rysara Hôtel`,
+    }[kind],
   };
 }
 
@@ -473,6 +487,9 @@ export async function mockReservations(
       }
       if (match[2] === '/decline-preview') {
         return json(route, 200, preview(item, 'decline'));
+      }
+      if (match[2] === '/cancel-preview') {
+        return json(route, 200, preview(item, 'cancel'));
       }
       if (!match[2]) {
         return json(route, 200, item);

@@ -23,6 +23,7 @@ export const STATUS_TABS: readonly { readonly status: ReservationStatus | null; 
     { status: 'CONFIRMED', label: 'Confirmées' },
     { status: 'DECLINED', label: 'Refusées' },
     { status: 'CANCELLED', label: 'Annulées' },
+    { status: 'EXPIRED', label: 'Expirées' },
   ];
 
 /** Statut d'une réservation : « Nouvelle » pour une demande du site, « En attente » pour une saisie. */
@@ -36,6 +37,8 @@ export function statusLabel(reservation: Pick<ReservationListItem, 'status' | 's
       return 'Refusée';
     case 'CANCELLED':
       return 'Annulée';
+    case 'EXPIRED':
+      return 'Expirée';
   }
 }
 

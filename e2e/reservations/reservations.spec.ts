@@ -3,8 +3,11 @@
  * - une demande du site (POST /reservations public) : e-mail « Nouvelle demande » à l'hôtel dont
  *   le lien ouvre la fiche ; confirmation avec le texte relu et modifié (lu dans Mailpit), remise
  *   en « nouvelle », refus avec motif (e-mail lu dans Mailpit) ;
- * - une saisie manuelle en attente : annulation (sans e-mail), remise en attente, suppression ;
- * - liste : onglets, recherche, filtres gardés dans l'adresse, pastille du menu ;
+ * - une saisie manuelle en attente : annulation (client sans e-mail), remise en attente, suppression ;
+ * - annulation d'un séjour confirmé : e-mail coché d'office pour une demande du site, relu et
+ *   modifié (lu dans Mailpit) ; décoché pour une saisie manuelle ;
+ * - liste : onglets (dont « Expirées », comparé à counts.EXPIRED), recherche, filtres gardés dans
+ *   l'adresse, pastille du menu ;
  * - services d'une demande du site en attente : jours préremplis, aucun choix d'e-mail envoyé
  *   (l'API le refuse hors réservation confirmée) ;
  * - saisie manuelle complète (tous les champs, vérifiés dans l'API), estimation, modification et
@@ -238,6 +241,22 @@ test('list: tabs, search kept in the address, menu badge', async () => {
     .pendingReservations;
   await expect(page.locator('.side__nav .count')).toHaveText(String(pending));
 
+  // Onglet « Expirées » : le nombre de l'API (aucune route ne fait expirer une demande à la
+  // demande : la base de test peut n'en avoir aucune).
+  const { counts } = await admin.json<{ counts: { EXPIRED: number } }>(
+    'GET',
+    '/admin/reservations?perPage=1',
+  );
+  const expiredTab = page.getByRole('tab', { name: /Expirées/ });
+  await expect(expiredTab).toContainText(String(counts.EXPIRED));
+  await expiredTab.click();
+  await expect(page).toHaveURL(/\/reservations\?status=EXPIRED$/);
+  if (counts.EXPIRED) {
+    await expect(page.locator('a.booking .badge').first()).toHaveText('Expirée');
+  } else {
+    await expect(page.locator('a.booking')).toHaveCount(0);
+  }
+
   await page.getByRole('tab', { name: /À traiter/ }).click();
   await expect(page).toHaveURL(/\/reservations\?status=PENDING$/);
   await page.getByLabel('Rechercher').fill(manual);
@@ -354,8 +373,11 @@ test('manual entry: cancel without e-mail, back to pending, delete', async () =>
 
   await page.locator('.decision').getByRole('button', { name: 'Annuler', exact: true }).click();
   const cancel = dialog(page, 'Annuler le séjour de Ousmane Ba ?');
-  await expect(cancel).toContainText("Le client n'est pas prévenu par e-mail.");
-  await cancel.getByRole('button', { name: 'Annuler le séjour' }).click();
+  await expect(cancel).toContainText(
+    "Le client n'a pas d'adresse e-mail : aucun e-mail ne partira.",
+  );
+  await expect(cancel.getByLabel("Envoyer l'e-mail au client")).toHaveCount(0);
+  await cancel.getByRole('button', { name: 'Annuler le séjour sans e-mail' }).click();
   await expect(page.locator('.detail__meta .badge')).toHaveText('Annulée');
   await expect(page.locator('.toast')).toContainText('Séjour annulé · dates libérées');
 
@@ -372,6 +394,68 @@ test('manual entry: cancel without e-mail, back to pending, delete', async () =>
   await expect(page).toHaveURL(/\/reservations(\?.*)?$/);
   await expect(page.locator('.toast')).toContainText(`Réservation ${manual} supprimée`);
   expect((await admin.request('GET', `/admin/reservations/${manual}`)).status).toBe(404);
+});
+
+test('cancel a confirmed website stay with the e-mail read and edited', async () => {
+  test.setTimeout(120_000);
+  const page = pages.superadmin;
+  // La demande du site, refusée plus haut, est remise en attente puis confirmée sans e-mail.
+  await admin.request('POST', `/admin/reservations/${website}/reset-to-pending`, {});
+  await admin.request('POST', `/admin/reservations/${website}/confirm`, { sendEmail: false });
+  await openReservation(page, website);
+  await expect(page.locator('.detail__meta .badge')).toHaveText('Confirmée');
+  await page.getByRole('button', { name: 'Annuler le séjour' }).click();
+  const window = dialog(page, 'Annuler le séjour de Aminata Diop ?');
+  await expect(window).toContainText(GUEST.email);
+  await expect(window.getByLabel("Envoyer l'e-mail au client")).toBeChecked();
+  await expect(window.getByLabel('Objet')).toHaveValue(new RegExp(website));
+  const subject = `Annulation ${website} (relue)`;
+  await window.getByLabel('Objet').fill(subject);
+  const body = window.getByLabel('Message');
+  await body.fill(
+    `${await body.inputValue()}\n\nAu plaisir de vous accueillir une autre fois (test).`,
+  );
+  const since = new Date();
+  await window.getByRole('button', { name: 'Annuler le séjour et envoyer' }).click();
+  await expect(window).toBeHidden({ timeout: SENT_EMAIL_TIMEOUT });
+  await expect(page.locator('.toast')).toContainText(
+    'Séjour annulé · dates libérées · e-mail envoyé au client',
+  );
+  await expect(page.locator('.detail__meta .badge')).toHaveText('Annulée');
+  const mail = await waitForMail(GUEST.email, subject, since);
+  expect(mail.Text).toContain('Au plaisir de vous accueillir une autre fois (test).');
+});
+
+test('cancel a confirmed manual entry: e-mail unchecked by default', async () => {
+  const page = pages.superadmin;
+  const reference = (
+    await admin.json<Created>('POST', '/admin/reservations', {
+      accommodationId: room.id,
+      checkIn: '2027-05-10',
+      checkOut: '2027-05-12',
+      roomCount: 1,
+      adults: 1,
+      children: 0,
+      guest: { lastName: 'Sarr', firstName: 'Mariama', email: uniqueEmail('mariama.sarr') },
+      source: 'PHONE',
+      status: 'CONFIRMED',
+      language: 'fr',
+    })
+  ).reference;
+  await openReservation(page, reference);
+  await page.getByRole('button', { name: 'Annuler le séjour' }).click();
+  const window = dialog(page, 'Annuler le séjour de Mariama Sarr ?');
+  await expect(window.getByLabel("Envoyer l'e-mail au client")).not.toBeChecked();
+  await expect(window.getByLabel('Objet')).toHaveCount(0);
+  const sent = page.waitForRequest(
+    (request) => request.method() === 'POST' && request.url().endsWith('/cancel'),
+  );
+  await window.getByRole('button', { name: 'Annuler le séjour sans e-mail' }).click();
+  expect((await sent).postDataJSON()).toEqual({ sendEmail: false });
+  await expect(window).toBeHidden();
+  await expect(page.locator('.toast')).toHaveText('Séjour annulé · dates libérées');
+  await expect(page.locator('.detail__meta .badge')).toHaveText('Annulée');
+  await admin.request('DELETE', `/admin/reservations/${reference}`);
 });
 
 test('complete manual entry with every field, stored as typed', async () => {
