@@ -298,7 +298,26 @@ export function longMessages(): MockMessage[] {
       email: 'anne-sophie.ndeye-coumba.diop-sall-mbaye@tres-long-sous-domaine.example.com',
       phone: '+221 00 000 00 00 00 00 00',
       body: `${'x'.repeat(300)}\n${'Bonjour, '.repeat(80)}`,
+      // 3 réponses : les 2 plus anciennes (noms et textes très longs) se replient sur une ligne.
       replies: [
+        {
+          id: 7,
+          recipient: 'anne-sophie.ndeye-coumba.diop-sall-mbaye@tres-long-sous-domaine.example.com',
+          subject: `Re : ${'v'.repeat(120)}`,
+          body: `${'Bonjour, '.repeat(30)}\n${'u'.repeat(200)}`,
+          emailStatus: 'SENT',
+          sentAt: '2026-12-08T09:00:00.000Z',
+          sentBy: { id: 3, firstName: 'Marie-Charlotte-Évangéline', lastName: 'de La Tour-Ndiaye' },
+        },
+        {
+          id: 8,
+          recipient: 'anne-sophie.ndeye-coumba.diop-sall-mbaye@tres-long-sous-domaine.example.com',
+          subject: 'Re : séminaire',
+          body: 't'.repeat(300),
+          emailStatus: 'SENT',
+          sentAt: '2026-12-09T09:00:00.000Z',
+          sentBy: null,
+        },
         {
           id: 9,
           recipient: 'anne-sophie.ndeye-coumba.diop-sall-mbaye@tres-long-sous-domaine.example.com',

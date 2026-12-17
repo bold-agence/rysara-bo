@@ -282,6 +282,14 @@ test('messages screens, from 320 to 2560 px', async ({ page }) => {
     problems.push(...(await sweep(page, path)));
   }
 
+  // Historique : lignes repliées (noms et textes très longs), puis tout déplié.
+  await open(page, '/messages/7');
+  await expect(page.locator('button.reply__toggle')).toHaveCount(2);
+  problems.push(...(await sweep(page, 'historique replié')));
+  await page.getByRole('button', { name: 'Tout déplier' }).click();
+  await expect(page.locator('.reply__content')).toHaveCount(3);
+  problems.push(...(await sweep(page, 'historique déplié')));
+
   await open(page, '/messages/7');
   await page.locator('#reply-body').fill('');
   await page.getByRole('button', { name: 'Envoyer la réponse' }).click();

@@ -13,17 +13,15 @@ import { SessionService } from '../../core/auth/session.service';
 import { ApiError, toApiError } from '../../core/http/api-error';
 import {
   LANGUAGE_NAMES,
-  authorName,
   backLabel,
-  fullDateTime,
   phoneHref,
   receivedLabel,
-  replyStatusLabel,
   unreadLabel,
 } from '../../core/messages/message-labels';
 import { MessageListStateService } from '../../core/messages/message-list-state.service';
 import { MessagesApi } from '../../core/messages/messages-api';
 import { MessageDetail, ReplyPreview } from '../../core/messages/messages.model';
+import { ReplyItem, replyItems } from '../../core/messages/reply-history';
 import {
   MAX_REPLY_LENGTH,
   MAX_REPLY_SUBJECT_LENGTH,
@@ -35,6 +33,7 @@ import { BadgesService } from '../../core/navigation/badges.service';
 import { ToastService } from '../../core/ui/toast.service';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
+import { FadeInDirective, fadeOut } from '../../shared/motion/fade-in.directive';
 import { DetailSkeletonComponent } from '../../shared/skeleton/detail-skeleton.component';
 
 /** Fenêtre ouverte : aperçu de la réponse, ou suppression. */
@@ -70,7 +69,13 @@ const ID = /^[1-9]\d{0,9}$/;
  */
 @Component({
   selector: 'ry-message-detail-page',
-  imports: [RouterLink, PageHeaderComponent, ConfirmDialogComponent, DetailSkeletonComponent],
+  imports: [
+    RouterLink,
+    PageHeaderComponent,
+    ConfirmDialogComponent,
+    DetailSkeletonComponent,
+    FadeInDirective,
+  ],
   templateUrl: './message-detail-page.component.html',
   styleUrl: './message-detail-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -120,14 +125,7 @@ export class MessageDetailPageComponent {
     if (!message) {
       return null;
     }
-    const replies = message.replies.map((reply) => ({
-      id: reply.id,
-      heading: `Réponse de ${authorName(reply.sentBy)} · ${fullDateTime(reply.sentAt)}`,
-      status: replyStatusLabel(reply.emailStatus),
-      recipient: reply.recipient,
-      subject: reply.subject,
-      body: reply.body,
-    }));
+    const replies = replyItems(message.replies);
     return {
       name: message.fullName,
       email: message.email,
@@ -147,6 +145,49 @@ export class MessageDetailPageComponent {
             : 'Le message est effacé définitivement.',
     };
   });
+
+  /**
+   * Historique : à partir de 2 réponses, les plus anciennes sont repliées sur une ligne (sauf
+   * celles en échec d'envoi) ; la dernière reste ouverte. Ids des réponses repliables ouvertes.
+   */
+  protected readonly openReplies = signal<ReadonlySet<number>>(new Set());
+  /** Réponses repliables du message affiché. */
+  private readonly collapsibleIds = computed(
+    () =>
+      this.view()
+        ?.replies.filter((reply) => reply.collapsible)
+        .map((reply) => reply.id) ?? [],
+  );
+  /** « Tout déplier » / « Tout replier » : seulement s'il y a des réponses repliables. */
+  protected readonly toggleAllLabel = computed(() => {
+    const ids = this.collapsibleIds();
+    if (!ids.length) {
+      return null;
+    }
+    const open = this.openReplies();
+    return ids.every((id) => open.has(id)) ? 'Tout replier' : 'Tout déplier';
+  });
+
+  protected isReplyOpen(reply: ReplyItem): boolean {
+    return !reply.collapsible || this.openReplies().has(reply.id);
+  }
+
+  protected toggleReply(id: number): void {
+    this.openReplies.update((open) => {
+      const next = new Set(open);
+      if (!next.delete(id)) {
+        next.add(id);
+      }
+      return next;
+    });
+  }
+
+  protected toggleAllReplies(): void {
+    const ids = this.collapsibleIds();
+    this.openReplies.set(this.toggleAllLabel() === 'Tout déplier' ? new Set(ids) : new Set());
+  }
+
+  protected readonly fadeOut = fadeOut;
 
   protected readonly languageNote = computed(() => {
     const draft = this.draft();
@@ -423,6 +464,10 @@ export class MessageDetailPageComponent {
   }
 
   private setMessage(message: MessageDetail): void {
+    // Autre message : ses réponses anciennes repartent repliées.
+    if (message.id !== this.message()?.id) {
+      this.openReplies.set(new Set());
+    }
     this.message.set(message);
     this.notFound.set(false);
     this.loadError.set(null);

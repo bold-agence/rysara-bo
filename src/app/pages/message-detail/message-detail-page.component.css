@@ -135,6 +135,71 @@
   font-size: 9px;
 }
 
+/* Réponse repliable : une ligne cliquable (bouton), chevron tourné quand elle est ouverte. */
+.reply__toggle {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 10px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.reply__toggle:focus-visible {
+  outline: 2px solid #000;
+  outline-offset: 4px;
+}
+
+.reply__chevron {
+  flex: none;
+  align-self: center;
+  transition: transform 0.15s ease-out;
+}
+
+.reply__toggle[aria-expanded='true'] .reply__chevron {
+  transform: rotate(90deg);
+}
+
+/* Ligne repliée : une seule ligne, coupée par « … » si elle dépasse. */
+.reply__line {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.reply.is-folded .reply__line {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Début du texte d'une réponse repliée : texte normal, comme le corps, en gris (contraste AA). */
+.reply__excerpt {
+  color: #555;
+}
+
+.reply.is-folded {
+  padding-block: 12px;
+}
+
+.reply__content {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.replies__bar {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 clamp(20px, 3vw, 36px) 10px;
+}
+
 .reply__subject {
   color: #555;
   font-size: 14px;

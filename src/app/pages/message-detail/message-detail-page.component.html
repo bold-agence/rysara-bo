@@ -143,17 +143,67 @@
         <p class="letter__hint">Pour supprimer ce message, archivez-le d'abord.</p>
       }
       @if (m.replies.length) {
+        <!-- À partir de 2 réponses, les anciennes se replient (la dernière et les échecs restent ouverts). -->
+        @if (toggleAllLabel(); as label) {
+          <div class="replies__bar">
+            <button type="button" class="lnk replies__all" (click)="toggleAllReplies()">
+              {{ label }}
+            </button>
+          </div>
+        }
         <ul class="replies" aria-label="Réponses envoyées">
           @for (reply of m.replies; track reply.id) {
-            <li class="reply">
-              <span class="lbl reply__head"
-                >{{ reply.heading }}
-                @if (reply.status; as status) {
-                  <span class="reply__status">{{ status }}</span>
-                }
-              </span>
-              <span class="reply__subject">Objet : {{ reply.subject }}</span>
-              <p class="reply__body">{{ reply.body }}</p>
+            <li class="reply" [class.is-folded]="!isReplyOpen(reply)">
+              @if (reply.collapsible) {
+                <button
+                  type="button"
+                  class="reply__toggle"
+                  [attr.aria-expanded]="isReplyOpen(reply)"
+                  [attr.aria-controls]="isReplyOpen(reply) ? 'reply-' + reply.id : null"
+                  (click)="toggleReply(reply.id)"
+                >
+                  <svg
+                    class="reply__chevron"
+                    width="10"
+                    height="10"
+                    viewBox="0 0 10 10"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.3"
+                    aria-hidden="true"
+                  >
+                    <path d="m3 1 4 4-4 4"></path>
+                  </svg>
+                  <!-- En-tête en majuscules espacées ; replié, le début du texte suit en texte normal. -->
+                  <span class="reply__line"
+                    ><span class="lbl">{{ reply.heading }}</span>
+                    @if (!isReplyOpen(reply)) {
+                      <span class="reply__excerpt"> · {{ reply.excerpt }}</span>
+                    }
+                  </span>
+                  @if (reply.status; as status) {
+                    <span class="reply__status">{{ status }}</span>
+                  }
+                </button>
+              } @else {
+                <span class="lbl reply__head"
+                  >{{ reply.heading }}
+                  @if (reply.status; as status) {
+                    <span class="reply__status">{{ status }}</span>
+                  }
+                </span>
+              }
+              @if (isReplyOpen(reply)) {
+                <div
+                  class="reply__content"
+                  [id]="'reply-' + reply.id"
+                  ryFadeIn
+                  (animate.leave)="fadeOut($event)"
+                >
+                  <span class="reply__subject">Objet : {{ reply.subject }}</span>
+                  <p class="reply__body">{{ reply.body }}</p>
+                </div>
+              }
             </li>
           }
         </ul>

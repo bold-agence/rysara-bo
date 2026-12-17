@@ -401,4 +401,96 @@ describe('MessageDetailPageComponent', () => {
     expect(host().querySelector('.letter__name')?.textContent).toBe('Moussa Ba');
     expect(api.replyPreview).toHaveBeenLastCalledWith(13);
   });
+
+  describe('reply history', () => {
+    const replyOf = (
+      id: number,
+      emailStatus: 'SENT' | 'FAILED' = 'SENT',
+    ): MessageDetail['replies'][number] => ({
+      id,
+      recipient: 'aminata.diop@example.com',
+      subject: `Objet ${id}`,
+      body: `Texte de la réponse ${id}`,
+      emailStatus,
+      sentAt: `2026-12-0${id}T12:00:00.000Z`,
+      sentBy: { id: 2, firstName: 'Awa', lastName: 'Ndiaye' },
+    });
+    const withReplies = (...replies: MessageDetail['replies']) =>
+      testMessage({ repliedAt: '2026-12-09T12:00:00.000Z', replies });
+
+    it('folds the older replies on one line, the client message and the last reply stay open', async () => {
+      const { host, hasButton } = await render(withReplies(replyOf(1), replyOf(2), replyOf(3)));
+      expect(host().querySelector('.letter__body')?.textContent).toBe(testMessage().body);
+      const toggles = [...host().querySelectorAll<HTMLButtonElement>('button.reply__toggle')];
+      expect(toggles).toHaveLength(2);
+      for (const toggle of toggles) {
+        expect(toggle.type).toBe('button');
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      }
+      expect(toggles[0]?.querySelector('.lbl')?.textContent).toMatch(
+        /^Réponse de Awa Ndiaye · 1 déc\. 2026 à .+$/,
+      );
+      // Le début du texte, en texte normal (hors des majuscules espacées de l'en-tête).
+      const excerpt = toggles[0]?.querySelector('.reply__excerpt');
+      expect(excerpt?.textContent?.trim()).toBe('· Texte de la réponse 1');
+      expect(excerpt?.closest('.lbl')).toBeNull();
+      const contents = host().querySelectorAll('.reply__content');
+      expect(contents).toHaveLength(1);
+      expect(contents[0]?.textContent).toContain('Texte de la réponse 3');
+      expect(hasButton('Tout déplier')).toBe(true);
+    });
+
+    it('opens a folded reply on click and folds it again', async () => {
+      const { host, settle } = await render(withReplies(replyOf(1), replyOf(2)));
+      const toggle = host().querySelector<HTMLButtonElement>('button.reply__toggle')!;
+      toggle.click();
+      await settle();
+      expect(toggle.getAttribute('aria-expanded')).toBe('true');
+      expect(toggle.getAttribute('aria-controls')).toBe('reply-1');
+      expect(toggle.querySelector('.reply__excerpt')).toBeNull();
+      expect(host().querySelector('#reply-1')?.textContent).toContain('Texte de la réponse 1');
+      toggle.click();
+      await settle();
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      expect(host().querySelector('#reply-1')).toBeNull();
+    });
+
+    it('unfolds and folds everything at once', async () => {
+      const { host, button, hasButton, settle } = await render(
+        withReplies(replyOf(1), replyOf(2), replyOf(3)),
+      );
+      button('Tout déplier').click();
+      await settle();
+      expect(host().querySelectorAll('.reply__content')).toHaveLength(3);
+      expect(hasButton('Tout replier')).toBe(true);
+      button('Tout replier').click();
+      await settle();
+      expect(host().querySelectorAll('.reply__content')).toHaveLength(1);
+      expect(hasButton('Tout déplier')).toBe(true);
+    });
+
+    it('never folds a reply whose e-mail failed', async () => {
+      const { host, button, settle } = await render(
+        withReplies(replyOf(1), replyOf(2, 'FAILED'), replyOf(3)),
+      );
+      const failed = host().querySelector('#reply-2');
+      expect(failed?.textContent).toContain('Texte de la réponse 2');
+      expect(host().querySelectorAll('button.reply__toggle')).toHaveLength(1);
+      expect(host().textContent).toContain("Échec d'envoi");
+      button('Tout déplier').click();
+      await settle();
+      button('Tout replier').click();
+      await settle();
+      expect(host().querySelector('#reply-2')).not.toBeNull();
+    });
+
+    it('folds nothing with a single reply', async () => {
+      const { host, hasButton } = await render(withReplies(replyOf(1)));
+      expect(host().querySelector('button.reply__toggle')).toBeNull();
+      expect(hasButton('Tout déplier')).toBe(false);
+      expect(host().querySelector('.reply__content')?.textContent).toContain(
+        'Texte de la réponse 1',
+      );
+    });
+  });
 });
