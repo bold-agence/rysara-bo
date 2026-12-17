@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { FadeInDirective } from './fade-in.directive';
+import { FadeInDirective, fadeOut } from './fade-in.directive';
 
 @Component({
   imports: [FadeInDirective],
@@ -66,5 +66,46 @@ describe('FadeInDirective', () => {
     fixture.componentInstance.tab.set('CONFIRMED');
     await fixture.whenStable();
     expect(animate).not.toHaveBeenCalled();
+  });
+});
+
+describe('fadeOut', () => {
+  afterEach(() => {
+    delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
+  });
+
+  const leaving = () => {
+    const target = document.createElement('div');
+    return { target, animationComplete: vi.fn() };
+  };
+
+  it('removes the block once its short fade has ended', () => {
+    const animation: { onfinish: (() => void) | null; oncancel: (() => void) | null } = {
+      onfinish: null,
+      oncancel: null,
+    };
+    const animate = vi.fn(() => animation);
+    (HTMLElement.prototype as Partial<HTMLElement>).animate = animate as never;
+    window.matchMedia = vi.fn(() => ({ matches: false })) as unknown as typeof window.matchMedia;
+    const event = leaving();
+    fadeOut(event as never);
+    expect(animate).toHaveBeenCalledWith([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 120,
+      easing: 'ease-in',
+    });
+    expect(event.animationComplete).not.toHaveBeenCalled();
+    animation.onfinish?.();
+    animation.oncancel?.();
+    expect(event.animationComplete).toHaveBeenCalledTimes(1);
+  });
+
+  it('removes it at once when motion is reduced', () => {
+    const animate = vi.fn();
+    (HTMLElement.prototype as Partial<HTMLElement>).animate = animate as never;
+    window.matchMedia = vi.fn(() => ({ matches: true })) as unknown as typeof window.matchMedia;
+    const event = leaving();
+    fadeOut(event as never);
+    expect(animate).not.toHaveBeenCalled();
+    expect(event.animationComplete).toHaveBeenCalledTimes(1);
   });
 });

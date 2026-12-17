@@ -5,6 +5,8 @@
  * - liste : onglets, recherche, sujet, non lus seulement, gardés dans l'adresse ;
  * - réponse : modèle non modifié refusé sous le champ, aperçu exact, e-mail lu dans Mailpit,
  *   historique ; modèle en anglais pour un message en anglais ;
+ * - historique de 3 réponses : les 2 plus anciennes repliées sur une ligne, clavier, « Tout
+ *   déplier » / « Tout replier », aucune animation avec « réduire les animations » ;
  * - marquer non lu, archiver, supprimer (archivé seulement, avec confirmation) ;
  * - réponse à un message archivé : l'aperçu prévient qu'il reviendra dans la boîte de réception ;
  *   à la confirmation il y est remis, puis la réponse part (e-mail lu dans Mailpit) ;
@@ -269,6 +271,54 @@ test('reply: template refused unchanged, exact preview, e-mail received', async 
   await expect(
     page.locator('a.message', { hasText: EVENT.fullName }).locator('.message__replied'),
   ).toHaveText('Répondu');
+});
+
+test('history: older replies folded on one line, keyboard, unfold all, reduced motion', async () => {
+  test.setTimeout(120_000);
+  const page = pages.superadmin;
+  // Deux réponses de plus (3 en tout) : les 2 plus anciennes se replient, la dernière reste ouverte.
+  for (const text of [
+    'Le parking est gratuit pour nos clients.',
+    'Nous vous attendons le 12 mars.',
+  ]) {
+    await admin.json('POST', `/admin/messages/${ids.event}/reply`, {
+      subject: `Votre séminaire · ${EVENT.fullName}`,
+      body: `Bonjour Aminata,\n\n${text}\n\nBien cordialement,`,
+    });
+  }
+  await page.goto(`/messages/${ids.event}`);
+  await expect(page.locator('.letter__body')).toContainText('salle pour 40 personnes');
+  await expect(page.locator('.reply')).toHaveCount(3);
+  const toggles = page.locator('button.reply__toggle');
+  await expect(toggles).toHaveCount(2);
+  await expect(toggles.first()).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggles.first()).toContainText(/^Réponse de .+ · .+ · Bonjour Aminata,/);
+  // Le début du texte en texte normal ; seul « Réponse de … · date » est en majuscules espacées.
+  await expect(toggles.first().locator('.reply__excerpt')).toContainText('Bonjour Aminata,');
+  await expect(toggles.first().locator('.lbl')).not.toContainText('Bonjour');
+  await expect(page.locator('.reply__content')).toHaveCount(1);
+  await expect(page.locator('.reply__content')).toContainText('Nous vous attendons le 12 mars.');
+
+  // Clavier : Entrée ouvre, Espace referme.
+  await toggles.first().focus();
+  await page.keyboard.press('Enter');
+  await expect(toggles.first()).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('.reply__content')).toHaveCount(2);
+  await page.keyboard.press('Space');
+  await expect(toggles.first()).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('.reply__content')).toHaveCount(1);
+
+  await page.getByRole('button', { name: 'Tout déplier' }).click();
+  await expect(page.locator('.reply__content')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Tout replier' }).click();
+  await expect(page.locator('.reply__content')).toHaveCount(1);
+
+  // « Réduire les animations » : aucune animation à l'ouverture.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await toggles.first().click();
+  await expect(page.locator('.reply__content')).toHaveCount(2);
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await page.emulateMedia({ reducedMotion: null });
 });
 
 test('a message written in English gets the English template', async () => {

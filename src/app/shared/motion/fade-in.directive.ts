@@ -1,5 +1,12 @@
-import { Directive, ElementRef, afterRenderEffect, inject, input } from '@angular/core';
-import { FADE_IN_MS, prefersReducedMotion } from '../../core/ui/motion';
+import {
+  AnimationCallbackEvent,
+  Directive,
+  ElementRef,
+  afterRenderEffect,
+  inject,
+  input,
+} from '@angular/core';
+import { FADE_IN_MS, FADE_OUT_MS, prefersReducedMotion } from '../../core/ui/motion';
 
 const UNSET = Symbol('unset');
 
@@ -36,4 +43,30 @@ export function fadeIn(element: HTMLElement): void {
     return;
   }
   element.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_IN_MS, easing: 'ease-out' });
+}
+
+/**
+ * Fondu de disparition d'un bloc retiré par Angular (`(animate.leave)="fadeOut($event)"`) : le
+ * bloc reste le temps du fondu, puis il est retiré. Immédiat sans l'API Web Animations ou avec
+ * « réduire les animations ».
+ */
+export function fadeOut(event: AnimationCallbackEvent): void {
+  const element = event.target as HTMLElement;
+  if (typeof element.animate !== 'function' || prefersReducedMotion()) {
+    event.animationComplete();
+    return;
+  }
+  const animation = element.animate([{ opacity: 1 }, { opacity: 0 }], {
+    duration: FADE_OUT_MS,
+    easing: 'ease-in',
+  });
+  let done = false;
+  const complete = () => {
+    if (!done) {
+      done = true;
+      event.animationComplete();
+    }
+  };
+  animation.onfinish = complete;
+  animation.oncancel = complete;
 }
