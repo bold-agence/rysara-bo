@@ -14,7 +14,8 @@
  *   indisponibilité par la fenêtre du back-office ;
  * - personne avec reservations.view seulement : lecture seule.
  *
- * Tout passe par l'API de test. Données en @example.com, séjours en 2027.
+ * Tout passe par l'API de test. Données en @example.com, séjours en 2027, jamais en mai (mois
+ * des tests des disponibilités, sur la même base).
  */
 import { Browser, BrowserContext, Locator, Page } from '@playwright/test';
 import { ApiSession } from '../support/api-session';
@@ -431,8 +432,8 @@ test('cancel a confirmed manual entry: e-mail unchecked by default', async () =>
   const reference = (
     await admin.json<Created>('POST', '/admin/reservations', {
       accommodationId: room.id,
-      checkIn: '2027-05-10',
-      checkOut: '2027-05-12',
+      checkIn: '2027-08-09',
+      checkOut: '2027-08-11',
       roomCount: 1,
       adults: 1,
       children: 0,
@@ -572,11 +573,11 @@ test('new reservation, quote in the amount, change, and unavailability alone', a
   await expect(window.getByRole('tab')).toHaveCount(0);
   await window.getByLabel('Hébergement').selectOption({ label: room.nameFr });
   // Chambres : de 1 au stock de l'hébergement (GET /admin/accommodations/options).
-  await expect(window.getByLabel(roomsLabel(room), { exact: true }).locator('option')).toHaveCount(
-    room.stock ?? 1,
-  );
-  await window.getByLabel('Arrivée', { exact: true }).fill('2027-05-03');
-  await window.getByLabel('Départ', { exact: true }).fill('2027-05-05');
+  // (Le nom accessible de la liste comprend le choix en cours : « Chambres 1 ».)
+  await expect(window.locator('label[for="form-roomCount"] .lbl')).toHaveText(roomsLabel(room));
+  await expect(window.locator('#form-roomCount option')).toHaveCount(room.stock ?? 1);
+  await window.getByLabel('Arrivée', { exact: true }).fill('2027-08-02');
+  await window.getByLabel('Départ', { exact: true }).fill('2027-08-04');
   // Devis public dans le champ Montant, 400 ms après la dernière saisie ; non envoyé.
   await expect(window.getByLabel('Montant (FCFA)')).toHaveValue(/^[\d\s]+$/);
   await expect(window.locator('#form-amount-hint')).toHaveCount(0);

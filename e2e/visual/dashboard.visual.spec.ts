@@ -20,7 +20,7 @@ import {
   demoDashboard,
   mockDashboard,
 } from '../support/mock-dashboard';
-import { useLocalFonts } from '../support/template';
+import { prepareTemplate } from '../support/template';
 import { Source, ViewportName } from '../support/viewports';
 
 function project(): { source: Source; viewport: ViewportName } {
@@ -31,7 +31,7 @@ const TEMPLATE_SESSION = 'rysara-admin-session';
 
 async function openDashboard(page: Page, source: Source) {
   if (source === 'template') {
-    await useLocalFonts(page);
+    await prepareTemplate(page);
     await page.addInitScript((key) => sessionStorage.setItem(key, 'reception'), TEMPLATE_SESSION);
     await page.goto('/ry-admin/');
   } else {
@@ -89,7 +89,8 @@ function parts(page: Page, source: Source) {
   }
   const kpi = page.locator('.kpis .kpi').first();
   const todoRow = todo.locator('.todo').first();
-  const arrival = arrivals.locator('a.arrival').first();
+  // Arrivée d'un autre jour : celle du jour est en noir (ajout du back-office, absent du template).
+  const arrival = arrivals.locator('a.arrival:not(.is-today)').first();
   return {
     header: page.locator('ry-page-header header'),
     label: page.locator('ry-page-header header .lbl').first(),

@@ -135,6 +135,8 @@ test('the password changes from « Mon compte » and closes the other devices', 
   browser,
   watch,
 }) => {
+  // Deux connexions de suite : l'attente du créneau (5 par minute) peut prendre jusqu'à 62 s.
+  test.setTimeout(180_000);
   const device = await browser.newContext({
     baseURL: E2E.boUrl,
     viewport: VIEWPORTS.desktop,

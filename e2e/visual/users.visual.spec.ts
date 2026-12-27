@@ -19,7 +19,7 @@ import { join } from 'node:path';
 import { mockApi } from '../support/mock-api';
 import { TEAM_MANAGER, TEAM_SUPERADMIN, demoTeam, mockTeam } from '../support/mock-team';
 import { settle } from '../support/layout';
-import { useLocalFonts } from '../support/template';
+import { prepareTemplate } from '../support/template';
 import { Source, ViewportName } from '../support/viewports';
 
 function project(): { source: Source; viewport: ViewportName } {
@@ -30,7 +30,7 @@ const TEMPLATE_SESSION = 'rysara-admin-session';
 
 async function openUsers(page: Page, source: Source, viewport: ViewportName): Promise<void> {
   if (source === 'template') {
-    await useLocalFonts(page);
+    await prepareTemplate(page);
     await page.addInitScript((key) => sessionStorage.setItem(key, 'reception'), TEMPLATE_SESSION);
     await page.goto('/ry-admin/');
     if (viewport !== 'desktop') {
@@ -126,7 +126,8 @@ test('users screen: header, layout and styles', async ({ page }) => {
   const rowBox = await measure(part.row, ['x', 'y']);
   const initialBox = await measure(part.initial, ['x']);
   const team = {
-    card: await measure(part.card, ['x', 'y', 'width', 'background-color', 'border-top']),
+    // Ni largeur ni hauteur de départ : l'équipe a toute la largeur, sous la barre d'onglets.
+    card: await measure(part.card, ['x', 'background-color', 'border-top']),
     row: await measure(part.row, [...PADDING, 'border-bottom', 'column-gap', 'row-gap']),
     initial: {
       ...(await measure(part.initial, ['width', 'height', 'background-color', ...TEXT])),

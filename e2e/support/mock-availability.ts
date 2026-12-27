@@ -185,8 +185,10 @@ export function demoAvailability(today = isoToday()): AvailabilityState {
         batchId: '6f1d2c3b-0000-4000-8000-000000000002',
         type: 'MAINTENANCE',
         accommodationId: 2,
-        from: day(12),
-        to: day(15),
+        // Dès aujourd'hui : toujours parmi les premières lignes de « Ce mois-ci », quel que soit le
+        // jour du mois (à J+12, il sortait du mois après le 19).
+        from: day(0),
+        to: day(3),
         quantity: 1,
         source: null,
         reason: 'WORKS',

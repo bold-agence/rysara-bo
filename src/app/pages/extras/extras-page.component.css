@@ -154,8 +154,11 @@
   line-height: 24px;
 }
 
-/* Petit écran : le prix passe sous les noms et prend la largeur dont il a besoin. */
-@media (max-width: 479.98px) {
+/*
+ * Écran très étroit (moins de 360 px) : le prix prend la largeur dont il a besoin ; dès 360 px,
+ * mesures du template (prix sur 120 px, sans retour à la ligne).
+ */
+@media (max-width: 359.98px) {
   .extra {
     padding: 14px 16px;
   }

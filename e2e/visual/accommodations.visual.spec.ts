@@ -23,8 +23,9 @@ import {
   serveSitePhotos,
 } from '../support/mock-accommodations';
 import { API_PATTERN, json, mockApi } from '../support/mock-api';
-import { useLocalFonts } from '../support/template';
+import { prepareTemplate } from '../support/template';
 import { Source, ViewportName } from '../support/viewports';
+import { tabUnderline } from '../support/tab-ink';
 
 function project(): { source: Source; viewport: ViewportName } {
   return test.info().project.metadata as { source: Source; viewport: ViewportName };
@@ -34,7 +35,7 @@ const TEMPLATE_SESSION = 'rysara-admin-session';
 
 async function openList(page: Page, source: Source, viewport: ViewportName) {
   if (source === 'template') {
-    await useLocalFonts(page);
+    await prepareTemplate(page);
     await page.addInitScript((key) => sessionStorage.setItem(key, 'reception'), TEMPLATE_SESSION);
     await page.goto('/ry-admin/');
     if (viewport !== 'desktop') {
@@ -188,7 +189,10 @@ test('accommodations: layout and styles of the list and the sheet', async ({ pag
   const sheetStyles = {
     back: await measure(sheet.back, [...TEXT, 'text-transform']),
     tabs: await measure(sheet.tabs, [...PADDING, 'border-bottom', 'column-gap']),
-    tab: await measure(sheet.tab, ['min-height', ...TEXT, 'border-bottom']),
+    tab: {
+      ...(await measure(sheet.tab, ['min-height', ...TEXT])),
+      'border-bottom': await tabUnderline(sheet.tab),
+    },
     fieldLabel: await measure(sheet.fieldLabel, [...TEXT, 'letter-spacing', 'text-transform']),
     name: await measure(sheet.name, [...TEXT, 'text-transform', 'border-bottom']),
     intro: await measure(sheet.intro, [...TEXT, 'line-height']),

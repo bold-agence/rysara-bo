@@ -97,9 +97,10 @@ async function openSheet(page: Page, item: Accommodation): Promise<void> {
   await expect(page.getByRole('heading', { level: 1, name: item.nameFr })).toBeVisible();
 }
 
+/** Case d'un champ par son libellé : le `.field` le plus intérieur (les blocs en contiennent). */
 function field(page: Page, label: string) {
   return page
-    .locator('.field', { has: page.locator('.lbl', { hasText: label }) })
+    .locator('.field:not(:has(.field))', { has: page.locator('.lbl', { hasText: label }) })
     .locator('input, textarea, select');
 }
 
@@ -190,6 +191,8 @@ test('order: one arrow, saved at once', async () => {
 
   await page.getByRole('button', { name: `Avancer ${first!.nameFr} dans la liste` }).click();
   await expect(page.locator('.room__name').nth(0)).toHaveText(first!.nameFr);
+  // Ordre affiché tout de suite : l'API n'est lue qu'une fois l'enregistrement confirmé.
+  await expect(page.locator('.toast')).toContainText(`${first!.nameFr} déplacé en position 1`);
   expect((await list()).map(({ id }) => id)).toEqual(initial.map(({ id }) => id));
 });
 

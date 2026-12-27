@@ -407,6 +407,9 @@ test('messages.read alone: reading only', async () => {
   await expect(page.locator('#reply-body')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Archiver' })).toBeVisible();
   await expect(page.locator('.letter__hint')).toHaveCount(0);
-  // L'historique reste lisible.
-  await expect(page.locator('.reply')).toHaveCount(1);
+  // L'historique reste lisible : 3 réponses (dont 2 ajoutées par le test « history »), les deux
+  // plus anciennes repliées et dépliables, la dernière ouverte.
+  await expect(page.locator('.reply')).toHaveCount(3);
+  await expect(page.locator('button.reply__toggle')).toHaveCount(2);
+  await expect(page.locator('.reply__content')).toHaveCount(1);
 });

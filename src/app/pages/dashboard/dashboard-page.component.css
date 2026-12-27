@@ -429,7 +429,8 @@ a.kpi:hover {
   }
 }
 
-@media (max-width: 419.98px) {
+/* Écran très étroit (moins de 360 px) : marges réduites ; dès 360 px, mesures du template. */
+@media (max-width: 359.98px) {
   .kpi {
     padding: 18px 16px 16px;
   }
