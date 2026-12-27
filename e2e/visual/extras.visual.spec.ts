@@ -17,7 +17,7 @@ import { join } from 'node:path';
 import { settle } from '../support/layout';
 import { API_PATTERN, json, mockApi } from '../support/mock-api';
 import { EXTRAS_MANAGER, demoExtras, mockExtras } from '../support/mock-extras';
-import { useLocalFonts } from '../support/template';
+import { prepareTemplate } from '../support/template';
 import { Source, ViewportName } from '../support/viewports';
 
 function project(): { source: Source; viewport: ViewportName } {
@@ -28,7 +28,7 @@ const TEMPLATE_SESSION = 'rysara-admin-session';
 
 async function openList(page: Page, source: Source, viewport: ViewportName) {
   if (source === 'template') {
-    await useLocalFonts(page);
+    await prepareTemplate(page);
     await page.addInitScript((key) => sessionStorage.setItem(key, 'reception'), TEMPLATE_SESSION);
     await page.goto('/ry-admin/');
     if (viewport !== 'desktop') {
@@ -125,7 +125,8 @@ test('extras: layout and styles of the list and the dialog', async ({ page }) =>
     label: await measure(list.label, [...TEXT, 'letter-spacing', 'text-transform']),
     title: await measure(list.title, [...TEXT, 'text-transform']),
     add: await measure(list.add, ['height', 'background-color', ...TEXT]),
-    card: await measure(list.card, ['x', 'width', 'background-color', 'border-top']),
+    // Largeur non comparée : la liste a toute la largeur (aperçu dans un onglet, pas à côté).
+    card: await measure(list.card, ['x', 'background-color', 'border-top']),
     row: await measure(list.row, [...PADDING, 'border-bottom', 'column-gap', 'row-gap']),
     nameFr: await measure(list.nameFr, TEXT),
     nameEn: await measure(list.nameEn, TEXT),
@@ -138,6 +139,9 @@ test('extras: layout and styles of the list and the dialog', async ({ page }) =>
   await list.add.click();
   const dialog = dialogParts(page);
   await expect(dialog.title).toHaveText('Ajouter un service');
+  // Champs mesurés au repos : le back-office place le curseur dans le premier champ (trait de
+  // focus), le template non.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur?.());
   await settle(page);
   const dialogStyles = {
     kicker: await measure(dialog.kicker, [...TEXT, 'letter-spacing', 'text-transform']),

@@ -18,7 +18,7 @@ import { Locator, Page, expect, test } from '@playwright/test';
 import { join } from 'node:path';
 import { DEMO_USER, mockApi } from '../support/mock-api';
 import { settle } from '../support/layout';
-import { useLocalFonts } from '../support/template';
+import { prepareTemplate } from '../support/template';
 import { Source, ViewportName } from '../support/viewports';
 
 function project(): { source: Source; viewport: ViewportName } {
@@ -32,7 +32,7 @@ const TEMPLATE_SESSION = 'rysara-admin-session';
 
 async function openLogin(page: Page, source: Source): Promise<void> {
   if (source === 'template') {
-    await useLocalFonts(page);
+    await prepareTemplate(page);
     await page.goto('/ry-admin/');
   } else {
     await mockApi(page, null);
@@ -44,7 +44,7 @@ async function openLogin(page: Page, source: Source): Promise<void> {
 
 async function openShell(page: Page, source: Source): Promise<void> {
   if (source === 'template') {
-    await useLocalFonts(page);
+    await prepareTemplate(page);
     await page.addInitScript((key) => sessionStorage.setItem(key, 'reception'), TEMPLATE_SESSION);
     await page.goto('/ry-admin/');
   } else {

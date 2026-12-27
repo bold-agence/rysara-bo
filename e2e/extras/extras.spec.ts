@@ -300,6 +300,8 @@ test('order: one arrow, saved at once', async () => {
 
   await page.getByRole('button', { name: `Monter ${first!.nameFr} dans la liste` }).click();
   await expect(page.locator('.extra__fr').nth(0)).toHaveText(first!.nameFr);
+  // Ordre affiché tout de suite : l'API n'est lue qu'une fois l'enregistrement confirmé.
+  await expect(page.locator('.toast')).toContainText(`${first!.nameFr} déplacé en position 1`);
   expect((await list()).slice(0, 2).map(({ id }) => id)).toEqual([first!.id, second!.id]);
 });
 

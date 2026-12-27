@@ -14,8 +14,9 @@ import { join } from 'node:path';
 import { settle } from '../support/layout';
 import { mockApi } from '../support/mock-api';
 import { MESSAGES_MANAGER, MESSAGES_READER, mockMessages } from '../support/mock-messages';
-import { useLocalFonts } from '../support/template';
+import { prepareTemplate } from '../support/template';
 import { Source, ViewportName } from '../support/viewports';
+import { tabUnderline } from '../support/tab-ink';
 
 function project(): { source: Source; viewport: ViewportName } {
   return test.info().project.metadata as { source: Source; viewport: ViewportName };
@@ -25,7 +26,7 @@ const TEMPLATE_SESSION = 'rysara-admin-session';
 
 async function openMessages(page: Page, source: Source, viewport: ViewportName) {
   if (source === 'template') {
-    await useLocalFonts(page);
+    await prepareTemplate(page);
     await page.addInitScript((key) => sessionStorage.setItem(key, 'reception'), TEMPLATE_SESSION);
     await page.goto('/ry-admin/');
     if (viewport !== 'desktop') {
@@ -164,7 +165,10 @@ test('messages list: layout and styles', async ({ page }) => {
     label: await measure(part.label, [...TEXT, 'letter-spacing', 'text-transform']),
     unread: await measure(part.unread, [...TEXT, 'letter-spacing', 'text-transform']),
     title: await measure(part.title, [...TEXT, 'text-transform']),
-    tab: await measure(part.tab, [...TEXT, 'letter-spacing', 'text-transform', 'border-bottom']),
+    tab: {
+      ...(await measure(part.tab, [...TEXT, 'letter-spacing', 'text-transform'])),
+      'border-bottom': await tabUnderline(part.tab),
+    },
     otherTab: await measure(part.otherTab, [...TEXT, 'border-bottom']),
     card: await measure(part.card, ['x', 'width', 'background-color', 'border-top']),
     row: await measure(part.row, [...PADDING, 'border-bottom']),

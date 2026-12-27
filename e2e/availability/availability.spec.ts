@@ -338,7 +338,8 @@ test('availability.view only: read-only grid, no guest names', async () => {
     "Les réservations ne s'affichent qu'avec une permission sur les réservations.",
   );
   await expect(detail.getByRole('button', { name: 'Rendre indisponible' })).toHaveCount(0);
-  // Pas d'accès aux réservations : la route est refusée.
+  // Pas d'accès aux réservations : « Accès refusé » à la même adresse (skipLocationChange).
   await page.goto(`/reservations/${reference}`);
-  await expect(page).toHaveURL(/\/forbidden$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Accès refusé' })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/reservations/${reference}$`));
 });

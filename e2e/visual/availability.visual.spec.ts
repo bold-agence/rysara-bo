@@ -23,7 +23,7 @@ import {
   mockAvailability,
 } from '../support/mock-availability';
 import { mockReservations } from '../support/mock-reservations';
-import { useLocalFonts } from '../support/template';
+import { prepareTemplate } from '../support/template';
 import { Source, ViewportName } from '../support/viewports';
 
 function project(): { source: Source; viewport: ViewportName } {
@@ -34,7 +34,7 @@ const TEMPLATE_SESSION = 'rysara-admin-session';
 
 async function openAvailability(page: Page, source: Source, viewport: ViewportName) {
   if (source === 'template') {
-    await useLocalFonts(page);
+    await prepareTemplate(page);
     await page.addInitScript((key) => sessionStorage.setItem(key, 'reception'), TEMPLATE_SESSION);
     await page.goto('/ry-admin/');
     if (viewport !== 'desktop') {
@@ -72,7 +72,8 @@ function parts(page: Page, source: Source) {
     rowLabel: room.locator('.bk-lab').first(),
     status: room.locator('.bk-st.is-start').first(),
     number: room.locator('.bk-nb').nth(2),
-    pill: grid.locator('.bk-pill').first(),
+    // Pastille d'une réservation confirmée des deux côtés (la première peut être en attente).
+    pill: grid.locator('.bk-pill:not(.is-wait):not(.is-block)').first(),
     price: room.locator('.bk-price').first(),
   };
   if (source === 'template') {

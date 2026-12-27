@@ -380,9 +380,12 @@ describe('ReservationFormDialogComponent', () => {
   });
 
   it('keeps the started part of an unavailability', async () => {
+    // Lot en cours : sa réouverture est toujours à venir (date relative au jour du test).
+    const reopening = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
     const batch = testBatch({
       status: 'IN_PROGRESS',
       from: '2026-12-01',
+      to: reopening,
       accommodations: [
         { id: 1, slug: 'chambre-jardin', nameFr: 'Chambre Jardin' },
         { id: 2, slug: 'suite-terrasse', nameFr: 'Suite Terrasse' },

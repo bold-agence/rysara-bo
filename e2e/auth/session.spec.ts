@@ -46,8 +46,9 @@ test('two tabs share the session: sign-in, simultaneous reloads, sign-out', asyn
     }
   });
   await Promise.all([page.reload(), other.reload()]);
-  await expect(page.getByRole('heading', { name: 'Réservations' })).toBeVisible();
-  await expect(other.getByRole('heading', { name: 'Réservations' })).toBeVisible();
+  // Les deux onglets restent sur le tableau de bord, page d'accueil du superadmin.
+  await expect(page.getByRole('heading', { name: 'Bonjour' })).toBeVisible();
+  await expect(other.getByRole('heading', { name: 'Bonjour' })).toBeVisible();
   expect(refreshes).toHaveLength(2);
   const [first, second] = refreshes.sort((a, b) => a.start - b.start);
   expect(first!.response.status()).toBe(200);

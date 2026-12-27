@@ -68,6 +68,10 @@ test('settings screens (no template equivalent)', async ({ page }) => {
   await shoot('settings-email-errors');
 
   // Quitter avec des modifications non enregistrées.
+  // Téléphone et tablette : « Mon compte » est dans le menu replié.
+  if (viewport !== 'desktop') {
+    await page.getByRole('button', { name: 'Ouvrir le menu' }).click();
+  }
   await page.getByRole('link', { name: 'Mon compte' }).first().click();
   await expect(page.getByRole('dialog', { name: 'Quitter sans enregistrer ?' })).toBeVisible();
   await shoot('settings-dialog-leave', 'dialog');

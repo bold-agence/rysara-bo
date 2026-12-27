@@ -138,10 +138,11 @@
   gap: 12px;
 }
 
+/* Boutons du template (44 px) ; un libellé long passe sur deux lignes. */
 .panel__foot .btn {
   flex: 1 1 160px;
-  min-height: 48px;
+  min-height: 44px;
   white-space: normal;
   text-align: center;
-  padding-block: 10px;
+  padding-block: 8px;
 }
